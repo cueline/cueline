@@ -1,0 +1,326 @@
+name: release
+
+# A tag v<version> releases that version everywhere:
+#
+#   nuget.org     the 13 Cueline libraries, and the cueline .NET tool as Cueline.Cli: a small pointer
+#                 package plus one Cueline.Cli.<rid> package per platform, each with its own Node.js
+#                 (see src/cli/Cueline.Cli/Cueline.Cli.csproj)
+#   npmjs.com     @cueline/e2e, @cueline/cli and its four platform packages @cueline/cli-<platform>,
+#                 each carrying the standalone cueline program
+#   GitHub        a Release of the tag, its notes from the "## <version>" section of CHANGELOG.md
+#                 (tools/release/notes.sh), with the standalone program of each platform attached
+#                 (tools/standalone/publish.sh), which .github/actions/cueline downloads
+#
+# A tag with "-" (v2.1.0-preview.1) is a pre-release: npm's "next" tag and a GitHub pre-release.
+#
+# Started by hand (workflow_dispatch) with dry-run on, it builds and packs everything and keeps the
+# packages as artifacts of the run, but publishes nothing. Started by hand on a tag with dry-run off,
+# it publishes that tag, as a push of the tag would.
+#
+# Publishing is keyless (trusted publishing): nuget.org and npmjs.com trust this workflow file of
+# cueline/cueline and hand it a short-lived credential through GitHub's OIDC token. What has to be set
+# up on nuget.org and npmjs.com is in docs/CONTRIBUTING.md ("Releasing").
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build and pack only; publish nothing.
+        type: boolean
+        default: true
+      version:
+        description: The version to pack, e.g. 2.1.0-preview.1. Empty takes the tag's (on a tag) or 0.0.0-dryrun.<run number>.
+        type: string
+        default: ''
+
+# One release run per tag at a time. A second start of the same tag waits instead of cancelling the
+# first: a publish stopped halfway leaves a registry with only part of the packages.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  prepare:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+
+    steps:
+      - name: Version and whether to publish
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          ASKED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == push ]]; then
+            version="${GITHUB_REF_NAME#v}"; publish=true
+          else
+            if [[ -n "$ASKED" ]]; then version="$ASKED"
+            elif [[ "$GITHUB_REF_TYPE" == tag ]]; then version="${GITHUB_REF_NAME#v}"
+            else version="0.0.0-dryrun.$GITHUB_RUN_NUMBER"; fi
+            if [[ "$DRY_RUN" == true ]]; then publish=false; else publish=true; fi
+          fi
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$version' is not a version like 2.0.0 or 2.1.0-preview.1."; exit 1
+          fi
+          # Only a tag is published, and only with its own version: the GitHub Release belongs to it.
+          if [[ "$publish" == true && ( "$GITHUB_REF_TYPE" != tag || "$version" != "${GITHUB_REF_NAME#v}" ) ]]; then
+            echo "::error::Publishing needs a v* tag and its own version; this is $GITHUB_REF_TYPE $GITHUB_REF_NAME with $version."; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Version $version, publish: $publish" >> "$GITHUB_STEP_SUMMARY"
+
+  nuget:
+    name: NuGet packages
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # The solution packs only what is packable: tests, fixtures and conformance say IsPackable=false.
+      # Packing builds (no --no-build): the tool's platform packages are built for each runtime here.
+      - name: Pack
+        run: dotnet pack Cueline.slnx --configuration Release -p:Version=${{ needs.prepare.outputs.version }} --output dist/nuget
+
+      - name: Sizes
+        run: ls -l dist/nuget | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuget
+          path: |
+            dist/nuget/*.nupkg
+            dist/nuget/*.snupkg
+          retention-days: 7
+
+  # The standalone program of each platform: the archive for the GitHub Release and the npm platform
+  # package. macOS on macOS, where the program is signed as macOS expects.
+  program:
+    name: Standalone cueline for ${{ matrix.rid }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: ubuntu-latest, rid: win-x64 }
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-latest, rid: osx-x64 }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # Published once: the archive for the GitHub Release, and the same program for the npm package.
+      - name: Archive for the GitHub Release
+        run: bash tools/standalone/publish.sh "${{ matrix.rid }}" "${{ needs.prepare.outputs.version }}" dist/program dist/unpacked
+
+      - name: npm platform package
+        shell: pwsh
+        run: ./tools/release/pack-npm.ps1 -Version '${{ needs.prepare.outputs.version }}' -Rids '${{ matrix.rid }}' -Program dist/unpacked -PlatformsOnly -Output dist/npm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program-${{ matrix.rid }}
+          path: dist/program/*
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-${{ matrix.rid }}
+          path: dist/npm/*.tgz
+          retention-days: 7
+
+  npm-shared:
+    name: npm packages @cueline/cli and @cueline/e2e
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          (cd packages/e2e && npm ci && npm run build && npm test)
+          (cd packages/cli && npm test)
+
+      - name: Pack
+        shell: pwsh
+        run: ./tools/release/pack-npm.ps1 -Version '${{ needs.prepare.outputs.version }}' -SharedOnly -Output dist/npm
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-shared
+          path: dist/npm/*.tgz
+          retention-days: 7
+
+  publish-nuget:
+    name: Publish to nuget.org
+    needs: [prepare, nuget, program, npm-shared]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: nuget
+          path: dist/nuget
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # Trusted publishing: the OIDC token of this run for a temporary nuget.org API key (valid 1 hour).
+      - name: nuget.org login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      # The tool's platform packages (Cueline.Cli.<rid>) before everything else, and the pointer package
+      # Cueline.Cli with the rest: dotnet tool install fails while a platform package is missing.
+      # --skip-duplicate makes a second run of the same tag finish what the first left undone.
+      - name: Push
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          push() { dotnet nuget push "$1" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate; }
+          shopt -s nullglob
+          for package in dist/nuget/Cueline.Cli.{win,linux,osx}-*.nupkg; do push "$package"; done
+          for package in dist/nuget/*.nupkg; do
+            [[ "$(basename "$package")" =~ ^Cueline\.Cli\.(win|linux|osx)- ]] && continue
+            push "$package"
+          done
+
+  publish-npm:
+    name: Publish to npmjs.com
+    needs: [prepare, nuget, program, npm-shared]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: npm-*
+          path: dist/npm
+          merge-multiple: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: npm version
+        run: |
+          set -euo pipefail
+          npm --version
+          if ! node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)"; then
+            npm install --global npm@latest
+          fi
+
+      # The platform packages first, then @cueline/cli that names them, then @cueline/e2e. Through
+      # trusted publishing, with provenance. NODE_AUTH_TOKEN is empty unless an NPM_TOKEN secret is set,
+      # which only the very first release needs: npmjs.com configures a trusted publisher on a package
+      # that exists. A version already in the registry is skipped, so a second run finishes the first.
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$VERSION" == *-* ]]; then tag=next; else tag=latest; fi
+          shopt -s nullglob
+          ordered=(dist/npm/cueline-cli-*-"$VERSION".tgz dist/npm/cueline-cli-"$VERSION".tgz dist/npm/cueline-e2e-"$VERSION".tgz)
+          [[ ${#ordered[@]} -eq 6 ]] || { echo "::error::Expected 6 npm packages, found ${#ordered[@]}: ${ordered[*]}"; exit 1; }
+          for file in "${ordered[@]}"; do
+            name="$(tar -xzOf "$file" package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).name')"
+            if npm view "$name@$VERSION" version > /dev/null 2>&1; then echo "$name@$VERSION is published already"; continue; fi
+            npm publish "$file" --access public --provenance --tag "$tag"
+          done
+
+  github-release:
+    name: GitHub Release
+    needs: [prepare, publish-nuget, publish-npm]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            CHANGELOG.md
+            tools/release
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: program-*
+          path: dist
+          merge-multiple: true
+
+      # A second run of the same tag replaces the notes and the files.
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          bash tools/release/notes.sh "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > notes.md
+          (cd dist && sha256sum cueline-* > SHA256SUMS)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then kind=(--prerelease --latest=false); else kind=(--latest); fi
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file notes.md "${kind[@]}"
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag "${kind[@]}"
+          fi

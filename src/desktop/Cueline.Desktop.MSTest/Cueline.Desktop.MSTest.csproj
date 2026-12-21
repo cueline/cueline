@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Description>MSTest base class that runs a Cueline story as a test with Cueline.Desktop.</Description>
+  </PropertyGroup>
+
+  <!-- The floor, as in Cueline.Playwright.MSTest: not below 4, whose attributes a project on MSTest 4 matches by exact type (MSTEST0082). -->
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" VersionOverride="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Desktop\Cueline.Desktop.csproj" />
+  </ItemGroup>
+
+</Project>

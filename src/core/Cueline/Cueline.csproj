@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What a story is, and how it is played, with no idea what it is played on. Steps, narration,
+    reading a story without running it, the timeline, takes, tempo, the files a run writes.
+
+    No dependency on Playwright and none on Windows: the browser lives in Cueline.Playwright and
+    Cueline.Selenium, the desktop in Cueline.Desktop, and all of them are built on this.
+
+    Artifacts/ holds the shapes of the files Cueline hands between its own processes (cueline.json
+    and its layers, steps, timeline, manifest, failure): the SDK writes them, Cueline.Render reads
+    them, in the Cueline.Artifacts namespace: Config/ for cueline.json, Documents/ for the run files.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>The core of Cueline: stories, steps, narration cues and the camera, shared by the Playwright, Selenium and Desktop packages.</Description>
+    <RootNamespace>Cueline</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    The analyzer that checks stories against cueline.json while they compile (docs/meta/README.md)
+    travels in this package, because every story project has it — whichever Cueline it references.
+    Built first, not referenced: nothing here calls it. buildTransitive/ hands it and cueline.json
+    to the compiler of every project above this one.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Analyzers\Cueline.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="buildTransitive\Cueline.targets" Pack="true" PackagePath="buildTransitive" />
+  </ItemGroup>
+
+  <!--
+    The analyzer is packed from where its own build put it, asked of the project itself rather than
+    spelled as a bin/ path: an output folder moved by a property (BaseOutputPath, ArtifactsPath) or a
+    target framework changed there still lands in the package.
+  -->
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_PackCuelineAnalyzer</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="_PackCuelineAnalyzer">
+    <MSBuild Projects="..\Cueline.Analyzers\Cueline.Analyzers.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier">
+      <Output TaskParameter="TargetOutputs" ItemName="_CuelineAnalyzerOutput" />
+    </MSBuild>
+
+    <Error Condition="!Exists('@(_CuelineAnalyzerOutput)')" Text="The Cueline analyzer was not built: @(_CuelineAnalyzerOutput)." />
+
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_CuelineAnalyzerOutput)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Playwright" />
+    <InternalsVisibleTo Include="Cueline.Desktop" />
+    <InternalsVisibleTo Include="Cueline.Selenium" />
+    <InternalsVisibleTo Include="Cueline.Desktop.XUnit" />
+    <InternalsVisibleTo Include="Cueline.Desktop.NUnit" />
+    <InternalsVisibleTo Include="Cueline.Desktop.MSTest" />
+    <InternalsVisibleTo Include="Cueline.Playwright.XUnit" />
+    <InternalsVisibleTo Include="Cueline.Playwright.NUnit" />
+    <InternalsVisibleTo Include="Cueline.Playwright.MSTest" />
+    <InternalsVisibleTo Include="Cueline.Selenium.XUnit" />
+    <InternalsVisibleTo Include="Cueline.Selenium.NUnit" />
+    <InternalsVisibleTo Include="Cueline.Selenium.MSTest" />
+    <!-- The command line photographs with the same lossless ffmpeg output as a recording (FfmpegProcess). -->
+    <InternalsVisibleTo Include="Cueline.Cli" />
+    <!-- The renderer names step pictures and reads colours the way core writes them (StillsFile, HexColor). -->
+    <InternalsVisibleTo Include="Cueline.Render" />
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+    <InternalsVisibleTo Include="Cueline.Desktop.Tests.Integration" />
+    <InternalsVisibleTo Include="Cueline.Browser.Tests.Integration" />
+    <InternalsVisibleTo Include="Cueline.Conformance" />
+  </ItemGroup>
+
+</Project>

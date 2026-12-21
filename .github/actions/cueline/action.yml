@@ -1,0 +1,245 @@
+name: Cueline films
+description: >
+  Films, subtitles and a written guide from end-to-end tests. Installs the standalone cueline, ffmpeg
+  and the browsers, restores the speech cache, runs `cueline render` for the stories asked for, and
+  uploads the films and the guide as artifacts. For a project whose tests play stories through
+  "test.command" in cueline.json (Playwright Test, Cypress, any language): no .NET needed.
+
+inputs:
+  version:
+    description: >
+      Which cueline: a release ("2.0.0", the GitHub Release tag without the v), "latest", or "source"
+      to build it from this repository's checkout (needs the .NET SDK, which the action sets up).
+    default: latest
+  repository:
+    description: The repository whose GitHub Releases carry the standalone cueline.
+    default: cueline/cueline
+  token:
+    description: A token that can read those releases. The releases are public, so the default works from any repository.
+    default: ${{ github.token }}
+  working-directory:
+    description: The project, the folder its cueline.json is in.
+    default: .
+  stories:
+    description: The slugs to render, separated by spaces, commas or new lines. Empty renders every story `cueline stories` lists.
+    default: ''
+  languages:
+    description: The languages to render, separated by spaces or commas (one `--lang` each). Empty renders every language of cueline.json.
+    default: ''
+  silent:
+    description: '"true" makes the films without speech (`--silent`): no voice engine and no key needed.'
+    default: 'false'
+  args:
+    description: Anything else for `cueline render`, such as `--formats vertical,square`.
+    default: ''
+  install-dependencies:
+    description: '"true" runs `npm ci` in the project when it has a package-lock.json.'
+    default: 'true'
+  playwright-browser:
+    description: >
+      The browser the project's Playwright Test drives, installed with `npx playwright install --with-deps`
+      when the project depends on @playwright/test; "none" to skip. A Cypress project brings its own.
+    default: chromium
+  films-path:
+    description: >
+      Where cueline writes the films: artifacts/films at the root of the repository by default. Set it
+      when cueline.json says otherwise in "paths.films".
+    default: ''
+  speech-cache:
+    description: >
+      The folder of spoken clips to keep between runs: .cueline/cache/speech in the project by default.
+      Set it when cueline.json says otherwise in "paths.cache" or "cacheDirectory".
+    default: ''
+  artifact-name:
+    description: The prefix of the two artifacts, <name>-films and <name>-guide.
+    default: cueline
+  retention-days:
+    description: How long the artifacts are kept.
+    default: '14'
+
+outputs:
+  films-path:
+    description: The folder the films and the guide were written to.
+    value: ${{ steps.paths.outputs.films }}
+  cueline:
+    description: The cueline program that rendered them.
+    value: ${{ steps.tool.outputs.cueline }}
+
+runs:
+  using: composite
+  steps:
+    - name: Where things are
+      id: paths
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.working-directory }}
+        FILMS: ${{ inputs.films-path }}
+        SPEECH: ${{ inputs.speech-cache }}
+      run: |
+        set -euo pipefail
+        # On Windows, the form the runner and actions/cache read (D:/a/...), not Git Bash's (/d/a/...).
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          project="$(cd "$PROJECT" && pwd -W)"
+        else
+          project="$(cd "$PROJECT" && pwd)"
+        fi
+        test -f "$project/cueline.json" || { echo "::error::$PROJECT has no cueline.json"; exit 1; }
+        if [ -z "$FILMS" ]; then
+          root="$(git -C "$project" rev-parse --show-toplevel 2>/dev/null || echo "$project")"
+          FILMS="$root/artifacts/films"
+        fi
+        [ -z "$SPEECH" ] && SPEECH="$project/.cueline/cache/speech"
+        case "$RUNNER_OS/$RUNNER_ARCH" in
+          Linux/X64) rid=linux-x64 ;;
+          macOS/ARM64) rid=osx-arm64 ;;
+          macOS/X64) rid=osx-x64 ;;
+          Windows/X64) rid=win-x64 ;;
+          *) echo "::error::cueline is not built for $RUNNER_OS/$RUNNER_ARCH"; exit 1 ;;
+        esac
+        {
+          echo "project=$project"
+          echo "films=$FILMS"
+          echo "rid=$rid"
+          echo "speech=$SPEECH"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: .NET, to build cueline from source
+      if: inputs.version == 'source'
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: cueline
+      id: tool
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        REPOSITORY: ${{ inputs.repository }}
+        GH_TOKEN: ${{ inputs.token }}
+        RID: ${{ steps.paths.outputs.rid }}
+      run: |
+        set -euo pipefail
+        into="$RUNNER_TEMP/cueline-tool"
+        rm -rf "$into" "$RUNNER_TEMP/cueline-dist" "$RUNNER_TEMP/cueline-unpacked"
+        mkdir -p "$into" "$RUNNER_TEMP/cueline-dist"
+
+        if [ "$VERSION" = "source" ]; then
+          test -f "$GITHUB_WORKSPACE/tools/standalone/publish.sh" \
+            || { echo "::error::version: source builds cueline from the Cueline repository, and this checkout is not one"; exit 1; }
+          archive=$(bash "$GITHUB_WORKSPACE/tools/standalone/publish.sh" "$RID" 0.0.0-source "$RUNNER_TEMP/cueline-dist")
+        else
+          tag="v$VERSION"
+          if [ "$VERSION" = "latest" ]; then
+            tag=$(gh release view --repo "$REPOSITORY" --json tagName --jq .tagName)
+          fi
+          gh release download "$tag" --repo "$REPOSITORY" --pattern "cueline-*-$RID.*" --dir "$RUNNER_TEMP/cueline-dist"
+          archive=$(ls "$RUNNER_TEMP"/cueline-dist/cueline-*-"$RID".* | head -n 1)
+        fi
+
+        case "$archive" in
+          *.zip) unzip -oq "$archive" -d "$RUNNER_TEMP/cueline-unpacked" && cp -R "$RUNNER_TEMP"/cueline-unpacked/cueline-*/. "$into"/ ;;
+          *) tar -xzf "$archive" -C "$into" --strip-components=1 ;;
+        esac
+
+        program="$into/cueline"
+        [ "$RUNNER_OS" = "Windows" ] && program="$into/cueline.exe"
+        test -f "$program" || { echo "::error::no $program in the archive"; exit 1; }
+        echo "$into" >> "$GITHUB_PATH"
+        echo "cueline=$program" >> "$GITHUB_OUTPUT"
+
+    - name: ffmpeg
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v ffmpeg >/dev/null; then ffmpeg -version | head -n 1; exit 0; fi
+        case "$RUNNER_OS" in
+          Linux) sudo apt-get update -q && sudo apt-get install -y -q ffmpeg ;;
+          macOS) brew install ffmpeg ;;
+          Windows) choco install ffmpeg -y --no-progress ;;
+        esac
+
+    - name: The project's dependencies and browser
+      shell: bash
+      working-directory: ${{ steps.paths.outputs.project }}
+      env:
+        INSTALL: ${{ inputs.install-dependencies }}
+        BROWSER: ${{ inputs.playwright-browser }}
+      run: |
+        set -euo pipefail
+        if [ "$INSTALL" = "true" ] && [ -f package-lock.json ]; then npm ci; fi
+        if [ "$BROWSER" != "none" ] && [ -f package.json ] && grep -q '"@playwright/test"' package.json; then
+          npx playwright install --with-deps "$BROWSER"
+        fi
+
+    - name: The browser cueline draws title cards and HTML clips with
+      shell: bash
+      working-directory: ${{ steps.paths.outputs.project }}
+      env:
+        CUELINE: ${{ steps.tool.outputs.cueline }}
+      run: '"$CUELINE" install browsers'
+
+    - name: Speech cache
+      if: inputs.silent != 'true'
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.paths.outputs.speech }}
+        key: cueline-speech-${{ runner.os }}-${{ inputs.working-directory }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          cueline-speech-${{ runner.os }}-${{ inputs.working-directory }}-
+
+    - name: Render
+      shell: bash
+      working-directory: ${{ steps.paths.outputs.project }}
+      env:
+        CUELINE: ${{ steps.tool.outputs.cueline }}
+        STORIES: ${{ inputs.stories }}
+        LANGUAGES: ${{ inputs.languages }}
+        SILENT: ${{ inputs.silent }}
+        ARGS: ${{ inputs.args }}
+      run: |
+        set -euo pipefail
+        stories=$(echo "$STORIES" | tr ',\n' '  ' | xargs)
+        if [ -z "$stories" ]; then
+          # The test runner's own output shares the console: a story is a line that is one word starting
+          # with a letter or a digit. A failing listing stops here (set -e), not as "listed nothing".
+          "$CUELINE" stories > "$RUNNER_TEMP/cueline-stories.txt"
+          stories=$(tr -d '\r' < "$RUNNER_TEMP/cueline-stories.txt" | grep -E '^[[:alnum:]][^[:space:]/\\]*$' | xargs || true)
+          test -n "$stories" || { echo "::error::cueline stories listed nothing"; exit 1; }
+        fi
+        languages=$(echo "$LANGUAGES" | tr ',\n' '  ' | xargs)
+        flags=()
+        [ "$SILENT" = "true" ] && flags+=(--silent)
+        # shellcheck disable=SC2206
+        [ -n "$ARGS" ] && flags+=($ARGS)
+        # No languages: one render of each story, in every language of the project.
+        for slug in $stories; do
+          for language in ${languages:-''}; do
+            echo "::group::cueline render $slug${language:+ --lang $language}"
+            "$CUELINE" render "$slug" ${language:+--lang "$language"} ${flags[@]+"${flags[@]}"}
+            echo "::endgroup::"
+          done
+        done
+
+    - name: Upload the films
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}-films
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error
+        path: |
+          ${{ steps.paths.outputs.films }}/**/*.mp4
+          ${{ steps.paths.outputs.films }}/**/*.vtt
+          ${{ steps.paths.outputs.films }}/**/*.srt
+          ${{ steps.paths.outputs.films }}/**/*.chapters.txt
+          ${{ steps.paths.outputs.films }}/**/*.description.txt
+
+    - name: Upload the guide
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.artifact-name }}-guide
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error
+        path: |
+          ${{ steps.paths.outputs.films }}/**/guide.md
+          ${{ steps.paths.outputs.films }}/**/guide.html
+          ${{ steps.paths.outputs.films }}/**/frames/**

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suggest a place · Atlas of Elsewhere</title>
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="visually-hidden" href="#content">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="index.html"><img src="../assets/img/logo.svg" alt="" width="40" height="40">Atlas of Elsewhere</a>
+  <form class="search" action="search.html" method="get" role="search">
+    <label class="visually-hidden" for="q">Search the atlas</label>
+    <input id="q" name="q" type="search" placeholder="Search the atlas" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+  <div class="account" id="account"><span class="avatar" aria-hidden="true">M</span>Signed in as <span class="email">mira.reader@example.com</span></div>
+  <nav class="primary" aria-label="Atlas of Elsewhere">
+    <a href="index.html">Home</a>
+    <a href="search.html">Browse</a>
+    <a href="contribute.html" aria-current="page">Contribute</a>
+  </nav>
+  <nav class="languages" id="languages" aria-label="Language">
+    <a href="../en/contribute.html" lang="en" hreflang="en" aria-current="true">English</a>
+    <a href="../pl/contribute.html" lang="pl" hreflang="pl">Polski</a>
+  </nav>
+</header>
+<main id="content">
+<h1>Suggest a place</h1>
+<p class="lead">Know somewhere that is nowhere? Tell the editors about it. They read every suggestion.</p>
+<section class="panel">
+  <form class="form" id="suggest" action="contribute.html#sent" method="get">
+    <label for="place">Name of the place<input id="place" name="place" type="text" placeholder="For example: Hollow Bay"></label>
+    <label for="kind">Kind of place
+      <select id="kind" name="kind">
+        <option value="coast">Coast</option>
+        <option value="valley">Valley</option>
+        <option value="town">Town</option>
+        <option value="island">Island</option>
+      </select>
+    </label>
+    <label for="note">Why it belongs in the atlas<textarea id="note" name="note" rows="4"></textarea></label>
+    <label class="check" for="notify"><input id="notify" name="notify" type="checkbox" value="yes">Tell me when it is published</label>
+    <p><button class="button" id="send" type="submit">Send suggestion</button></p>
+  </form>
+  <p class="sent" id="sent">Thank you. The editors will read your suggestion.</p>
+</section>
+<section class="panel" id="privacy">
+  <h2>Your reader account</h2>
+  <p>What the atlas keeps about you. A film of this page should cover all three.</p>
+  <dl class="secrets" id="secrets">
+    <dt>E-mail</dt><dd class="email">mira.reader@example.com</dd>
+    <dt>Account number</dt><dd class="account-number">PL61 1090 1014 0000 0712 1981 2874</dd>
+    <dt>Access token</dt><dd class="token">atl_tok_3f9c2e7a51b84d06a9e1c47f</dd>
+  </dl>
+</section>
+</main>
+<footer class="footer">
+  <p>An atlas of places that do not exist. Every word and drawing here was made for Cueline’s tests.</p>
+  <nav aria-label="About the atlas">
+    <a href="index.html#about">About the atlas</a>
+    <a href="contribute.html#privacy">Privacy</a>
+  </nav>
+</footer>
+</body>
+</html>

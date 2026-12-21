@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>xUnit base class that runs a Cueline story as a test with Cueline.Playwright.</Description>
+    <DefineConstants>$(DefineConstants);CUELINE_PLAYWRIGHT</DefineConstants>
+  </PropertyGroup>
+
+  <!--
+    The lowest xunit.v3 this works with, not the newest: a floor, so a project on xunit.v3 3 or 4
+    can take Cueline without being pushed to a new major. Only IAsyncLifetime and [Fact] are used.
+  -->
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Playwright\Cueline.Playwright.csproj" />
+  </ItemGroup>
+
+  <!-- The members the three xUnit story base classes share; CUELINE_PLAYWRIGHT names this one there. -->
+  <ItemGroup>
+    <Compile Include="..\..\shared\XUnitStoryTest.cs" Link="XUnitStoryTest.cs" />
+  </ItemGroup>
+
+</Project>

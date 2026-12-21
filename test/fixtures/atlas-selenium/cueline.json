@@ -1,0 +1,26 @@
+{
+  // Lets Visual Studio and VS Code suggest and explain every key. Cueline itself ignores it.
+  "$schema": "https://cueline.maybesolutions.com/docs/schema/cueline.schema.json",
+
+  // The same project as test/fixtures/atlas, on Selenium WebDriver instead of Playwright.
+  "languages": ["en", "pl"],
+
+  "cache": { "retentionDays": 90 },
+
+  // The narrator, as in the Playwright example: Piper, free and offline.
+  "voices": {
+    "en": { "engine": "piper", "voice": "en_US-ljspeech-high" },
+    "pl": { "engine": "piper", "voice": "pl_PL-gosia-medium" }
+  },
+
+  "capture": { "width": 1280, "height": 800 },
+
+  // The opening animation is the Playwright example's own file.
+  "paths": { "assets": "../atlas/.cueline/assets" },
+
+  "look": {
+    "highlight": "outline",
+    "click": { "mark": "ripple", "color": "#F472B6", "size": 60 },
+    "bumper": { "seconds": 0 }
+  }
+}

@@ -1,0 +1,8 @@
+namespace Cueline;
+
+/// <summary>One box a step touched, in the picture's own pixels.</summary>
+/// <param name="X">The left edge.</param>
+/// <param name="Y">The top edge.</param>
+/// <param name="Width">How wide it is.</param>
+/// <param name="Height">How tall it is.</param>
+public readonly record struct Mark(int X, int Y, int Width, int Height);

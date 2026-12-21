@@ -1,0 +1,5 @@
+{
+  "languages": ["en"],
+  "capture": { "width": 800, "height": 600 },
+  "paths": { "films": "films" }
+}

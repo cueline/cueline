@@ -1,0 +1,121 @@
+{
+  "cueline": "0.1",
+  "takes": [
+    {
+      "n": 0,
+      "video": "take-0-f0c241475ae0457fab439b1f57fa1c35.mkv",
+      "closedAtMs": 15289,
+      "steps": [
+        {
+          "n": 1,
+          "startMs": 4583,
+          "actionEndMs": 9974,
+          "endMs": 10304,
+          "marks": [
+            {
+              "x": 316,
+              "y": 20,
+              "w": 423,
+              "h": 43
+            },
+            {
+              "x": 257,
+              "y": 299,
+              "w": 129,
+              "h": 25
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "startMs": 10305,
+          "actionEndMs": 10856,
+          "endMs": 15213,
+          "marks": [
+            {
+              "x": 388,
+              "y": 192,
+              "w": 440,
+              "h": 55
+            }
+          ]
+        }
+      ],
+      "cuts": [
+        {
+          "fromMs": 15214,
+          "toMs": 15289
+        }
+      ],
+      "slateEndedAtMs": 4145,
+      "frames": {
+        "fps": 30,
+        "received": 863,
+        "dropped": 423,
+        "repeated": 14,
+        "longestGapMs": 267
+      }
+    },
+    {
+      "n": 1,
+      "video": "take-1-ff577165d59140aa9699e2ae0ec4f2cb.mkv",
+      "closedAtMs": 19905,
+      "steps": [
+        {
+          "n": 3,
+          "startMs": 4516,
+          "actionEndMs": 4516,
+          "endMs": 12232
+        },
+        {
+          "n": 4,
+          "startMs": 12232,
+          "actionEndMs": 15375,
+          "endMs": 15684,
+          "marks": [
+            {
+              "x": 316,
+              "y": 20,
+              "w": 423,
+              "h": 43
+            },
+            {
+              "x": 257,
+              "y": 299,
+              "w": 151,
+              "h": 25
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "startMs": 15684,
+          "actionEndMs": 16144,
+          "endMs": 19866,
+          "marks": [
+            {
+              "x": 388,
+              "y": 192,
+              "w": 440,
+              "h": 55
+            }
+          ]
+        }
+      ],
+      "cuts": [
+        {
+          "fromMs": 0,
+          "toMs": 4515
+        }
+      ],
+      "slateEndedAtMs": 4211,
+      "frames": {
+        "fps": 30,
+        "received": 1169,
+        "dropped": 584,
+        "repeated": 7,
+        "longestGapMs": 267
+      }
+    }
+  ]
+}

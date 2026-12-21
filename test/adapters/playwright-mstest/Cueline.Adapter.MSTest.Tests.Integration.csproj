@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The project has the standard test name; its namespace stays Cueline.Adapter.MSTest.Tests, so no test file changes. -->
+    <RootNamespace>Cueline.Adapter.MSTest.Tests</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" />
+    <PackageReference Include="MSTest.TestAdapter" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <!-- Shared with the other two adapter projects; see test/adapters/README.md. -->
+  <ItemGroup>
+    <Compile Include="..\Proof.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\playwright\Cueline.Playwright.MSTest\Cueline.Playwright.MSTest.csproj" />
+  </ItemGroup>
+
+</Project>

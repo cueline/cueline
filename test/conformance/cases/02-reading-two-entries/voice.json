@@ -1,0 +1,123 @@
+{
+  "cueline": "0.1",
+  "slug": "reading-two-entries",
+  "languages": {
+    "en": {
+      "voice": "en_US-ljspeech-high",
+      "steps": [
+        {
+          "n": 1,
+          "ms": 4173,
+          "clips": [
+            {
+              "file": "voice/en/1-0.wav",
+              "ms": 4173
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "ms": 2580,
+          "clips": [
+            {
+              "file": "voice/en/2-0.wav",
+              "ms": 2580
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "ms": 6783,
+          "clips": [
+            {
+              "file": "voice/en/3-0.wav",
+              "ms": 6783
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "ms": 2255,
+          "clips": [
+            {
+              "file": "voice/en/4-0.wav",
+              "ms": 2255
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "ms": 1756,
+          "clips": [
+            {
+              "file": "voice/en/5-0.wav",
+              "ms": 1756
+            }
+          ]
+        }
+      ]
+    },
+    "pl": {
+      "voice": "pl_PL-gosia-medium",
+      "steps": [
+        {
+          "n": 1,
+          "ms": 4324,
+          "clips": [
+            {
+              "file": "voice/pl/1-0.wav",
+              "ms": 4324
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "ms": 3091,
+          "clips": [
+            {
+              "file": "voice/pl/2-0.wav",
+              "ms": 3091
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "ms": 7387,
+          "clips": [
+            {
+              "file": "voice/pl/3-0.wav",
+              "ms": 7387
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "ms": 2638,
+          "clips": [
+            {
+              "file": "voice/pl/4-0.wav",
+              "ms": 2638
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "ms": 2348,
+          "clips": [
+            {
+              "file": "voice/pl/5-0.wav",
+              "ms": 2348
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "longestPerStep": {
+    "1": 4324,
+    "2": 3091,
+    "3": 7387,
+    "4": 2638,
+    "5": 2348
+  }
+}

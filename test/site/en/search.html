@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search · Atlas of Elsewhere</title>
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="visually-hidden" href="#content">Skip to content</a>
+<header class="masthead">
+  <a class="brand" href="index.html"><img src="../assets/img/logo.svg" alt="" width="40" height="40">Atlas of Elsewhere</a>
+  <form class="search" action="search.html" method="get" role="search">
+    <label class="visually-hidden" for="q">Search the atlas</label>
+    <input id="q" name="q" type="search" placeholder="Search the atlas" autocomplete="off">
+    <button type="submit">Search</button>
+  </form>
+  <div class="account" id="account"><span class="avatar" aria-hidden="true">M</span>Signed in as <span class="email">mira.reader@example.com</span></div>
+  <nav class="primary" aria-label="Atlas of Elsewhere">
+    <a href="index.html">Home</a>
+    <a href="search.html" aria-current="page">Browse</a>
+    <a href="contribute.html">Contribute</a>
+  </nav>
+  <nav class="languages" id="languages" aria-label="Language">
+    <a href="../en/search.html" lang="en" hreflang="en" aria-current="true">English</a>
+    <a href="../pl/search.html" lang="pl" hreflang="pl">Polski</a>
+  </nav>
+</header>
+<main id="content">
+<h1>Search</h1>
+<p class="summary" id="summary" data-found="Results for “{query}”: {count}">Every entry in the atlas</p>
+<ul class="results" id="results">
+  <li data-terms="lumenport harbour harbor coast lighthouse city">
+    <img src="../assets/img/lighthouse.svg" alt="" width="96" height="60">
+    <div><a class="result" href="lumenport.html">Lumenport</a><p>Coast · A harbour city that keeps its lighthouse burning for ships that never come.</p></div>
+  </li>
+  <li data-terms="ashby vale valley orchard river market">
+    <img src="../assets/img/vale.svg" alt="" width="96" height="60">
+    <div><a class="result" href="ashby-vale.html">Ashby Vale</a><p>Valley · Orchards along a slow river, and a market that opens only at dawn.</p></div>
+  </li>
+</ul>
+<p class="empty" id="empty" hidden>Nothing in the atlas matches. Try another word, or browse every entry.</p>
+</main>
+<footer class="footer">
+  <p>An atlas of places that do not exist. Every word and drawing here was made for Cueline’s tests.</p>
+  <nav aria-label="About the atlas">
+    <a href="index.html#about">About the atlas</a>
+    <a href="contribute.html#privacy">Privacy</a>
+  </nav>
+</footer>
+<script src="../assets/search.js"></script>
+</body>
+</html>

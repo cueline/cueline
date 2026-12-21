@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Description>NUnit base class that runs a Cueline story as a test with Cueline.Desktop.</Description>
+  </PropertyGroup>
+
+  <!-- The floor, as in Cueline.Playwright.NUnit: any NUnit 4 or 5 project can take it. Only the attributes are used. -->
+  <ItemGroup>
+    <PackageReference Include="NUnit" VersionOverride="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Desktop\Cueline.Desktop.csproj" />
+  </ItemGroup>
+
+</Project>

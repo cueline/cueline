@@ -1,0 +1,71 @@
+# Architecture
+
+Cueline is two halves that share nothing but files. The **tests** play a story and write down what
+happened; **`cueline`** says the story, cuts the films and writes the guide. Between them is the
+[recording contract](contract/README.md): a handful of JSON files and a video in folders, and a few
+environment variables. Everything below follows from that split.
+
+![One cueline render: describe, speak, measure, record, cut](diagrams/flow.svg)
+
+## One render
+
+`cueline render` drives the tests through the contract, one run at a time, and checks after each run
+that it wrote its file:
+
+1. **Describe.** The test reads the story without a browser and writes `steps.json`: every step, its
+   cues in every language, its chapters.
+2. **Speak.** `cueline` says every cue with the project's voices and writes `voice.json`. Speech already
+   said is taken from the cache, so it is paid for once.
+3. **Measure.** The test plays every step at a viewer's pace and writes `actions.json`, how long each
+   action takes. Skipped while the story is unchanged.
+4. **Record.** The test films the story, waiting for each sentence, and writes `timeline.json` beside
+   the video.
+5. **Cut.** `cueline` cuts the film per language to the speech, with subtitles, chapters, description,
+   the written guide and a still of every step.
+
+A .NET project gives `cueline` the built test assembly; any other gives it a command, `"test.command"` in
+`cueline.json`, that runs its tests. The details of every run: [One render, run by run](contract/README.md#one-render-run-by-run).
+
+## The packages
+
+![The packages and what they depend on](diagrams/packages.svg)
+
+| Layer | Packages | What it does |
+|---|---|---|
+| Core | `Cueline` | the story model (`Story`, `Step`, cues, chapters, insets), the camera and look interfaces, the contract's files; the build-time checks of meta and settings come inside it as an analyzer |
+| Thread | `Cueline.Playwright`, `Cueline.Selenium`, `Cueline.Desktop` | play a story on one driver: the stage, the camera that moves the cursor and lights the target, the clapperboard, the recording of a take |
+| Adapter | `Cueline.<thread>.XUnit`, `.NUnit`, `.MSTest` | the base class (`PlaywrightStoryTest`, `SeleniumStoryTest`, `DesktopStoryTest`) that makes a story a test of that framework |
+| Tool | `Cueline.Cli` (.NET tool), `@cueline/cli` (npm) | the `cueline` command: `init`, `doctor`, `install`, `render`, `describe`, `index`, `mcp`, `scan`; the renderer is inside it |
+| TypeScript | `@cueline/e2e` | the story model and the contract for Playwright Test and Cypress |
+
+The npm `@cueline/cli` and the .NET tool are the same program: the npm one is the self-contained build
+of `Cueline.Cli` for each platform, so a TypeScript project needs no .NET. The versions of every package
+and of what each one brings: [Packages and versions](https://cueline.maybesolutions.com/docs/architecture/).
+
+## Why it is built this way
+
+- **Any language can be a thread.** The renderer never loads a test framework; it reads files. A new
+  language keeps the contract and gets narration, the cut and the guide for nothing. The
+  [conformance cases](contract/README.md#conformance) hold every thread to the same `steps.json`, byte for
+  byte.
+- **The narration comes first.** A story is read before anything is recorded, so the speech exists
+  before the picture, and the recording waits for each sentence instead of the film being stretched
+  afterwards.
+- **The same film every time.** A story is code. There is no AI in the recording; a release makes the
+  same films as the last one, changed only where the application changed.
+- **One adapter to install.** An adapter brings its thread and the core; a Selenium project has no
+  Playwright, and a Cypress project no Playwright Test.
+
+## The repository
+
+| Folder | What is in it |
+|---|---|
+| `src/core` | `Cueline` and its analyzer |
+| `src/playwright`, `src/selenium`, `src/desktop` | each thread's library and its three adapters |
+| `src/cli` | `Cueline.Cli` (the `cueline` command), `Cueline.Render` (narration and the cut), `Cueline.Ocr.Windows` (the OCR of `cueline scan`) |
+| `packages/e2e`, `packages/cli` | the npm packages `@cueline/e2e` and `@cueline/cli` |
+| `test` | unit tests, the conformance cases and the browser and desktop tests run by hand |
+| `docs` | this documentation; `docs/schema` and `docs/contract` hold the JSON Schemas |
+| `tools` | releasing, the standalone program, and the generator of this site |
+
+How to build, test and release: [Contributing](CONTRIBUTING.md).

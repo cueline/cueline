@@ -1,0 +1,7 @@
+{
+  // The project the Atlas fixture stories are described in: the languages and settings of
+  // test/fixtures/atlas, whose stories read into test/conformance/cases.
+  "languages": ["en", "pl"],
+  "capture": { "width": 1280, "height": 800 },
+  "look": { "highlight": "outline" }
+}

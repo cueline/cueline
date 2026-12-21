@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The pattern every implementation of Cueline is held to. It owns no story and no application:
+
+    - the stories are the Atlas example's (test/fixtures/atlas, on the reference site in test/site),
+      the same ones every SDK will carry;
+    - the cases in cases/ are what one render of each wrote, frozen, with what the renderer made of it.
+
+    Conformance.cs checks both directions: that the stories still read into the same steps.json, and
+    that the frozen files still cut into the same plan, subtitles and written page.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RootNamespace>Cueline.Conformance</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <!--
+    The recording contract's schemas (docs/contract) are checked with a real JSON Schema validator.
+    8.0.5 on purpose: the last release of JsonSchema.Net under MIT — 9.x moved to a licence that has to
+    be accepted. Only this test project uses it; nothing Cueline ships depends on it.
+
+    Its namespaces are all called Json.*, and a namespace "Json" in the global scope would hide
+    Cueline.Artifacts.Json from every file here. So its assemblies are referenced under an alias.
+  -->
+  <ItemGroup>
+    <PackageReference Include="JsonSchema.Net" />
+  </ItemGroup>
+
+  <Target Name="AliasJsonEverything" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferencePath Condition="'%(ReferencePath.NuGetPackageId)' == 'JsonSchema.Net' Or '%(ReferencePath.NuGetPackageId)' == 'JsonPointer.Net' Or '%(ReferencePath.NuGetPackageId)' == 'Json.More.Net'">
+        <Aliases>JsonEverything</Aliases>
+      </ReferencePath>
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\cli\Cueline.Render\Cueline.Render.csproj" />
+    <ProjectReference Include="..\..\src\cli\Cueline.Cli\Cueline.Cli.csproj" />
+    <ProjectReference Include="..\fixtures\atlas\Atlas.Example.csproj" />
+    <ProjectReference Include="..\fixtures\atlas-selenium\Atlas.Selenium.Example.csproj" />
+  </ItemGroup>
+
+  <!-- The unit tests' walk over a System.Text.Json contract, so both projects count a type's keys one way. -->
+  <ItemGroup>
+    <Compile Include="..\unit\Support\JsonKeys.cs" Link="Support\JsonKeys.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+name: Feature
+description: Something Cueline could do that it does not do yet.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you are trying to do
+      description: The film, guide or test you want to make, not yet the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: A story line, a `cueline.json` key or a command, as you would like to write it.
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today instead

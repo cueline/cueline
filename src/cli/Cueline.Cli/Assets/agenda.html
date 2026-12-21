@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+<meta charset="utf-8">
+<title>{heading}</title>
+<style>
+  /*
+    The agenda slate: the chapters still to come, each with how long it lasts.
+
+    A starting point, not a house style. Point "look.agenda.page" at your own copy in cueline.json
+    and it is used instead. Cueline replaces {heading}, {items} (one <li> per chapter, with
+    <span class="n">, <span class="t"> and <span class="d"> for its number, title and length),
+    {title} and {language}. It is filmed frame by frame, so a CSS animation plays the same on any
+    machine.
+
+    The titles never wrap. The list is one grid, so its title column is as wide as the longest title
+    in this language and every row is laid out against the same edge; when the longest would not
+    fit, the whole list is made smaller instead. Wrapping only the long ones is what made one line
+    of an agenda sit on one row and the next on two.
+  */
+
+  /*
+    The colours and the typeface come from the brand ("brand" in cueline.json): Cueline puts its
+    brand.css into the page, with --cueline-background, --cueline-text, --cueline-accent and the rest.
+    The values after each name are Cueline's own brand, for the page opened on its own.
+  */
+  :root {
+    --ink: var(--cueline-text, #f4f5f7);
+    --dim: var(--cueline-muted, #9aa1ad);
+    --accent: var(--cueline-accent, #6f9bff);
+    --line: var(--cueline-surface, #2a2e37);
+  }
+
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    display: grid;
+    place-items: center;
+    background: var(--cueline-background, #14161b);
+    font-family: var(--cueline-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
+    color: var(--ink);
+  }
+
+  .slate { font-size: 40px; }
+
+  h1 {
+    margin: 0 0 0.9em;
+    font-family: var(--cueline-font-heading, "Segoe UI", system-ui, -apple-system, sans-serif);
+    font-size: 1.5em;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+
+  h1::after {
+    content: "";
+    display: block;
+    width: 72px; height: 4px; margin-top: 0.45em;
+    background: var(--accent); border-radius: 2px;
+  }
+
+  ol {
+    display: grid;
+    grid-template-columns: max-content max-content max-content;
+    column-gap: 1.1em;
+    margin: 0; padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: contents;
+  }
+
+  li > span {
+    padding: 0.42em 0;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+    animation: arrive 480ms ease-out both;
+    animation-delay: calc(250ms + var(--i) * 140ms);
+  }
+
+  li:last-child > span { border-bottom: 0; }
+
+  .n { color: var(--accent); font-variant-numeric: tabular-nums; text-align: right; }
+  .t { font-weight: 500; padding-right: 1.4em; }
+  .d { color: var(--dim); font-variant-numeric: tabular-nums; text-align: right; }
+
+  @keyframes arrive {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body class="cueline-agenda">
+  <div class="slate">
+    <h1>{heading}</h1>
+    <ol>
+{items}    </ol>
+  </div>
+<script>
+  // Smaller rather than wrapped: the list keeps one line per chapter whatever the language.
+  function fit() {
+    const slate = document.querySelector('.slate');
+    let size = 40;
+    slate.style.fontSize = size + 'px';
+    while (size > 14 && (slate.scrollWidth > innerWidth * 0.86 || slate.scrollHeight > innerHeight * 0.86)) {
+      size -= 1;
+      slate.style.fontSize = size + 'px';
+    }
+  }
+  fit();
+  document.fonts?.ready.then(fit);
+</script>
+</body>
+</html>

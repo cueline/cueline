@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  /*
+    The line under an inset — the small picture a step shows in a corner of the film.
+
+    Photographed once at the inset's width and stacked under the picture by ffmpeg, which cannot set
+    type without a build that has freetype and a font found by an absolute path. Its background is
+    the inset's frame colour ("look.inset.border"), so the picture and its caption read as one card.
+  */
+
+  html, body { margin: 0; background: transparent; }
+
+  .caption {
+    box-sizing: border-box;
+    width: 100vw;
+    padding: 10px 14px 12px;
+    background: {background};
+    color: {color};
+    font-family: "Cascadia Code", Consolas, "SF Mono", ui-monospace, monospace;
+    font-size: 20px;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+</style>
+</head>
+<body>
+  <div class="caption">{title}</div>
+</body>
+</html>

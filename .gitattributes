@@ -1,0 +1,5 @@
+# The conformance cases are compared byte for byte on every system, so they are never converted.
+test/conformance/cases/** text eol=lf
+
+# Shell scripts run on Linux and macOS runners, where a CR at the end of a line breaks them.
+*.sh text eol=lf

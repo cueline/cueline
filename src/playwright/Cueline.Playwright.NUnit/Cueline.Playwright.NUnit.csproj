@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>NUnit base class that runs a Cueline story as a test with Cueline.Playwright.</Description>
+  </PropertyGroup>
+
+  <!--
+    The lowest NUnit this works with, not the newest: a floor, so a project on any NUnit 4 or 5 can
+    take Cueline without being pushed to a new major. Only the attributes are used.
+  -->
+  <ItemGroup>
+    <PackageReference Include="NUnit" VersionOverride="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Playwright\Cueline.Playwright.csproj" />
+  </ItemGroup>
+
+</Project>

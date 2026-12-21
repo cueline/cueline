@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+<meta charset="utf-8">
+<title>{text}</title>
+<style>
+  /*
+    The end slate of a film.
+
+    A starting point, not a house style. Point "look.outro.page" at your own copy in cueline.json
+    and it is used instead. Cueline replaces {text} (the line from "look.outro.text"), {title} (the
+    film's title in this language), {slug} (the story the film was made from) and {language}.
+
+    Photographed by a browser rather than drawn by ffmpeg, like the title card.
+  */
+
+  /*
+    The colours and the typeface come from the brand ("brand" in cueline.json): Cueline puts its
+    brand.css into the page, with --cueline-background, --cueline-text, --cueline-accent and the rest.
+    The values after each name are Cueline's own brand, for the page opened on its own.
+  */
+  :root {
+    --ink: var(--cueline-text, #f4f5f7);
+    --dim: var(--cueline-muted, #9aa1ad);
+    --accent: var(--cueline-accent, #6f9bff);
+  }
+
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    display: grid;
+    place-items: center;
+    background: var(--cueline-background, #14161b);
+    font-family: var(--cueline-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
+    color: var(--ink);
+  }
+
+  .card { text-align: center; padding: 0 8%; }
+
+  .rule {
+    width: 72px; height: 4px; margin: 0 auto 34px;
+    background: var(--accent); border-radius: 2px;
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--cueline-font-heading, "Segoe UI", system-ui, -apple-system, sans-serif);
+    font-size: 56px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .title { margin: 26px 0 0; font-size: 30px; color: var(--dim); text-wrap: balance; }
+
+  .story {
+    display: inline-block;
+    margin-top: 22px;
+    padding: 6px 14px;
+    border: 1px solid var(--cueline-surface, #2a2e37);
+    border-radius: 8px;
+    font: 22px/1.3 "Cascadia Code", Consolas, "SF Mono", monospace;
+    color: var(--dim);
+  }
+</style>
+</head>
+<body class="cueline-card">
+  <div class="card">
+    <div class="rule"></div>
+    <h1>{text}</h1>
+    <p class="title">{title}</p>
+    <span class="story">{slug}</span>
+  </div>
+</body>
+</html>

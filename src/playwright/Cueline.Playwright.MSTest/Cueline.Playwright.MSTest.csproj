@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>MSTest base class that runs a Cueline story as a test with Cueline.Playwright.</Description>
+  </PropertyGroup>
+
+  <!--
+    A floor, not the newest. It cannot go below 4: MSTest 4 moved its attributes to another
+    assembly and matches them by exact type, so a base class built against MSTest 3 has its
+    [TestMethod] and [TestInitialize] silently ignored by a project on MSTest 4 (MSTEST0082).
+  -->
+  <ItemGroup>
+    <PackageReference Include="MSTest.TestFramework" VersionOverride="4.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Playwright\Cueline.Playwright.csproj" />
+  </ItemGroup>
+
+</Project>

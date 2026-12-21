@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Cueline.Adapter.Desktop.NUnit.Tests</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NUnit" />
+    <PackageReference Include="NUnit3TestAdapter" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\desktop\Cueline.Desktop.NUnit\Cueline.Desktop.NUnit.csproj" />
+  </ItemGroup>
+
+  <!--
+    The window the story opens. Not a library: it only has to be built before the test, and copied
+    next to it, into window/ — its own folder, so its runtime files never mix with the test's.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\desktop-window\Cueline.Adapter.Window.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Target Name="CopyTheAdapterWindow" AfterTargets="Build">
+    <ItemGroup>
+      <AdapterWindowFile Include="$(MSBuildThisFileDirectory)..\desktop-window\bin\$(Configuration)\net10.0-windows\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(AdapterWindowFile)" DestinationFolder="$(OutDir)window\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

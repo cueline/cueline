@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/timeline.schema.json",
+  "title": "timeline.json",
+  "description": "Where each step landed in the recording, take by take. Written into CUELINE_OUT once a filmed run (CUELINE_RECORD) has stopped recording, beside the record/ folder that holds the videos it names. Every time is in milliseconds from the take's own start. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "takes"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow.",
+      "const": "0.1"
+    },
+    "takes": {
+      "description": "Every take, in order. Usually one; more when the story opened a fresh browser partway.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/take" }
+    }
+  },
+  "$defs": {
+    "ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "take": {
+      "description": "One take: one video file and everything that happened in it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "closedAtMs", "steps", "cuts"],
+      "properties": {
+        "n": {
+          "description": "Which take this is, counting from 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "video": {
+          "description": "The take's video, a file name in the record/ folder beside this file. Absent when nothing was recorded.",
+          "type": "string",
+          "pattern": "^[^/\\\\]+$"
+        },
+        "closedAtMs": {
+          "description": "When the take was closed, on its own clock.",
+          "$ref": "#/$defs/ms"
+        },
+        "steps": {
+          "description": "Every numbered step that played in this take, in order. A step skipped by its condition has no entry.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/step" }
+        },
+        "cuts": {
+          "description": "Spans to remove from the film — off-camera work — each pulling what follows back by its length.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/cut" }
+        },
+        "slateEndedAtMs": {
+          "description": "When the clapperboard (a full-screen #ff00ff card) came down, on the take's clock. The renderer finds the last magenta frame in the video and lines the two up. Absent when the take held up no card.",
+          "$ref": "#/$defs/ms"
+        },
+        "intrusions": {
+          "description": "Windows that came up over a desktop recording and were let be. Absent when there were none — always, for a browser.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/intrusion" }
+        },
+        "frames": {
+          "description": "How well the browser kept up while the take was recorded from its screencast; the cut prints it. Absent for a take recorded any other way.",
+          "$ref": "#/$defs/frames"
+        }
+      }
+    },
+    "step": {
+      "description": "One numbered step's span within its take.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "startMs", "actionEndMs", "endMs"],
+      "properties": {
+        "n": {
+          "description": "Which step this is, as numbered in steps.json.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "description": "When the step begins — which is when its narration begins.",
+          "$ref": "#/$defs/ms"
+        },
+        "actionEndMs": {
+          "description": "When the action itself finished, before any waiting for the narrator: the settled moment a still is taken at.",
+          "$ref": "#/$defs/ms"
+        },
+        "endMs": {
+          "description": "When the step gives way to the next, narration and beat included.",
+          "$ref": "#/$defs/ms"
+        },
+        "marks": {
+          "description": "The boxes the step touched, in the picture's own pixels — what a close-up is framed on. Absent when it touched nothing.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/mark" }
+        },
+        "inset": {
+          "description": "The picture this step's inset took during the run, or absent.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "width", "height"],
+          "properties": {
+            "file": {
+              "description": "Where the picture is, relative to this file's folder: insets/step-NN.png.",
+              "type": "string"
+            },
+            "width": { "description": "Its width, in its own pixels.", "type": "integer", "minimum": 1 },
+            "height": { "description": "Its height, in its own pixels.", "type": "integer", "minimum": 1 },
+            "highlight": {
+              "description": "A box to draw on it, in its own pixels, or absent.",
+              "$ref": "#/$defs/mark"
+            },
+            "density": {
+              "description": "How many of its pixels make one pixel of the page, or absent for 1.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
+    "mark": {
+      "description": "A box, in the picture's own pixels.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "description": "The left edge.", "type": "integer" },
+        "y": { "description": "The top edge.", "type": "integer" },
+        "w": { "description": "The width.", "type": "integer", "minimum": 0 },
+        "h": { "description": "The height.", "type": "integer", "minimum": 0 }
+      }
+    },
+    "cut": {
+      "description": "A span to remove from the film.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fromMs", "toMs"],
+      "properties": {
+        "fromMs": { "description": "Where it starts.", "$ref": "#/$defs/ms" },
+        "toMs": { "description": "Where it ends.", "$ref": "#/$defs/ms" }
+      }
+    },
+    "frames": {
+      "description": "How well the browser kept up while a take was recorded from its screencast.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fps", "received", "dropped", "repeated", "longestGapMs"],
+      "properties": {
+        "fps": { "description": "The rate the take was written at.", "type": "integer", "exclusiveMinimum": 0 },
+        "received": { "description": "How many frames the browser sent.", "type": "integer", "minimum": 0 },
+        "dropped": { "description": "How many were not written, because an earlier one already had their place on the clock.", "type": "integer", "minimum": 0 },
+        "repeated": { "description": "How many places on the clock were filled with the picture before, because no frame came.", "type": "integer", "minimum": 0 },
+        "longestGapMs": { "description": "The longest wait between two frames from the browser.", "$ref": "#/$defs/ms" }
+      }
+    },
+    "intrusion": {
+      "description": "A window that came up over a desktop recording.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atMs", "window", "process"],
+      "properties": {
+        "atMs": { "description": "When it appeared.", "$ref": "#/$defs/ms" },
+        "window": { "description": "What it is called.", "type": "string" },
+        "process": { "description": "The program it belongs to.", "type": "string" },
+        "notification": { "description": "A Windows notification. Absent for a program's own window; never false.", "const": true }
+      }
+    }
+  }
+}

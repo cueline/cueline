@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 330" width="1060" height="330" role="img" aria-labelledby="title desc">
+  <title id="title">One cueline render, run by run</title>
+  <desc id="desc">The test describes the story (steps.json), cueline says it (voice.json), the test measures it (actions.json) and records it (timeline.json and the video), and cueline cuts the films, subtitles and guide. Between them there are only files.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .box { fill: #f5f6f9; stroke: #c9ced8; stroke-width: 1.5; }
+    .test { fill: #eaf1ff; stroke: #2f6fed; }
+    .tool { fill: #fff4e5; stroke: #d9822b; }
+    .band { fill: none; stroke: #9aa3b2; stroke-width: 1.2; stroke-dasharray: 6 5; }
+    .line { fill: none; stroke: #5d6572; stroke-width: 1.8; }
+    .head { fill: #5d6572; }
+    text { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; fill: #16181d; }
+    .h { font-size: 15px; font-weight: 700; }
+    .t { font-size: 18px; font-weight: 700; }
+    .l { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #5d6572; }
+    .f { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; fill: #3b4250; }
+    .s { font-size: 13px; fill: #3b4250; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f1216; }
+      .box { fill: #161a20; stroke: #3a414d; }
+      .test { fill: #142036; stroke: #6fa0ff; }
+      .tool { fill: #2a2013; stroke: #e0a45a; }
+      .line { stroke: #9aa3b2; }
+      .head { fill: #9aa3b2; }
+      text { fill: #e6e9ef; }
+      .l { fill: #9aa3b2; }
+      .f, .s { fill: #c3c9d4; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1060" height="330" rx="12"/>
+
+  <text class="t" x="30" y="32">One cueline render, run by run</text>
+  <text class="l" x="30" y="62">THE TEST: PLAYWRIGHT, SELENIUM, DESKTOP, PLAYWRIGHT TEST OR CYPRESS</text>
+  <text class="l" x="30" y="224">CUELINE</text>
+
+  <rect class="band" x="30" y="160" width="830" height="40" rx="8"/>
+  <text class="s" x="530" y="185" text-anchor="middle">the recording contract: files in folders</text>
+
+  <!-- 1 Describe -->
+  <rect class="box test" x="30" y="72" width="150" height="70" rx="10"/>
+  <text class="h" x="105" y="101" text-anchor="middle">1  Describe</text>
+  <text class="f" x="105" y="124" text-anchor="middle">steps.json</text>
+
+  <!-- 2 Speak -->
+  <rect class="box tool" x="200" y="232" width="150" height="70" rx="10"/>
+  <text class="h" x="275" y="261" text-anchor="middle">2  Speak</text>
+  <text class="f" x="275" y="284" text-anchor="middle">voice.json</text>
+
+  <!-- 3 Measure -->
+  <rect class="box test" x="370" y="72" width="150" height="70" rx="10"/>
+  <text class="h" x="445" y="101" text-anchor="middle">3  Measure</text>
+  <text class="f" x="445" y="124" text-anchor="middle">actions.json</text>
+
+  <!-- 4 Record -->
+  <rect class="box test" x="540" y="72" width="150" height="70" rx="10"/>
+  <text class="h" x="615" y="101" text-anchor="middle">4  Record</text>
+  <text class="f" x="615" y="120" text-anchor="middle">timeline.json</text>
+  <text class="s" x="615" y="136" text-anchor="middle">and the video</text>
+
+  <!-- 5 Cut -->
+  <rect class="box tool" x="710" y="232" width="150" height="70" rx="10"/>
+  <text class="h" x="785" y="261" text-anchor="middle">5  Cut</text>
+  <text class="s" x="785" y="284" text-anchor="middle">to the speech</text>
+
+  <!-- What comes out -->
+  <rect class="box" x="890" y="160" width="150" height="142" rx="10"/>
+  <text class="h" x="965" y="186" text-anchor="middle">Per language</text>
+  <text class="s" x="965" y="210" text-anchor="middle">film .mp4</text>
+  <text class="s" x="965" y="228" text-anchor="middle">subtitles .vtt .srt</text>
+  <text class="s" x="965" y="246" text-anchor="middle">chapters, description</text>
+  <text class="s" x="965" y="264" text-anchor="middle">guide.md</text>
+  <text class="s" x="965" y="282" text-anchor="middle">a still of each step</text>
+
+  <path class="line" d="M180,107 H190 V267 H198" marker-end="url(#arrow)"/>
+  <path class="line" d="M350,267 H360 V107 H368" marker-end="url(#arrow)"/>
+  <path class="line" d="M520,107 H538" marker-end="url(#arrow)"/>
+  <path class="line" d="M690,107 H700 V267 H708" marker-end="url(#arrow)"/>
+  <path class="line" d="M860,267 H888" marker-end="url(#arrow)"/>
+</svg>

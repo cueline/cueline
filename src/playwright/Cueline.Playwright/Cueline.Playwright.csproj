@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- net10.0, the current long-term-support release and the framework projects using Cueline are on. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Records Playwright for .NET tests as narrated tutorial videos with Cueline.</Description>
+  </PropertyGroup>
+
+  <!-- Playwright is this package's only dependency besides Cueline. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Playwright" />
+  </ItemGroup>
+
+  <!-- The page scripts live in the core, beside BrowserScripts, and are embedded under this assembly's names. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\core\Cueline\Browser\*.js" Link="Browser\%(Filename)%(Extension)" LogicalName="$(AssemblyName).Browser.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Cueline\Cueline.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+    <InternalsVisibleTo Include="Cueline.Browser.Tests.Integration" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,108 @@
+{
+  "cueline": "0.1",
+  "slug": "reading-two-entries",
+  "order": 2,
+  "skipUntilStep": 0,
+  "perLanguage": true,
+  "languages": [
+    "en",
+    "pl"
+  ],
+  "titles": {
+    "en": "Reading two entries",
+    "pl": "Jak czytać dwa hasła"
+  },
+  "steps": [
+    {
+      "n": 1,
+      "kind": "action",
+      "lines": {
+        "en": {
+          "chapter": "Reading two entries",
+          "cues": [
+            "Two entries, one after the other. We start with Lumenport."
+          ]
+        },
+        "pl": {
+          "chapter": "Jak czytać dwa hasła",
+          "cues": [
+            "Dwa hasła, jedno po drugim. Zaczynamy od Lumenportu."
+          ]
+        }
+      }
+    },
+    {
+      "n": 2,
+      "kind": "action",
+      "lines": {
+        "en": {
+          "cues": [
+            "The title confirms that this is the right entry."
+          ]
+        },
+        "pl": {
+          "cues": [
+            "Tytuł potwierdza, że to właściwe hasło."
+          ]
+        }
+      },
+      "closeUp": true,
+      "holdMs": 1500
+    },
+    {
+      "kind": "offCamera"
+    },
+    {
+      "n": 3,
+      "kind": "still",
+      "lines": {
+        "en": {
+          "chapter": "The second entry",
+          "cues": [
+            "A new take is a fresh browser, so nothing is left from the first one, and we begin at the start page again."
+          ]
+        },
+        "pl": {
+          "chapter": "Drugie hasło",
+          "cues": [
+            "Nowe ujęcie to świeża przeglądarka, więc nic nie zostało z pierwszego i znów zaczynamy od strony startowej."
+          ]
+        }
+      }
+    },
+    {
+      "n": 4,
+      "kind": "action",
+      "lines": {
+        "en": {
+          "cues": [
+            "This time we look up Ashby Vale."
+          ]
+        },
+        "pl": {
+          "cues": [
+            "Tym razem wyszukujemy Dolinę Ashby."
+          ]
+        }
+      }
+    },
+    {
+      "n": 5,
+      "kind": "action",
+      "lines": {
+        "en": {
+          "cues": [
+            "Two takes, one film."
+          ]
+        },
+        "pl": {
+          "cues": [
+            "Dwa ujęcia, jeden film."
+          ]
+        }
+      },
+      "closeUp": true,
+      "holdMs": 1500
+    }
+  ]
+}

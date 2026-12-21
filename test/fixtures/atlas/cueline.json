@@ -1,0 +1,37 @@
+{
+  // Lets Visual Studio and VS Code suggest and explain every key. Cueline itself ignores it.
+  "$schema": "https://cueline.maybesolutions.com/docs/schema/cueline.schema.json",
+
+  "languages": ["en", "pl"],
+
+  // Where things live is left to the defaults: everything of this example's own is in .cueline beside
+  // this file (its logo in .cueline/assets, its cache in .cueline/cache), and films go to
+  // artifacts/films at the root of the repository.
+
+  // How long a clip or a story's working files are kept after their last use.
+  "cache": { "retentionDays": 90 },
+
+  // Piper: free, offline, no account. `cueline install piper` downloads it with these two voices.
+  "voices": {
+    "en": { "engine": "piper", "voice": "en_US-ljspeech-high" },
+    "pl": { "engine": "piper", "voice": "pl_PL-gosia-medium" }
+  },
+
+  "capture": { "width": 1280, "height": 800 },
+
+  // A mark that is a picture, the same in every language. The other kind — written, carrying the
+  // film's own title and a notice per language — is set with "notice" instead of "file".
+  "look": {
+    // The film opens on its own title board, so no card from Cueline; every click leaves a ring.
+    "highlight": "outline",
+    "click": { "mark": "ripple", "color": "#F472B6", "size": 60 },
+    "bumper": { "seconds": 0 },
+    "watermark": {
+      "file": "{assets}/logo.png",
+      "position": "bottom-left",
+      "opacity": 0.7,
+      "heightPercent": 7,
+      "marginPx": 28
+    }
+  }
+}

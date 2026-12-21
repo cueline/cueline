@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Claims about the Windows desktop itself, which no made-up screen can settle: that the frame guard
+    really sees a window come up over the picture, and that the light really darkens the screen.
+    Apart from the unit suite because they open real windows on the real desktop for a few seconds.
+
+    Windows only, and skipped where the desktop is shared — set CUELINE_SHARED_DESKTOP to any value —
+    because they put windows on top of whatever somebody is doing. They never move the pointer. One
+    of them films a few seconds of a small test window, and brings that window to the front.
+  -->
+  <PropertyGroup>
+    <!-- The project has the standard test name; its namespace stays Cueline.Desktop.Tests, so no test file changes. -->
+    <RootNamespace>Cueline.Desktop.Tests</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <!--
+    Every test here owns the one real desktop while it runs: two classes at once pull each other's
+    windows off the front. So the classes run one at a time.
+  -->
+  <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\desktop\Cueline.Desktop\Cueline.Desktop.csproj" />
+  </ItemGroup>
+
+  <!--
+    The application a filmed take opens: the adapters' window, a form with a title and nothing else.
+    Built first and copied into window/, as the desktop adapter's story does.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\adapters\desktop-window\Cueline.Adapter.Window.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Target Name="CopyTheTestWindow" AfterTargets="Build">
+    <ItemGroup>
+      <TestWindowFile Include="$(MSBuildThisFileDirectory)..\..\adapters\desktop-window\bin\$(Configuration)\net10.0-windows\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TestWindowFile)" DestinationFolder="$(OutDir)window\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

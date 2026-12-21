@@ -1,0 +1,35 @@
+name: New speech engine
+description: Ask for a text-to-speech engine Cueline does not have yet.
+labels: [speech-engine]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Any engine that is a program already works without waiting for us: `"engines"` in
+        `cueline.json` runs it with the text on standard input. Ask here when that is not enough.
+  - type: input
+    id: engine
+    attributes:
+      label: Engine
+      placeholder: Name and link
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: How it runs
+      options: [Local program, Cloud API, Both]
+    validations:
+      required: true
+  - type: textarea
+    id: licence
+    attributes:
+      label: Licence of the engine and its voices
+      description: Films are often published, so the licence of each voice matters as much as the engine's.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this one
+      description: Languages, quality, price, what the custom command cannot do.

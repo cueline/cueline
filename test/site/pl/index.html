@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Witaj · Atlas Gdzieindziej</title>
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="visually-hidden" href="#content">Przejdź do treści</a>
+<header class="masthead">
+  <a class="brand" href="index.html"><img src="../assets/img/logo.svg" alt="" width="40" height="40">Atlas Gdzieindziej</a>
+  <form class="search" action="search.html" method="get" role="search">
+    <label class="visually-hidden" for="q">Szukaj w atlasie</label>
+    <input id="q" name="q" type="search" placeholder="Szukaj w atlasie" autocomplete="off">
+    <button type="submit">Szukaj</button>
+  </form>
+  <div class="account" id="account"><span class="avatar" aria-hidden="true">M</span>Zalogowano jako <span class="email">mira.reader@example.com</span></div>
+  <nav class="primary" aria-label="Atlas Gdzieindziej">
+    <a href="index.html" aria-current="page">Start</a>
+    <a href="search.html">Przeglądaj</a>
+    <a href="contribute.html">Współtwórz</a>
+  </nav>
+  <nav class="languages" id="languages" aria-label="Język">
+    <a href="../en/index.html" lang="en" hreflang="en">English</a>
+    <a href="../pl/index.html" lang="pl" hreflang="pl" aria-current="true">Polski</a>
+  </nav>
+</header>
+<main id="content">
+<section class="hero">
+  <div>
+    <span class="tag">Przewodnik terenowy</span>
+    <h1>Miejsca warte odnalezienia, których nie ma na żadnej mapie</h1>
+    <p class="lead">Atlas Gdzieindziej opisuje porty, doliny i miasta, które istnieją tylko na jego stronach. Wyszukaj jedno z nich, przeczytaj hasło i zobacz je w swoim języku.</p>
+    <p><a class="button" href="search.html">Przeglądaj wszystkie hasła</a></p>
+  </div>
+  <img src="../assets/img/map.svg" alt="Ręcznie rysowana mapa krain z atlasu" width="640" height="360">
+</section>
+<h2>Polecane hasła</h2>
+<div class="cards">
+  <article class="card">
+    <img src="../assets/img/lighthouse.svg" alt="Latarnia morska w Lumenporcie o zmierzchu" width="640" height="400">
+    <div class="body"><span class="tag">Wybrzeże</span><h3><a href="lumenport.html">Lumenport</a></h3><p>Portowe miasto, które pali światło latarni dla statków, które nigdy nie przypływają.</p></div>
+  </article>
+  <article class="card">
+    <img src="../assets/img/vale.svg" alt="Dolina Ashby o poranku: wzgórza, rzeka i sad" width="640" height="400">
+    <div class="body"><span class="tag">Dolina</span><h3><a href="ashby-vale.html">Dolina Ashby</a></h3><p>Sady nad leniwą rzeką i targ, który otwiera się tylko o świcie.</p></div>
+  </article>
+</div>
+<h2 id="about">O atlasie</h2>
+<p>Każde hasło piszą czytelnicy. Każdy może <a href="contribute.html">zaproponować miejsce</a>; redakcja sprawdza, czy na pewno nie istnieje, zanim je doda.</p>
+</main>
+<footer class="footer">
+  <p>Atlas miejsc, których nie ma. Każde słowo i każdy rysunek powstały na potrzeby testów Cueline.</p>
+  <nav aria-label="O atlasie">
+    <a href="index.html#about">O atlasie</a>
+    <a href="contribute.html#privacy">Prywatność</a>
+  </nav>
+</footer>
+</body>
+</html>

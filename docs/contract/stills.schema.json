@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/stills.schema.json",
+  "title": "stills.json",
+  "description": "The pictures a frames-only run (CUELINE_FRAMES) took for the written guide, step by step, with no film. Written into CUELINE_OUT, the pictures in stills/ beside it. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "steps"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow.",
+      "const": "0.1"
+    },
+    "steps": {
+      "description": "Every step that played, in order. A step skipped by its condition is not here.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["n"],
+        "properties": {
+          "n": { "description": "The step's number.", "type": "integer", "minimum": 1 },
+          "file": {
+            "description": "The whole screen, relative to this file's folder: stills/step-NN.png. Absent for a step with no screen of its own (a clip, an agenda).",
+            "type": "string"
+          },
+          "control": {
+            "description": "The control the step touched, on its own: stills/step-NN-control.png. Absent when it touched nothing.",
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

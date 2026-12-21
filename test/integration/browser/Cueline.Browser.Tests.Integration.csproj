@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Apart from the unit tests because these need a browser. Keeping them together would mean every
+    `dotnet test` on a clean machine failing for want of a Chromium download, and the unit suite is
+    the one that has to run anywhere, in a second, with nothing installed.
+
+    What belongs here is anything whose claim is about the browser's own behaviour — that a click
+    below the fold lands, that a script Cueline injects does what it says. Those cannot be argued
+    from a mock, because the mock would be written from the same wrong assumption as the code.
+  -->
+  <PropertyGroup>
+    <!-- The project has the standard test name; its namespace stays Cueline.Browser.Tests, so no test file changes. -->
+    <RootNamespace>Cueline.Browser.Tests</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\playwright\Cueline.Playwright\Cueline.Playwright.csproj" />
+    <Using Include="Cueline.Playwright" />
+    <!-- For guide.html, whose search box is checked in a real browser. -->
+    <ProjectReference Include="..\..\..\src\cli\Cueline.Render\Cueline.Render.csproj" />
+    <!-- For cueline mcp, rendering the project in test/fixtures/mcp-project for real. -->
+    <ProjectReference Include="..\..\..\src\cli\Cueline.Cli\Cueline.Cli.csproj" />
+    <!-- Selenium against a real Chrome, beside the Playwright path it promises to film like. -->
+    <ProjectReference Include="..\..\..\src\selenium\Cueline.Selenium\Cueline.Selenium.csproj" />
+  </ItemGroup>
+
+  <!-- The reference site (test/site), opened from beside the build output. -->
+  <ItemGroup>
+    <None Include="..\..\site\**\*" LinkBase="site" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The in-memory server and client the unit tests use. -->
+  <ItemGroup>
+    <Compile Include="..\..\unit\Support\McpHarness.cs" Link="McpHarness.cs" />
+  </ItemGroup>
+
+</Project>

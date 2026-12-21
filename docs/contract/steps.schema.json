@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/steps.schema.json",
+  "title": "steps.json",
+  "description": "A story as it reads, before anything is played: its steps, what each one says in every language, and how it is framed. Written into CUELINE_WORK on a describe run (CUELINE_DESCRIBE), read by the narrator and the cut. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "slug", "order", "skipUntilStep", "perLanguage", "languages", "titles", "steps"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow. The renderer refuses a version it was not built against.",
+      "const": "0.1"
+    },
+    "slug": {
+      "description": "What the story publishes as — lowercase words joined by hyphens unless the story names itself. The films and the working folder are named after it, so it holds no slash.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\]+$"
+    },
+    "order": {
+      "description": "Where the story stands in its series; 0 for no particular place.",
+      "type": "integer"
+    },
+    "skipUntilStep": {
+      "description": "The film starts after this step, inclusive: steps up to it are played and cut out. 0 starts at the first step.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "perLanguage": {
+      "description": "Whether the story is filmed once per language (its interface is translated) rather than once and dubbed.",
+      "type": "boolean"
+    },
+    "languages": {
+      "description": "Every language the story speaks, in the order they first appear in it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/language" }
+    },
+    "titles": {
+      "description": "The story's title in each of its languages.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "steps": {
+      "description": "Every position in the story, in order — off-camera work included, which has no number.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "meta": {
+      "description": "Whatever else the story says about itself, by name, sorted by name. Cueline reads none of it. Absent when there is nothing.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "since": {
+      "description": "The release the whole story is new in, or absent.",
+      "type": "string"
+    },
+    "line": {
+      "description": "The line of films the story is in — a name from \"lines\" in cueline.json — or absent for the project's default line. The renderer lays that line over cueline.json for the story's film, as the test did.",
+      "type": "string",
+      "minLength": 1
+    },
+    "settings": {
+      "description": "The settings of cueline.json the story changes for its own film: a dotted key (look.watermark.opacity), then its value as text, read the way the key is — a number for a number, true or false for a switch, JSON for an object or a list — or null to switch it off. Sorted by key; absent when there is none.",
+      "type": "object",
+      "additionalProperties": { "type": ["string", "null"] }
+    },
+    "descriptions": {
+      "description": "What the film is about, in a sentence or two, in each language the story declares it for — plain text. The renderer writes it beside the film; for a language left out it takes the first paragraph of the narration. Absent when the story declares none.",
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "language": {
+      "description": "A language code as cueline.json names it: en, pl, pt-BR.",
+      "type": "string",
+      "minLength": 1
+    },
+    "step": {
+      "description": "One position in the story.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "n": {
+          "description": "The step's number, counting from 1 and skipping off-camera work. Absent for off-camera work, which has no place on the film's timeline.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "description": "action: does something on screen; still: explains the screen as it is; offCamera: work the viewer never sees, cut from the film; clip: a video spliced in where the step stands.",
+          "enum": ["action", "still", "offCamera", "clip"]
+        },
+        "lines": {
+          "description": "What the step says, by language. A language missing here means the step says nothing in it. Absent when it says nothing anywhere.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/line" }
+        },
+        "closeUp": {
+          "description": "The camera closes in on what the step touched. Absent when it does not; never false.",
+          "const": true
+        },
+        "holdMs": {
+          "description": "How long the step stayed on screen after its action and its sentence were done, or absent.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "inset": { "$ref": "#/$defs/inset" },
+        "clip": {
+          "description": "The video or HTML page a clip step plays in place of the screen, as the story named it. Absent for every other step, and for an agenda.",
+          "type": "string"
+        },
+        "clipSeconds": {
+          "description": "How much of the clip to play, in seconds, or absent for the default.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "clipSound": {
+          "description": "The clip's own sound is heard where it plays, and the music goes down under it. Absent for a silent clip; never false.",
+          "const": true
+        },
+        "agenda": {
+          "description": "This clip step is a slate of the chapters to come, drawn by Cueline when the film is cut. Absent otherwise; never false.",
+          "const": true
+        },
+        "since": {
+          "description": "The release the chapter this step opens is new in, or absent.",
+          "type": "string"
+        },
+        "anchor": {
+          "description": "What the step is called in links into the guide, or absent when its number is used.",
+          "type": "string"
+        }
+      }
+    },
+    "line": {
+      "description": "What a step says in one language.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "chapter": {
+          "description": "The chapter this step opens, in this language, or absent.",
+          "type": "string"
+        },
+        "cues": {
+          "description": "The paragraphs said over the step, in order, or absent when it only opens a chapter.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "inset": {
+      "description": "The small picture the step shows in a corner of the film.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": {
+          "description": "image or video: a file; capture: a picture the run takes, named in timeline.json.",
+          "enum": ["image", "video", "capture"]
+        },
+        "file": {
+          "description": "The picture or video, as the story named it. Absent for a capture.",
+          "type": "string"
+        },
+        "position": {
+          "description": "Where it goes, or absent for the project's look.inset.position.",
+          "enum": ["top-right", "top-left", "bottom-right", "bottom-left", "left", "right"]
+        },
+        "size": {
+          "description": "How wide, as a share of the film's width, or absent for the project's look.inset.size.",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 0.9
+        },
+        "caption": {
+          "description": "A line under the picture, or absent.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

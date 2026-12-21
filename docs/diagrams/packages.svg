@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 482" width="1000" height="482" role="img" aria-labelledby="title desc">
+  <title id="title">The Cueline packages and what they depend on</title>
+  <desc id="desc">On NuGet, each adapter (Cueline.Playwright, Cueline.Selenium or Cueline.Desktop, for xUnit, NUnit or MSTest) depends on its thread's library, and each library on the core package Cueline. The cueline .NET tool, Cueline.Cli, depends on Cueline.Playwright and carries the renderer inside. On npm, @cueline/e2e writes the same contract files for Playwright Test and Cypress, and @cueline/cli installs the standalone cueline of the platform.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .adapter { fill: #eaf1ff; stroke: #2f6fed; stroke-width: 1.2; }
+    .lib { fill: #dfe9ff; stroke: #2f6fed; stroke-width: 1.5; }
+    .core { fill: #f5f6f9; stroke: #5d6572; stroke-width: 1.5; }
+    .tool { fill: #fff4e5; stroke: #d9822b; stroke-width: 1.5; }
+    .npm { fill: #e9f7ec; stroke: #2e9b4e; stroke-width: 1.5; }
+    .sep { stroke: #d5d9e1; stroke-width: 1; stroke-dasharray: 4 4; }
+    .line { fill: none; stroke: #5d6572; stroke-width: 1.5; }
+    .dash { fill: none; stroke: #5d6572; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .head { fill: #5d6572; }
+    text { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; fill: #16181d; }
+    .t { font-size: 18px; font-weight: 700; }
+    .l { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #5d6572; }
+    .n { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 14px; font-weight: 700; }
+    .m { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+    .s { font-size: 12.5px; fill: #3b4250; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f1216; }
+      .adapter { fill: #142036; stroke: #6fa0ff; }
+      .lib { fill: #1a2a48; stroke: #6fa0ff; }
+      .core { fill: #161a20; stroke: #9aa3b2; }
+      .tool { fill: #2a2013; stroke: #e0a45a; }
+      .npm { fill: #13261a; stroke: #5cc47a; }
+      .sep { stroke: #2c333d; }
+      .line, .dash { stroke: #9aa3b2; }
+      .head { fill: #9aa3b2; }
+      text { fill: #e6e9ef; }
+      .l { fill: #9aa3b2; }
+      .s { fill: #c3c9d4; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+  <rect class="bg" x="0" y="0" width="1000" height="482" rx="12"/>
+  <text class="t" x="20" y="32">The packages and what they depend on</text>
+  <text class="l" x="20" y="58">C#, ON NUGET: INSTALL ONE ADAPTER, IT BRINGS THE REST OF ITS THREAD</text>
+
+  <!-- Adapters -->
+  <text class="m" x="175" y="82" text-anchor="middle">Cueline.Playwright.*</text>
+  <rect class="adapter" x="20" y="90" width="100" height="36" rx="7"/><text class="m" x="70" y="113" text-anchor="middle">.XUnit</text>
+  <rect class="adapter" x="125" y="90" width="100" height="36" rx="7"/><text class="m" x="175" y="113" text-anchor="middle">.NUnit</text>
+  <rect class="adapter" x="230" y="90" width="100" height="36" rx="7"/><text class="m" x="280" y="113" text-anchor="middle">.MSTest</text>
+
+  <text class="m" x="500" y="82" text-anchor="middle">Cueline.Selenium.*</text>
+  <rect class="adapter" x="345" y="90" width="100" height="36" rx="7"/><text class="m" x="395" y="113" text-anchor="middle">.XUnit</text>
+  <rect class="adapter" x="450" y="90" width="100" height="36" rx="7"/><text class="m" x="500" y="113" text-anchor="middle">.NUnit</text>
+  <rect class="adapter" x="555" y="90" width="100" height="36" rx="7"/><text class="m" x="605" y="113" text-anchor="middle">.MSTest</text>
+
+  <text class="m" x="825" y="82" text-anchor="middle">Cueline.Desktop.*</text>
+  <rect class="adapter" x="670" y="90" width="100" height="36" rx="7"/><text class="m" x="720" y="113" text-anchor="middle">.XUnit</text>
+  <rect class="adapter" x="775" y="90" width="100" height="36" rx="7"/><text class="m" x="825" y="113" text-anchor="middle">.NUnit</text>
+  <rect class="adapter" x="880" y="90" width="100" height="36" rx="7"/><text class="m" x="930" y="113" text-anchor="middle">.MSTest</text>
+
+  <!-- Thread libraries -->
+  <rect class="lib" x="20" y="156" width="310" height="54" rx="9"/>
+  <text class="n" x="175" y="178" text-anchor="middle">Cueline.Playwright</text>
+  <text class="s" x="175" y="198" text-anchor="middle">+ Microsoft.Playwright</text>
+
+  <rect class="lib" x="345" y="156" width="310" height="54" rx="9"/>
+  <text class="n" x="500" y="178" text-anchor="middle">Cueline.Selenium</text>
+  <text class="s" x="500" y="198" text-anchor="middle">+ Selenium.WebDriver; no Playwright</text>
+
+  <rect class="lib" x="670" y="156" width="310" height="54" rx="9"/>
+  <text class="n" x="825" y="178" text-anchor="middle">Cueline.Desktop</text>
+  <text class="s" x="825" y="198" text-anchor="middle">Windows UI Automation; net10.0-windows</text>
+
+  <!-- Core and the tool -->
+  <rect class="tool" x="20" y="244" width="310" height="62" rx="9"/>
+  <text class="n" x="175" y="267" text-anchor="middle">Cueline.Cli: the cueline tool</text>
+  <text class="s" x="175" y="288" text-anchor="middle">carries the renderer, Windows OCR, MCP</text>
+
+  <rect class="core" x="345" y="244" width="310" height="62" rx="9"/>
+  <text class="n" x="500" y="267" text-anchor="middle">Cueline</text>
+  <text class="s" x="500" y="288" text-anchor="middle">stories, steps, cues, the contract files</text>
+
+  <!-- Arrows: depends on -->
+  <path class="line" d="M70,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M175,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M280,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M395,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M500,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M605,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M720,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M825,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M930,126 V154" marker-end="url(#arrow)"/>
+  <path class="line" d="M300,210 L380,242" marker-end="url(#arrow)"/>
+  <path class="line" d="M500,210 V242" marker-end="url(#arrow)"/>
+  <path class="line" d="M760,210 L620,242" marker-end="url(#arrow)"/>
+  <path class="line" d="M175,244 V212" marker-end="url(#arrow)"/>
+  <path class="line" d="M330,275 H343" marker-end="url(#arrow)"/>
+  <text class="s" x="825" y="268" text-anchor="middle">An arrow points at what a package depends on.</text>
+
+  <line class="sep" x1="20" y1="330" x2="980" y2="330"/>
+  <text class="l" x="20" y="356">TYPESCRIPT, ON NPM: NO .NET ANYWHERE</text>
+
+  <rect class="npm" x="20" y="370" width="310" height="62" rx="9"/>
+  <text class="n" x="175" y="393" text-anchor="middle">@cueline/e2e</text>
+  <text class="s" x="175" y="414" text-anchor="middle">stories on Playwright Test or Cypress</text>
+
+  <rect class="npm" x="345" y="370" width="310" height="62" rx="9"/>
+  <text class="n" x="500" y="393" text-anchor="middle">@cueline/cli</text>
+  <text class="s" x="500" y="414" text-anchor="middle">the cueline command, a launcher</text>
+
+  <rect class="npm" x="670" y="370" width="310" height="62" rx="9"/>
+  <text class="n" x="825" y="393" text-anchor="middle">@cueline/cli-&lt;platform&gt;</text>
+  <text class="s" x="825" y="414" text-anchor="middle">the standalone cueline, one per platform</text>
+
+  <path class="line" d="M655,401 H668" marker-end="url(#arrow)"/>
+  <path class="dash" d="M175,432 V452 H500 V434" marker-end="url(#arrow)"/>
+  <text class="s" x="338" y="464" text-anchor="middle">the contract files, read by cueline render</text>
+</svg>

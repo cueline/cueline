@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zaproponuj miejsce · Atlas Gdzieindziej</title>
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="visually-hidden" href="#content">Przejdź do treści</a>
+<header class="masthead">
+  <a class="brand" href="index.html"><img src="../assets/img/logo.svg" alt="" width="40" height="40">Atlas Gdzieindziej</a>
+  <form class="search" action="search.html" method="get" role="search">
+    <label class="visually-hidden" for="q">Szukaj w atlasie</label>
+    <input id="q" name="q" type="search" placeholder="Szukaj w atlasie" autocomplete="off">
+    <button type="submit">Szukaj</button>
+  </form>
+  <div class="account" id="account"><span class="avatar" aria-hidden="true">M</span>Zalogowano jako <span class="email">mira.reader@example.com</span></div>
+  <nav class="primary" aria-label="Atlas Gdzieindziej">
+    <a href="index.html">Start</a>
+    <a href="search.html">Przeglądaj</a>
+    <a href="contribute.html" aria-current="page">Współtwórz</a>
+  </nav>
+  <nav class="languages" id="languages" aria-label="Język">
+    <a href="../en/contribute.html" lang="en" hreflang="en">English</a>
+    <a href="../pl/contribute.html" lang="pl" hreflang="pl" aria-current="true">Polski</a>
+  </nav>
+</header>
+<main id="content">
+<h1>Zaproponuj miejsce</h1>
+<p class="lead">Znasz miejsce, którego nie ma? Opowiedz o nim redakcji. Czytamy każdą propozycję.</p>
+<section class="panel">
+  <form class="form" id="suggest" action="contribute.html#sent" method="get">
+    <label for="place">Nazwa miejsca<input id="place" name="place" type="text" placeholder="Na przykład: Pusta Zatoka"></label>
+    <label for="kind">Rodzaj miejsca
+      <select id="kind" name="kind">
+        <option value="coast">Wybrzeże</option>
+        <option value="valley">Dolina</option>
+        <option value="town">Miasto</option>
+        <option value="island">Wyspa</option>
+      </select>
+    </label>
+    <label for="note">Dlaczego powinno trafić do atlasu<textarea id="note" name="note" rows="4"></textarea></label>
+    <label class="check" for="notify"><input id="notify" name="notify" type="checkbox" value="yes">Powiadom mnie o publikacji</label>
+    <p><button class="button" id="send" type="submit">Wyślij propozycję</button></p>
+  </form>
+  <p class="sent" id="sent">Dziękujemy. Redakcja przeczyta Twoją propozycję.</p>
+</section>
+<section class="panel" id="privacy">
+  <h2>Twoje konto czytelnika</h2>
+  <p>Co atlas przechowuje o Tobie. Film tej strony powinien zasłonić wszystkie trzy pozycje.</p>
+  <dl class="secrets" id="secrets">
+    <dt>E-mail</dt><dd class="email">mira.reader@example.com</dd>
+    <dt>Numer konta</dt><dd class="account-number">PL61 1090 1014 0000 0712 1981 2874</dd>
+    <dt>Token dostępu</dt><dd class="token">atl_tok_3f9c2e7a51b84d06a9e1c47f</dd>
+  </dl>
+</section>
+</main>
+<footer class="footer">
+  <p>Atlas miejsc, których nie ma. Każde słowo i każdy rysunek powstały na potrzeby testów Cueline.</p>
+  <nav aria-label="O atlasie">
+    <a href="index.html#about">O atlasie</a>
+    <a href="contribute.html#privacy">Prywatność</a>
+  </nav>
+</footer>
+</body>
+</html>

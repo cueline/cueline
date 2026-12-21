@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyszukiwanie · Atlas Gdzieindziej</title>
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<a class="visually-hidden" href="#content">Przejdź do treści</a>
+<header class="masthead">
+  <a class="brand" href="index.html"><img src="../assets/img/logo.svg" alt="" width="40" height="40">Atlas Gdzieindziej</a>
+  <form class="search" action="search.html" method="get" role="search">
+    <label class="visually-hidden" for="q">Szukaj w atlasie</label>
+    <input id="q" name="q" type="search" placeholder="Szukaj w atlasie" autocomplete="off">
+    <button type="submit">Szukaj</button>
+  </form>
+  <div class="account" id="account"><span class="avatar" aria-hidden="true">M</span>Zalogowano jako <span class="email">mira.reader@example.com</span></div>
+  <nav class="primary" aria-label="Atlas Gdzieindziej">
+    <a href="index.html">Start</a>
+    <a href="search.html" aria-current="page">Przeglądaj</a>
+    <a href="contribute.html">Współtwórz</a>
+  </nav>
+  <nav class="languages" id="languages" aria-label="Język">
+    <a href="../en/search.html" lang="en" hreflang="en">English</a>
+    <a href="../pl/search.html" lang="pl" hreflang="pl" aria-current="true">Polski</a>
+  </nav>
+</header>
+<main id="content">
+<h1>Wyszukiwanie</h1>
+<p class="summary" id="summary" data-found="Wyniki dla „{query}”: {count}">Wszystkie hasła atlasu</p>
+<ul class="results" id="results">
+  <li data-terms="lumenport port wybrzeże latarnia miasto">
+    <img src="../assets/img/lighthouse.svg" alt="" width="96" height="60">
+    <div><a class="result" href="lumenport.html">Lumenport</a><p>Wybrzeże · Portowe miasto, które pali światło latarni dla statków, które nigdy nie przypływają.</p></div>
+  </li>
+  <li data-terms="dolina ashby sad rzeka targ">
+    <img src="../assets/img/vale.svg" alt="" width="96" height="60">
+    <div><a class="result" href="ashby-vale.html">Dolina Ashby</a><p>Dolina · Sady nad leniwą rzeką i targ, który otwiera się tylko o świcie.</p></div>
+  </li>
+</ul>
+<p class="empty" id="empty" hidden>Nic w atlasie nie pasuje. Spróbuj innego słowa albo przejrzyj wszystkie hasła.</p>
+</main>
+<footer class="footer">
+  <p>Atlas miejsc, których nie ma. Każde słowo i każdy rysunek powstały na potrzeby testów Cueline.</p>
+  <nav aria-label="O atlasie">
+    <a href="index.html#about">O atlasie</a>
+    <a href="contribute.html#privacy">Prywatność</a>
+  </nav>
+</footer>
+<script src="../assets/search.js"></script>
+</body>
+</html>

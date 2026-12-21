@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Checks stories against cueline.json while the project compiles: [CuelineMeta] against "meta",
+    [CuelineSetting] against the keys, [CuelineStory(Line = ...)] against "lines", and Order within a
+    line. Errors in the editor and in the build, before anything is said or recorded.
+
+    netstandard2.0 because that is what a compiler loads — Visual Studio's as well as the SDK's. No
+    package goes with it: the file is read by a small parser of its own (LenientJson.cs), and the
+    checks themselves are Cueline's own source (Artifacts/Checks), compiled in here, so the build and
+    `cueline stories` say the same thing in the same words.
+
+    Not a package of its own: it travels inside Cueline (analyzers/dotnet/cs), which every story
+    project has, and Cueline's buildTransitive files hand it to the compiler along with cueline.json.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <RootNamespace>Cueline.Analyzers</RootNamespace>
+    <!-- Release tracking files (AnalyzerReleases.*.md) are for analyzers shipped on their own; the
+         diagnostics are listed in docs/meta/README.md and in the CHANGELOG instead. -->
+    <NoWarn>$(NoWarn);RS2008</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 4.5 is what Visual Studio 2022 17.5 and the .NET 7 SDK carry: any newer compiler loads it. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- One checker, one naming rule: the same files Cueline compiles. -->
+  <ItemGroup>
+    <Compile Include="..\Cueline\Artifacts\Checks\*.cs" LinkBase="Checks" />
+    <Compile Include="..\Cueline\Stories\Slug.cs" Link="Checks\Slug.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+  </ItemGroup>
+
+</Project>

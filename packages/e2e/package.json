@@ -1,0 +1,81 @@
+{
+  "name": "@cueline/e2e",
+  "version": "0.0.0",
+  "description": "Films, subtitles and a written guide from Playwright Test and Cypress end-to-end tests: Cueline's recording contract for TypeScript.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cueline/cueline.git",
+    "directory": "packages/e2e"
+  },
+  "homepage": "https://cueline.maybesolutions.com/docs/",
+  "bugs": {
+    "url": "https://github.com/cueline/cueline/issues"
+  },
+  "keywords": [
+    "playwright",
+    "cypress",
+    "e2e",
+    "video",
+    "tutorial",
+    "narration",
+    "cueline"
+  ],
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./playwright": {
+      "types": "./dist/playwright/index.d.ts",
+      "default": "./dist/playwright/index.js"
+    },
+    "./cypress": {
+      "types": "./dist/cypress/index.d.ts",
+      "default": "./dist/cypress/index.js"
+    },
+    "./cypress/plugin": {
+      "types": "./dist/cypress/plugin.d.ts",
+      "default": "./dist/cypress/plugin.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "playwright": ["dist/playwright/index.d.ts"],
+      "cypress": ["dist/cypress/index.d.ts"],
+      "cypress/plugin": ["dist/cypress/plugin.d.ts"]
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-browser.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.45.0",
+    "cypress": ">=13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    },
+    "cypress": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "cypress": "16.6.0",
+    "typescript": "7.1.2"
+  }
+}

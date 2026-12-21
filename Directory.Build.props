@@ -1,0 +1,47 @@
+<Project>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!--
+      .editorconfig makes IDE0005, unnecessary usings, a warning. The compiler finds
+      them only in a project that writes its XML documentation; the tests, examples and film projects
+      turn that off, and would get "EnableGenerateDocumentationFile" instead. They go without IDE0005, as
+      before; the libraries, which document everything, keep it.
+    -->
+    <NoWarn>$(NoWarn);EnableGenerateDocumentationFile</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Label="NuGet">
+    <Authors>Cueline contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Copyright>Copyright (c) 2026 Maybe Solutions</Copyright>
+    <PackageProjectUrl>https://cueline.maybesolutions.com/docs/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/cueline/cueline</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <!-- Source Link (built into the .NET SDK): the package points at the exact commit it was built from. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <!-- Every Release build of a library or the tool is deterministic, on a build server or not: the paths
+         in its symbols are the repository's, never the machine's that built it. Tests keep their real
+         paths, which their failure messages point at. -->
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release' and $(MSBuildProjectFullPath.StartsWith('$(MSBuildThisFileDirectory)src'))">true</ContinuousIntegrationBuild>
+    <!-- Each package names what it films with: only the Playwright packages (and the tool, which carries Playwright) say playwright. -->
+    <PackageTags>documentation;video;tutorial;tts;e2e-testing</PackageTags>
+    <PackageTags Condition="$(MSBuildProjectName.StartsWith('Cueline.Playwright')) or '$(MSBuildProjectName)' == 'Cueline.Cli'">playwright;$(PackageTags)</PackageTags>
+    <PackageTags Condition="$(MSBuildProjectName.StartsWith('Cueline.Selenium'))">selenium;webdriver;$(PackageTags)</PackageTags>
+    <PackageTags Condition="$(MSBuildProjectName.StartsWith('Cueline.Desktop'))">windows;desktop;ui-automation;$(PackageTags)</PackageTags>
+    <!-- One icon for every package: the brand mark in assets/brand, the same files the product site uses. -->
+    <PackageIcon>icon.png</PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup Label="NuGet">
+    <None Include="$(MSBuildThisFileDirectory)assets/brand/icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

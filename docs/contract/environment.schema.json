@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/environment.schema.json",
+  "title": "CUELINE_* environment variables",
+  "description": "Every environment variable Cueline sets or reads, as an object of name to value. x-cueline-setBy says who sets it, x-cueline-readBy who reads it, x-cueline-kind what the value is: a flag (set when anything but empty, 0 or false), an absolute path to a folder that exists, a plain value, or a secret. Contract version 0.1.",
+  "type": "object",
+  "propertyNames": { "pattern": "^CUELINE_[A-Z0-9_]+$" },
+  "additionalProperties": false,
+  "properties": {
+    "CUELINE_RECORD": {
+      "description": "Film this run: write the videos into CUELINE_OUT/record/ and timeline.json into CUELINE_OUT once recording has stopped. Hold the clapperboard up before the first step, move at a viewer's pace and wait for each step's narration in CUELINE_WORK/voice.json.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_MEASURE": {
+      "description": "Play once unfilmed at a viewer's pace, without waiting for any narrator, and write actions.json into CUELINE_WORK.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_FRAMES": {
+      "description": "Photograph every step for the written guide and write stills.json into CUELINE_OUT, with no film and no narrator (cueline render --frames-only). Never set together with CUELINE_RECORD or CUELINE_MEASURE.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline render --frames-only",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_DESCRIBE": {
+      "description": "Write steps.json into CUELINE_WORK — the story as it reads — and play nothing. Asked only of a project whose stories are not in a .NET assembly (test.command in cueline.json).",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline render (test.command)",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_LIST": {
+      "description": "Write stories.json — every story the project has — into CUELINE_OUT, and play nothing. CUELINE_STORY is not set.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline stories (test.command)",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_LANG": {
+      "description": "The language being filmed, for a story filmed once per language (perLanguage in steps.json). Absent when one recording serves every language.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "value",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_STORY": {
+      "description": "The slug of the story to play. A test runner that cannot be filtered on its command line ({story} in test.command) plays only the story named here.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "value",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_WORK": {
+      "description": "The story's working folder: steps.json, voice.json and actions.json. On a listing run, the folder above every story's.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "path",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_OUT": {
+      "description": "This run's own folder: CUELINE_WORK, or CUELINE_WORK/<language> when CUELINE_LANG is set. timeline.json, the record/ folder of videos, stills.json and redactions.json go here — and stories.json on a listing run.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "path",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_PROJECT": {
+      "description": "The project: the folder cueline.json is in, for a test that reads capture.width, look.highlight or url from it.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "path",
+      "x-cueline-setBy": "cueline render",
+      "x-cueline-readBy": "the test"
+    },
+    "CUELINE_SANDBOX": {
+      "description": "Set to 1 for the whole machine inside Windows Sandbox when cueline render --isolated plays a .NET story there, before anything is installed — so the story and the application under test can tell they run inside the Sandbox. Never set outside it.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline render --isolated (inside Windows Sandbox)",
+      "x-cueline-readBy": "the test, the application under test"
+    },
+    "CUELINE_AZURE_SPEECH_KEY": {
+      "description": "The Azure Speech key. Also read from dotnet user-secrets.",
+      "type": "string",
+      "x-cueline-kind": "secret",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (speech)"
+    },
+    "CUELINE_AZURE_SPEECH_REGION": {
+      "description": "The Azure Speech region: westeurope.",
+      "type": "string",
+      "x-cueline-kind": "value",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (speech)"
+    },
+    "CUELINE_ELEVENLABS_API_KEY": {
+      "description": "The ElevenLabs API key (ELEVENLABS_API_KEY is read too).",
+      "type": "string",
+      "x-cueline-kind": "secret",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (speech)"
+    },
+    "CUELINE_GOOGLE_TTS_API_KEY": {
+      "description": "The Google Cloud Text-to-Speech API key.",
+      "type": "string",
+      "x-cueline-kind": "secret",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (speech)"
+    },
+    "CUELINE_OPENAI_API_KEY": {
+      "description": "The OpenAI API key for text to speech; OPENAI_API_KEY is read when it is not set.",
+      "type": "string",
+      "x-cueline-kind": "secret",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (speech)"
+    },
+    "CUELINE_PIPER_HOME": {
+      "description": "Where `cueline install piper` puts piper and its voices, and where the renderer looks for them first, instead of the folder in the user's profile.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "path",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (install piper, speech)"
+    },
+    "CUELINE_UTF8_OUTPUT": {
+      "description": "Set to 1 by `cueline mcp` on the `cueline` it starts, so that child writes UTF-8 whatever the console's code page. Nothing else sets it.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "cueline mcp",
+      "x-cueline-readBy": "cueline"
+    },
+    "CUELINE_NETWORK_TESTS": {
+      "description": "Development of Cueline only: set to let the tests that download from the network (piper, about 140 MB) run.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "a Cueline developer",
+      "x-cueline-readBy": "Cueline's unit tests"
+    },
+    "CUELINE_ACCEPT": {
+      "description": "Development of Cueline only: 1 rewrites the conformance patterns instead of comparing them.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "a Cueline developer",
+      "x-cueline-readBy": "the conformance suite"
+    },
+    "CUELINE_SHARED_DESKTOP": {
+      "description": "Development of Cueline only: set on a desktop somebody is working at, so the tests that open real windows skip themselves.",
+      "type": "string",
+      "x-cueline-kind": "flag",
+      "x-cueline-setBy": "a Cueline developer",
+      "x-cueline-readBy": "Cueline's desktop tests"
+    }
+  }
+}

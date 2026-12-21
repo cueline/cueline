@@ -1,0 +1,194 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>cueline</ToolCommandName>
+    <PackageId>Cueline.Cli</PackageId>
+    <Description>The cueline command line: checks a project, narrates its stories, records them through their tests and cuts the narrated films, subtitles and written guides.</Description>
+
+    <!--
+      Playwright ships PowerShell scripts with its driver (playwright.ps1 among them), and a tool
+      package carries the driver whole. NuGet warns that it will not run them on install — which is
+      right, and nobody wants it to: they are run by hand, to fetch a browser.
+    -->
+    <NoWarn>$(NoWarn);NU5111</NoWarn>
+
+    <!--
+      One tool package per platform (.NET 10 RID-specific tool packages). dotnet pack writes a small
+      Cueline.Cli pointer package that names Cueline.Cli.<rid> packages, and dotnet tool install picks the
+      one for the machine. Each carries the Playwright driver (its own Node.js) of its platform only: one
+      package with all of them was 248 MB, at nuget.org's 250 MB limit. These are the platforms the
+      Playwright driver exists for; Windows on Arm runs the x64 driver, as Playwright itself does.
+      Framework-dependent, not self-contained: the tool loads story assemblies built for the user's .NET
+      and rolls forward to the newest runtime on the machine (RollForward below), which a tool with its own
+      runtime could not do. Every package must have the same version, and the pointer is pushed last.
+    -->
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <ToolPackageRuntimeIdentifiers>$(RuntimeIdentifiers)</ToolPackageRuntimeIdentifiers>
+    <SelfContained>false</SelfContained>
+
+    <!--
+      The Playwright driver of the platform built for, and for a build without a runtime identifier the
+      build machine's. Left to itself, Playwright would read the RuntimeIdentifiers above and copy every
+      driver into an ordinary build too; projects that reference this one would get every platform's
+      Node.js, and the tests rely on a Node.js for another machine not being there. Windows has a single
+      driver, win32_x64 ("win"), which Playwright uses on Arm too.
+    -->
+    <_CuelineHostArchitecture>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant())</_CuelineHostArchitecture>
+    <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' and $(RuntimeIdentifier.StartsWith('win-'))">win</PlaywrightPlatform>
+    <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' and '$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</PlaywrightPlatform>
+    <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win</PlaywrightPlatform>
+    <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux-$(_CuelineHostArchitecture)</PlaywrightPlatform>
+    <PlaywrightPlatform Condition="'$(PlaywrightPlatform)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">osx-$(_CuelineHostArchitecture)</PlaywrightPlatform>
+
+    <!--
+      The newest runtime on the machine, not the one this was built for. The command line loads the
+      story assembly into its own process to read the stories, and a story built for a newer .NET
+      than the tool's cannot be loaded by an older runtime at all — its types simply fail to load and
+      the assembly looks empty. Rolling forward costs nothing for older stories: a newer runtime
+      loads them just the same.
+    -->
+    <RollForward>LatestMajor</RollForward>
+
+    <!-- The program's icon in Explorer and on the taskbar, for the standalone program. -->
+    <ApplicationIcon>$(MSBuildThisFileDirectory)../../../assets/brand/cueline.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!--
+    No argument-parsing library on purpose. Three commands are not worth a dependency, and this is
+    the package people install globally — the fewer things it drags onto their machine, the better.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\playwright\Cueline.Playwright\Cueline.Playwright.csproj" />
+    <ProjectReference Include="..\Cueline.Render\Cueline.Render.csproj" />
+  </ItemGroup>
+
+  <!--
+    cueline mcp: the official C# SDK of the Model Context Protocol (Apache-2.0). Its core package
+    only — the protocol, the stdio transport, tools, resources and prompts — and not the hosting
+    package, which would bring the generic host and dependency injection to a server that needs
+    neither. It is the one dependency here that is not Cueline's or Playwright's; see
+    THIRD-PARTY-NOTICES.md at the repository root, which every tool package carries.
+  -->
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.Core" />
+  </ItemGroup>
+
+  <!--
+    What the server hands an agent to read: the README and the documentation pages of docs/ (served
+    together as one resource, since the README is only the front page), for the API, beside the
+    schema below; the TypeScript page instead in a project whose stories are TypeScript.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\README.md" LogicalName="README.md" Link="README.md" Visible="false" />
+    <EmbeddedResource Include="..\..\..\docs\*.md" Exclude="..\..\..\docs\CONTRIBUTING.md" LogicalName="docs/%(Filename)%(Extension)" Link="docs\%(Filename)%(Extension)" Visible="false" />
+    <EmbeddedResource Include="..\..\..\docs\typescript\README.md" LogicalName="TypeScript.md" Link="TypeScript.md" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    The guide for coding agents, one resource per part (cueline://docs/agent-guide/<part>), so an agent
+    connected to the server reads the same pages the repository has. Linked, never copied.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\docs\agent-guide\*.md" LogicalName="agent-guide/%(Filename)%(Extension)" Link="agent-guide\%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
+
+  <!-- The title card a project gets without writing one. It is ordinary HTML, meant to be copied. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\bumper.html" />
+    <EmbeddedResource Include="Assets\watermark.html" />
+    <EmbeddedResource Include="Assets\inset-caption.html" />
+    <EmbeddedResource Include="Assets\agenda.html" />
+    <EmbeddedResource Include="Assets\outro.html" />
+    <EmbeddedResource Include="Assets\card.html" />
+  </ItemGroup>
+
+  <!--
+    The schema of cueline.json. One file, in docs/ because GitHub Pages serves it from there at the
+    address cueline init writes as "$schema"; linked here rather than copied, so the tool, the package
+    and the site always carry the same one. Embedded for doctor's check of unknown keys, and packed
+    as a plain file too, so the copy that matches a released tool can be read out of its package.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\..\docs\schema\cueline.schema.json" LogicalName="cueline.schema.json" Link="cueline.schema.json" />
+    <None Include="..\..\..\docs\schema\cueline.schema.json" Pack="true" PackagePath="schema" Visible="false" />
+  </ItemGroup>
+
+  <!--
+    Windows' own OCR, for cueline scan. A WinRT API needs a Windows target, and this tool is one
+    cross-platform net10.0 project, so the OCR is a separate assembly: built first (never referenced —
+    its types are not this project's to see), and carried in ocr/ beside the tool with the Windows SDK
+    projection and WinRT runtime it needs. TextReaders loads it from there at run time, on Windows only.
+    It builds on Linux and macOS too (EnableWindowsTargeting), so the package is the same everywhere.
+    Kept out of the standalone single-file program (tools/standalone) too, because it is looked for in
+    ocr/ on disk, not inside the bundle.
+  -->
+  <ItemGroup>
+    <!--
+      No SetTargetFramework: the project has one framework, and a reference that set it would be a
+      second instance of the project beside the solution's own, both writing the same obj/ at once.
+      TargetFramework is removed too: packing this tool builds it with TargetFramework=net10.0 as a
+      global property, which would otherwise reach the OCR project and ask it for net10.0 assets it does
+      not have (NETSDK1005); a dotnet pack that builds left the tool out of the packages.
+    -->
+    <ProjectReference Include="..\Cueline.Ocr.Windows\Cueline.Ocr.Windows.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;TargetFramework" />
+  </ItemGroup>
+
+  <Target Name="CarryTheWindowsOcr" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+    <PropertyGroup>
+      <WindowsOcrOutput>$(MSBuildThisFileDirectory)..\Cueline.Ocr.Windows\bin\$(Configuration)\net10.0-windows10.0.19041.0\</WindowsOcrOutput>
+    </PropertyGroup>
+    <ItemGroup>
+      <WindowsOcrFile Include="$(WindowsOcrOutput)Cueline.Ocr.Windows.dll;$(WindowsOcrOutput)WinRT.Runtime.dll;$(WindowsOcrOutput)Microsoft.Windows.SDK.NET.dll" />
+      <!-- Only Windows can use it: the tool packages and programs of other platforms go without. -->
+      <None Include="@(WindowsOcrFile)" Condition="'$(RuntimeIdentifier)' == '' or $(RuntimeIdentifier.StartsWith('win-'))" Link="ocr\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
+    </ItemGroup>
+    <Error Condition="'$(DesignTimeBuild)' != 'true' and !Exists('$(WindowsOcrOutput)Cueline.Ocr.Windows.dll')" Text="The Windows OCR assembly was not built where it was expected: $(WindowsOcrOutput)" />
+  </Target>
+
+  <!--
+    A build for one platform publishes that platform's Playwright driver only. The driver also arrives
+    from the projects this one references (Cueline.Playwright copies the build machine's), so the
+    other platforms' drivers are taken out of what is published: the tool package of each platform and
+    the standalone program carry one Node.js, not two.
+  -->
+  <Target Name="PublishOnePlaywrightDriver" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' != ''">
+    <PropertyGroup>
+      <_CuelineDriverFolder Condition="$(RuntimeIdentifier.StartsWith('win-'))">win32_x64</_CuelineDriverFolder>
+      <_CuelineDriverFolder Condition="$(RuntimeIdentifier.StartsWith('linux-'))">$(RuntimeIdentifier)</_CuelineDriverFolder>
+      <_CuelineDriverFolder Condition="$(RuntimeIdentifier.StartsWith('osx-'))">$(RuntimeIdentifier.Replace('osx-', 'darwin-'))</_CuelineDriverFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CuelineOtherDriver Include="@(ResolvedFileToPublish)"
+                           Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('.playwright/node/'))
+                                      and !$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('.playwright/node/$(_CuelineDriverFolder)/'))
+                                      and '%(Filename)%(Extension)' != 'LICENSE'" />
+      <ResolvedFileToPublish Remove="@(_CuelineOtherDriver)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Filming an HTML clip is checked frame by frame against a real browser. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+    <InternalsVisibleTo Include="Cueline.Browser.Tests.Integration" />
+    <!-- The language-neutral path of render is held to the frozen cases there. -->
+    <InternalsVisibleTo Include="Cueline.Conformance" />
+  </ItemGroup>
+
+  <!--
+    Every tool package carries the Playwright driver and its Node.js, which are others' code: the
+    notices that name them and their licences travel with it, beside the README.
+  -->
+  <ItemGroup>
+    <None Include="..\..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

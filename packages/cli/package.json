@@ -1,0 +1,45 @@
+{
+  "name": "@cueline/cli",
+  "version": "0.0.0",
+  "description": "The cueline command line for TypeScript projects: init, doctor and render narrated films from end-to-end tests, with no .NET installed.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cueline/cueline.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://cueline.maybesolutions.com/docs/",
+  "bugs": {
+    "url": "https://github.com/cueline/cueline/issues"
+  },
+  "keywords": [
+    "playwright",
+    "cypress",
+    "e2e",
+    "video",
+    "tutorial",
+    "narration",
+    "cueline"
+  ],
+  "bin": {
+    "cueline": "bin/cueline.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "platforms.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "optionalDependencies": {
+    "@cueline/cli-darwin-arm64": "0.0.0",
+    "@cueline/cli-darwin-x64": "0.0.0",
+    "@cueline/cli-linux-x64": "0.0.0",
+    "@cueline/cli-win32-x64": "0.0.0"
+  }
+}

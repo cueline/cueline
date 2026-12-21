@@ -1,0 +1,2407 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cueline.maybesolutions.com/docs/schema/cueline.schema.json",
+  "title": "cueline.json",
+  "description": "A Cueline project's settings: everything that is true of every film it makes. The file marks the project's root. Comments and trailing commas are allowed.",
+  "markdownDescription": "A Cueline project's settings: everything that is true of every film it makes. The file marks the project's root. Comments and trailing commas are allowed.\n\n[Documentation](https://github.com/cueline/cueline/blob/main/docs/README.md)",
+  "type": "object",
+  "allowComments": true,
+  "allowTrailingCommas": true,
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "The schema this file is checked against, so an editor can suggest keys and explain them. Cueline itself ignores it.",
+      "markdownDescription": "The schema this file is checked against, so an editor can suggest keys and explain them. Cueline itself ignores it.",
+      "type": "string",
+      "default": "https://cueline.maybesolutions.com/docs/schema/cueline.schema.json"
+    },
+    "languages": {
+      "description": "Every language this project ships, as BCP 47 language codes (\"en\", \"pl\", \"pt-BR\") in any case, with - or _ between subtags; Cueline reads each in its canonical form (pt_br is pt-BR), as it does every key that is a language. A story saying something in a language absent from here stops the run: \"eng\" for \"en\" is a typo, and the alternative is quietly producing a film nobody asked for.",
+      "markdownDescription": "Every language this project ships, as BCP 47 language codes (`\"en\"`, `\"pl\"`, `\"pt-BR\"`) in any case, with `-` or `_` between subtags; Cueline reads each in its canonical form (`pt_br` is `pt-BR`), as it does every key that is a language. A story saying something in a language absent from here stops the run: `\"eng\"` for `\"en\"` is a typo, and the alternative is quietly producing a film nobody asked for.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{1,8})*$"
+      },
+      "uniqueItems": true,
+      "default": [
+        "en"
+      ],
+      "examples": [
+        [
+          "en"
+        ],
+        [
+          "en",
+          "pl"
+        ]
+      ]
+    },
+    "voices": {
+      "description": "Who reads each language: the key is a language from \"languages\", the value an engine and one of its voices. Run `cueline voices --lang <language>` to list the voices, and `cueline voices --sample <language>` to hear one.",
+      "markdownDescription": "Who reads each language: the key is a language from `\"languages\"`, the value an engine and one of its voices.\n\nRun `cueline voices --lang <language>` to list the voices, and `cueline voices --sample <language>` to hear one.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/voice"
+      },
+      "examples": [
+        {
+          "en": {
+            "engine": "piper",
+            "voice": "en_US-ljspeech-high"
+          }
+        }
+      ]
+    },
+    "engines": {
+      "description": "How to run each speech engine that is a program on the machine. The key is the engine's name, used as \"engine\" in \"voices\". Piper is defined out of the box; azure, elevenlabs and google are built in and need no entry here. An entry under a built-in name replaces the built-in engine.",
+      "markdownDescription": "How to run each speech engine that is a program on the machine. The key is the engine's name, used as `\"engine\"` in `\"voices\"`.\n\n`piper` is defined out of the box; `azure`, `elevenlabs` and `google` are built in and need no entry here. An entry under a built-in name replaces the built-in engine.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/engine"
+      }
+    },
+    "secretsId": {
+      "description": "The name of one more `dotnet user-secrets` store to read speech keys from, before the store called \"cueline\" that is always read. Only needed to reuse a store that already exists, such as an application's UserSecretsId. Keys themselves never go in this file.",
+      "markdownDescription": "The name of one more `dotnet user-secrets` store to read speech keys from, before the store called `cueline` that is always read. Only needed to reuse a store that already exists, such as an application's `UserSecretsId`.\n\n**Keys themselves never go in this file.**",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "my-app"
+      ]
+    },
+    "pronounce": {
+      "description": "How to say what is written differently from how it sounds, usually the product's own name. A story writes [[app]]; this maps the token \"app\" to what each language says, with \"default\" for every other language and for what the viewer reads in subtitles and the guide.",
+      "markdownDescription": "How to say what is written differently from how it sounds, usually the product's own name. A story writes `[[app]]`; this maps the token `app` to what each language says, with `default` for every other language and for what the viewer reads in subtitles and the guide.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "One token: what each language says for it. The key is a language, or \"default\".",
+        "markdownDescription": "One token: what each language says for it. The key is a language, or `default`.",
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "examples": [
+        {
+          "app": {
+            "default": "Zorbic",
+            "pl": "Zorbik"
+          }
+        }
+      ]
+    },
+    "lexicon": {
+      "description": "How the narrator says words written one way and said another, per language: the word as written, then how it sounds. Found in every cue with no marking, inflected forms included (Zorbicu is said Zorbiku); the longest entry wins (MEPS-A before MEPS); a capital after a hyphen is another word, never an ending. Case does not matter (meps and Meps are MEPS, and MEPSY is MEPS with an ending) unless the entry is spelled or has matchCase; of two entries that differ only in case, the one written exactly as the text wins. Subtitles, the guide and titles keep the written form. Changing an entry re-says only the sentences that use it.",
+      "markdownDescription": "How the narrator says words written one way and said another, per language: the word as written, then how it sounds.\n\n- Found in every cue with no marking, inflected forms included: `Zorbicu` is said *Zorbiku*.\n- The longest entry wins: `MEPS-A` before `MEPS`.\n- A capital after a hyphen is another word, never an ending.\n- Case does not matter: `meps` and `Meps` are `MEPS`, and `MEPSY`, written in capitals, is `MEPS` with an ending. A spelled entry, or one with `matchCase`, is found only as written; of two entries that differ only in case, the one written exactly as the text wins.\n\nSubtitles, the guide and titles keep the written form. Changing an entry re-says only the sentences that use it. `cueline lexicon show` prints what each engine is sent; `cueline lexicon check` lists words that may sound wrong.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "The words of one language: the key is a language from \"languages\".",
+        "markdownDescription": "The words of one language: the key is a language from `\"languages\"`.",
+        "type": "object",
+        "additionalProperties": {
+          "description": "One word or phrase, as the story writes it, and how to say it: a string (what to say) or an entry with say, ipa, spell, lang, forms or matchCase.",
+          "markdownDescription": "One word or phrase, as the story writes it, and how to say it: a string (what to say), or an entry with `say`, `ipa`, `spell`, `lang`, `forms` or `matchCase`.",
+          "type": [
+            "string",
+            "object"
+          ],
+          "minLength": 1,
+          "additionalProperties": false,
+          "properties": {
+            "say": {
+              "description": "What to say instead, as ordinary text: \"Meps A\". The one field every engine understands, so it is also what an engine says when it cannot do what ipa, spell or lang ask.",
+              "markdownDescription": "What to say instead, as ordinary text: `\"Meps A\"`. The one field every engine understands, so it is also what an engine says when it cannot do what `ipa`, `spell` or `lang` ask.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "examples": [
+                "Meps A",
+                "Zorbik"
+              ]
+            },
+            "ipa": {
+              "description": "How it sounds in the International Phonetic Alphabet, for the engines that take phonemes (azure, google; elevenlabs only with the eleven_flash_v2 model). Elsewhere \"say\" is used, or the word as written.",
+              "markdownDescription": "How it sounds in the International Phonetic Alphabet, for the engines that take phonemes (`azure`, `google`; `elevenlabs` only with the `eleven_flash_v2` model). Elsewhere `say` is used, or the word as written.\n\nNot used for an inflected form unless it is listed in `forms`, with its own `ipa`: an ending cannot be added to phonemes.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "examples": [
+                "ˈmɛps ˈa"
+              ]
+            },
+            "spell": {
+              "description": "Read it letter by letter: NIP as N-I-P. Azure and Google spell it themselves; other engines are sent the letters with hyphens between them.",
+              "markdownDescription": "Read it letter by letter: `NIP` as N-I-P. `azure` and `google` spell it themselves; other engines are sent the letters with hyphens between them.",
+              "type": "boolean",
+              "default": false
+            },
+            "lang": {
+              "description": "The language it is read in when that is not the sentence's: \"en-US\" for \"Page Object\" in a Polish sentence. A BCP 47 code in any case, with - or _ between subtags; Cueline uses its canonical form (en_us is en-US). Azure (multilingual voices only) and Google (not Chirp 3 HD) switch language; other engines read it in the sentence's language, and the render says so.",
+              "markdownDescription": "The language it is read in when that is not the sentence's: `\"en-US\"` for \"Page Object\" in a Polish sentence. A BCP 47 code in any case, with `-` or `_` between subtags; Cueline uses its canonical form (`en_us` is `en-US`).\n\n`azure` (multilingual voices only) and `google` (not Chirp 3 HD) switch language; other engines read it in the sentence's language, and the render says so.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Za-z]{2,3}([-_][A-Za-z0-9]{1,8})*$",
+              "examples": [
+                "en-US",
+                "de-DE"
+              ]
+            },
+            "forms": {
+              "description": "Inflected forms the rule gets wrong: the form as the story writes it, then what to say, or { say, ipa } when a respelling is not enough. A form is a headword of its own, so it wins by length. Usually not needed, because an ending in small letters after the word is kept by itself (Zorbicu is said Zorbiku).",
+              "markdownDescription": "Inflected forms the rule gets wrong: the form as the story writes it, then what to say, or `{ say, ipa }` when a respelling is not enough. A form is a headword of its own, so it wins by length. Usually not needed, because an ending in small letters after the word is kept by itself (`Zorbicu` is said *Zorbiku*).",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": {
+                "description": "One form: a string (what to say), or an object with say and ipa. It is said the way an entry with the same fields is.",
+                "markdownDescription": "One form: a string (what to say), or an object with `say` and `ipa`. It is said the way an entry with the same fields is.",
+                "type": [
+                  "string",
+                  "object"
+                ],
+                "minLength": 1,
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "say": {
+                    "description": "What to say instead, as ordinary text. Also what an engine says when it cannot read the ipa.",
+                    "markdownDescription": "What to say instead, as ordinary text. Also what an engine says when it cannot read the `ipa`.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "examples": [
+                      "Zorpiku"
+                    ]
+                  },
+                  "ipa": {
+                    "description": "How the form sounds in the International Phonetic Alphabet, for the engines that take phonemes (azure, google; elevenlabs only with the eleven_flash_v2 model). Elsewhere \"say\" is used, or the form as written.",
+                    "markdownDescription": "How the form sounds in the International Phonetic Alphabet, for the engines that take phonemes (`azure`, `google`; `elevenlabs` only with the `eleven_flash_v2` model). Elsewhere `say` is used, or the form as written.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "examples": [
+                      "ˈzɔrbiku"
+                    ]
+                  }
+                }
+              },
+              "examples": [
+                {
+                  "MEPS-ie": "Mepsie",
+                  "Zorbicu": {
+                    "say": "Zorpiku",
+                    "ipa": "ˈzɔrbiku"
+                  }
+                }
+              ]
+            },
+            "matchCase": {
+              "description": "Find the word only in the case it is written in, its forms too. Without it an entry is found in any case: MEPS also as meps and Meps. A spelled entry always matches its case, so NIP never spells \"nip\". The PLS export and the ElevenLabs dictionary match case the same way.",
+              "markdownDescription": "Find the word only in the case it is written in, its forms too. Without it an entry is found in any case: `MEPS` also as `meps` and `Meps`.\n\nA spelled entry always matches its case, so `NIP` never spells \"nip\". The PLS export (`cueline lexicon pls`) and the ElevenLabs dictionary match case the same way.",
+              "type": "boolean",
+              "default": false
+            }
+          }
+        }
+      },
+      "default": {},
+      "examples": [
+        {
+          "pl": {
+            "Zorbic": "Zorbik",
+            "MEPS": "Meps",
+            "MEPS-A": {
+              "say": "Meps A",
+              "ipa": "ˈmɛps ˈa"
+            },
+            "NIP": {
+              "spell": true
+            },
+            "Page Object": {
+              "lang": "en-US"
+            }
+          }
+        }
+      ]
+    },
+    "lexiconFiles": {
+      "description": "Pronunciation dictionaries kept outside the project, so one file can serve many projects: each has the shape of \"lexicon\" (a top-level key starting with $, such as \"$schema\", is ignored). A leading ~/ is the user's profile folder, environment variables are expanded, a relative path starts at the project. A later file overrides an earlier one per language and word; \"lexicon\" overrides them all. A missing or invalid file stops the run.",
+      "markdownDescription": "Pronunciation dictionaries kept outside the project, so one file can serve many projects: each has the shape of `\"lexicon\"` (a top-level key starting with `$`, such as `\"$schema\"`, is ignored).\n\n- A leading `~/` is the user's profile folder; environment variables are expanded; a relative path starts at the project.\n- A later file overrides an earlier one per language and word; `\"lexicon\"` overrides them all.\n- A missing or invalid file stops the run.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "examples": [
+        [
+          "~/.cueline/lexicon.json",
+          "../shared/lexicon.json"
+        ]
+      ]
+    },
+    "cast": {
+      "description": "More voices than one per language: a role, then who reads it in each language. A paragraph that starts with [[voice:role]] is read by that voice, so a film can have a dialogue or a second narrator.",
+      "markdownDescription": "More voices than one per language: a role, then who reads it in each language. A paragraph that starts with `[[voice:role]]` is read by that voice, so a film can have a dialogue or a second narrator.",
+      "type": "object",
+      "additionalProperties": {
+        "description": "One role: who reads it in each language. The key is a language from \"languages\".",
+        "markdownDescription": "One role: who reads it in each language. The key is a language from `\"languages\"`.",
+        "type": "object",
+        "additionalProperties": {
+          "$ref": "#/definitions/voice"
+        }
+      },
+      "default": {},
+      "examples": [
+        {
+          "client": {
+            "pl": {
+              "engine": "azure",
+              "voice": "pl-PL-MarekNeural"
+            }
+          }
+        }
+      ]
+    },
+    "elevenlabs": {
+      "description": "What only the built-in elevenlabs engine reads.",
+      "markdownDescription": "What only the built-in `elevenlabs` engine reads.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dictionary": {
+          "description": "Keep the lexicon as a pronunciation dictionary on the ElevenLabs account as well, named cueline-<project>-<language>, and attach it to every request. Cueline still replaces the words in the text itself (a dictionary cannot inflect). A new dictionary version is made only when the lexicon changes. Needs a key allowed to manage pronunciation dictionaries.",
+          "markdownDescription": "Keep the lexicon as a pronunciation dictionary on the ElevenLabs account as well, named `cueline-<project>-<language>`, and attach it to every request.\n\nCueline still replaces the words in the text itself (a dictionary cannot inflect). A new dictionary version is made only when the lexicon changes; what was sent is remembered in `.cueline/cache/elevenlabs-dictionaries.json`. Needs a key allowed to manage pronunciation dictionaries.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "paragraphPauseMs": {
+      "description": "The breath between paragraphs of narration, in milliseconds. It lengthens the step, so the picture waits for it.",
+      "markdownDescription": "The breath between paragraphs of narration, in milliseconds. It lengthens the step, so the picture waits for it.",
+      "type": "integer",
+      "minimum": 0,
+      "default": 400
+    },
+    "wordTimings": {
+      "description": "Ask the speech service when each word is said, where it can tell — azure (through its batch synthesis API, slower than the quick call), google (SSML marks through v1beta1) and elevenlabs (with-timestamps) — and keep it beside each clip and in voice.json. Used by [[at:...]] marked words and word-by-word subtitles, which estimate the times where the service cannot tell (piper, a program). Off unless turned on; clips made before keep no timings and are not said again to get them.",
+      "markdownDescription": "Ask the speech service when each word is said, where it can tell, and keep it beside each clip and in `voice.json`:\n\n- `azure`: through its batch synthesis API, which takes seconds to a couple of minutes a paragraph instead of the quick call;\n- `google`: SSML marks, through `v1beta1`;\n- `elevenlabs`: its `with-timestamps` endpoint.\n\nUsed by words marked `[[at:name|words]]` and by `subtitles.wordByWord`, which estimate the times where the service cannot tell (Piper, a program). Off unless turned on. Clips made before keep no timings and are not said again to get them.",
+      "type": "boolean",
+      "default": false
+    },
+    "cacheDirectory": {
+      "description": "Where spoken clips are kept, relative to the project or absolute. Point it somewhere the whole team sees and nobody pays twice for a sentence. Left out: speech under paths.cache. A cache shared this way is never pruned.",
+      "markdownDescription": "Where spoken clips are kept, relative to the project or absolute. Point it somewhere the whole team sees and nobody pays twice for a sentence. Left out: `speech` under `paths.cache`. A cache shared this way is never pruned.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "../speech-cache"
+      ],
+      "minLength": 1
+    },
+    "paths": {
+      "description": "Where Cueline keeps what it reads and what it writes. Each path is relative to this file, or absolute, and each may be left out: everything of Cueline's then lives in .cueline beside this file, and finished films in artifacts/films at the root of the repository.",
+      "markdownDescription": "Where Cueline keeps what it reads and what it writes. Each path is relative to this file, or absolute, and each may be left out: everything of Cueline's then lives in `.cueline` beside this file, and finished films in `artifacts/films` at the root of the repository.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "films": {
+          "description": "Where finished films go, one folder per story and language below it. Left out: artifacts/films at the root of the repository the project is in.",
+          "markdownDescription": "Where finished films go, one folder per story and language below it. Left out: `artifacts/films` at the root of the repository the project is in.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "films",
+            "artifacts/films"
+          ],
+          "minLength": 1
+        },
+        "cache": {
+          "description": "Where Cueline keeps what it can make again: working files, spoken clips, temporary files. Never committed. Left out: .cueline/cache. Engine arguments name it as {cache}.",
+          "markdownDescription": "Where Cueline keeps what it can make again: working files, spoken clips, temporary files. **Never committed.** Left out: `.cueline/cache`. Engine arguments name it as `{cache}`.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            ".cueline/cache"
+          ],
+          "minLength": 1
+        },
+        "assets": {
+          "description": "Where the pictures, pages and animations stories use are kept: title boards, slides, logos. Committed. Left out: .cueline/assets. Other settings name it as {assets}.",
+          "markdownDescription": "Where the pictures, pages and animations stories use are kept: title boards, slides, logos. Committed. Left out: `.cueline/assets`. Other settings name it as `{assets}`.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            ".cueline/assets"
+          ],
+          "minLength": 1
+        },
+        "scripts": {
+          "description": "Where helper scripts are kept, such as a speech engine's wrapper. Committed. Left out: .cueline/scripts. Engine arguments name it as {scripts}.",
+          "markdownDescription": "Where helper scripts are kept, such as a speech engine's wrapper. Committed. Left out: `.cueline/scripts`. Engine arguments name it as `{scripts}`.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            ".cueline/scripts"
+          ],
+          "minLength": 1
+        },
+        "film": {
+          "description": "What a finished film is called and where below \"films\" it goes: a pattern whose last part is the film's name. {slug}, {lang} and {number} are replaced; {number} is the story's place among the stories of its line ordered by Order (1, 2, 3 ...), zero-padded to two digits (three from a hundred stories), and a story with no Order leaves {number} out with the separator after it. It has to name both {slug} and {lang}. When the folders do not name both, films share a folder (\"{number}-{slug}-{lang}\" puts a line in one), the guide and its pictures are named after the film (<film>.guide.md, <film>.frames/), and a new cut takes away only that film's files, under any old number too. Left out: {slug}/{lang}/{slug}-{lang}, as films have always been laid out.",
+          "markdownDescription": "What a finished film is called and where below `\"films\"` it goes: a pattern whose last part is the film's name. `{slug}`, `{lang}` and `{number}` are replaced; `{number}` is the story's place among the stories of its line ordered by `Order` (1, 2, 3 ...), zero-padded to two digits (three from a hundred stories), and a story with no `Order` leaves `{number}` out with the separator after it. It has to name both `{slug}` and `{lang}`.\n\nWhen the folders do not name both, films share a folder (`\"{number}-{slug}-{lang}\"` puts a line in one), the guide and its pictures are named after the film (`<film>.guide.md`, `<film>.frames/`), and a new cut takes away only that film's files, under any old number too.\n\nLeft out: `{slug}/{lang}/{slug}-{lang}`, as films have always been laid out.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "default": "{slug}/{lang}/{slug}-{lang}",
+          "examples": [
+            "{slug}/{lang}/{slug}-{lang}",
+            "{lang}/{number}-{slug}",
+            "{number}-{slug}-{lang}"
+          ]
+        }
+      }
+    },
+    "cache": {
+      "description": "How long what is cached is kept.",
+      "markdownDescription": "How long what is cached is kept.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "retentionDays": {
+          "description": "How many days a spoken clip or a story's working files are kept after they were last used; 0 keeps everything for ever. Counted from the last use, so a clip in every film is never thrown away. Only the project's own cache is pruned, never one shared through cacheDirectory.",
+          "markdownDescription": "How many days a spoken clip or a story's working files are kept after they were **last used**; `0` keeps everything for ever. Counted from the last use, so a clip in every film is never thrown away. Only the project's own cache is pruned, never one shared through `cacheDirectory`.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 90,
+          "examples": [
+            90,
+            30,
+            0
+          ]
+        }
+      }
+    },
+    "url": {
+      "description": "Where a story begins when it does not say so itself: the address of the web application being filmed.",
+      "markdownDescription": "Where a story begins when it does not say so itself: the address of the web application being filmed.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "examples": [
+        "https://localhost:5001/"
+      ]
+    },
+    "capture": {
+      "description": "The size of the picture, and therefore of the film. One number in one place: the recording is captured at it and the film is cut to it.",
+      "markdownDescription": "The size of the picture, and therefore of the film. One number in one place: the recording is captured at it and the film is cut to it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "description": "Width of the finished film in pixels.",
+          "markdownDescription": "Width of the finished film in pixels.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 1920,
+          "examples": [
+            1920,
+            1280
+          ]
+        },
+        "height": {
+          "description": "Height of the finished film in pixels.",
+          "markdownDescription": "Height of the finished film in pixels.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 1080,
+          "examples": [
+            1080,
+            720,
+            800
+          ]
+        },
+        "zoom": {
+          "description": "How much larger the application appears in the film than on the screen it was recorded on. At 1.5 a 1920x1080 film is recorded from a 1280x720 window and scaled up, so every control is half as large again.",
+          "markdownDescription": "How much larger the application appears in the film than on the screen it was recorded on. At `1.5` a 1920×1080 film is recorded from a 1280×720 window and scaled up, so every control is half as large again.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1,
+          "examples": [
+            1,
+            1.5
+          ]
+        }
+      }
+    },
+    "look": {
+      "description": "How the finished film is dressed: what is on it that the application never drew. Everything here is off until a project asks for it.",
+      "markdownDescription": "How the finished film is dressed: what is on it that the application never drew. Everything here is off until a project asks for it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "highlight": {
+          "description": "How the target of each step is shown, in a browser and on a Windows desktop alike: \"dim\" (the rest of the screen darkens; the default), \"outline\" (a red frame that fades; the smallest films) or \"none\" (only the cursor).",
+          "markdownDescription": "How the target of each step is shown, in a browser and on a Windows desktop alike: `\"dim\"` (the rest of the screen darkens; the default), `\"outline\"` (a red frame that fades; the smallest films) or `\"none\"` (only the cursor).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "dim",
+            "outline",
+            "none",
+            null
+          ],
+          "enumDescriptions": [
+            "The rest of the screen darkens and the light glides to the target. The strongest pointer, and the most expensive to encode.",
+            "A red frame appears around the target, holds and fades. Only the frame changes, so films stay small.",
+            "Only the cursor. The page still travels to the target; nothing is drawn around it."
+          ],
+          "default": "dim"
+        },
+        "scroll": {
+          "description": "When the page travels to the target of a step: \"when-needed\" (only when it is off screen or covered; the default) or \"center\" (always to the middle of the screen).",
+          "markdownDescription": "When the page travels to the target of a step: `\"when-needed\"` (only when it is off screen or covered; the default) or `\"center\"` (always to the middle of the screen).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "when-needed",
+            "center",
+            null
+          ],
+          "enumDescriptions": [
+            "Only when the target is off screen or covered; the picture stays still otherwise.",
+            "Always to the middle of the screen, even when the target is already in view."
+          ],
+          "default": "when-needed"
+        },
+        "timing": {
+          "description": "Where a step's action falls in its sentence once a render has measured both: \"auto\" (a click or typing lands as its sentence ends, any other step shows as its sentence starts; the default), \"show-first\" (every step acts as its sentence starts) or \"act-last\" (every step ends with its sentence). A single step can say otherwise with ActFirst() or ActLast().",
+          "markdownDescription": "Where a step's action falls in its sentence once a render has measured both: `\"auto\"` (a click or typing lands as its sentence ends, any other step shows as its sentence starts; the default), `\"show-first\"` (every step acts as its sentence starts) or `\"act-last\"` (every step ends with its sentence). A single step can say otherwise with `ActFirst()` or `ActLast()`.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "auto",
+            "show-first",
+            "act-last",
+            null
+          ],
+          "enumDescriptions": [
+            "An instruction through the pointer lands as its sentence ends; a board, a reveal or a page change shows as its sentence starts.",
+            "Every step acts as its sentence starts, the way a first render does.",
+            "Every step waits so that its action ends with its sentence."
+          ],
+          "default": "auto"
+        },
+        "click": {
+          "description": "The mark left where the pointer clicks: a ring that widens and fades. Left out, each kind of run keeps its own: a red ring in a browser, nothing on a desktop.",
+          "markdownDescription": "The mark left where the pointer clicks: a ring that widens and fades. Left out, each kind of run keeps its own: a red ring in a browser, nothing on a desktop.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "mark": {
+              "description": "\"ripple\" (the default when \"click\" is there) or \"none\".",
+              "markdownDescription": "`\"ripple\"` (the default when `\"click\"` is there) or `\"none\"`.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "ripple",
+                "none",
+                null
+              ],
+              "enumDescriptions": [
+                "A ring that widens and fades where the pointer clicked.",
+                "No mark at all."
+              ],
+              "default": "ripple"
+            },
+            "color": {
+              "description": "The ring's colour, #rrggbb or #rgb; red when left out.",
+              "markdownDescription": "The ring's colour, `#rrggbb` or `#rgb`; red when left out.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "examples": [
+                "#ff3b30",
+                "#F472B6"
+              ]
+            },
+            "size": {
+              "description": "How wide the ring grows, in pixels of the screen being recorded, from 12 to 400; 44 when left out.",
+              "markdownDescription": "How wide the ring grows, in pixels of the screen being recorded, from 12 to 400; `44` when left out.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 12,
+              "maximum": 400,
+              "default": 44
+            }
+          }
+        },
+        "outline": {
+          "description": "The frame the \"outline\" highlight draws round a step's target: its colour, width, and how long it holds and fades. Every field is optional; left out, the frame stays as it has always been (red, 3 px, held 1100 ms, faded over 380 ms). Read while the story is recorded, so it may differ per line and per story, not per variant.",
+          "markdownDescription": "The frame the `\"outline\"` highlight draws round a step's target: its colour, width, and how long it holds and fades. Every field is optional; left out, the frame stays as it has always been (red, 3 px, held 1100 ms, faded over 380 ms). Read while the story is recorded, so it may differ per line and per story, not per variant.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "description": "The frame's colour, #rrggbb or #rgb. Left out: the brand's accent when \"brand.colors.accent\" is declared, red (#ff3b30) otherwise.",
+              "markdownDescription": "The frame's colour, `#rrggbb` or `#rgb`. Left out: the brand's accent when `\"brand.colors.accent\"` is declared, red (`#ff3b30`) otherwise.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "examples": [
+                "#ff3b30",
+                "#0a84ff"
+              ]
+            },
+            "widthPx": {
+              "description": "How thick the frame is, in CSS pixels (screen pixels on a desktop), from 1 to 40; 3 when left out.",
+              "markdownDescription": "How thick the frame is, in CSS pixels (screen pixels on a desktop), from 1 to 40; `3` when left out.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 40,
+              "default": 3
+            },
+            "holdMs": {
+              "description": "How long the frame stays up before it starts to fade, in milliseconds, from 0 to 60000; 1100 when left out.",
+              "markdownDescription": "How long the frame stays up before it starts to fade, in milliseconds, from 0 to 60000; `1100` when left out.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 60000,
+              "default": 1100
+            },
+            "fadeMs": {
+              "description": "How long the frame takes to disappear, in milliseconds, from 0 to 60000; 380 when left out. A click on the target still takes it away at once.",
+              "markdownDescription": "How long the frame takes to disappear, in milliseconds, from 0 to 60000; `380` when left out. A click on the target still takes it away at once.",
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 60000,
+              "default": 380
+            }
+          }
+        },
+        "watermark": {
+          "description": "A mark in the corner of every film: a picture (\"file\"), or a page photographed once per language (\"page\" or \"notice\"). Left out or null, there is none.",
+          "markdownDescription": "A mark in the corner of every film: a picture (`\"file\"`), or a page photographed once per language (`\"page\"` or `\"notice\"`). Left out or `null`, there is none.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "file": {
+              "description": "The picture, relative to the project or with {assets}: anything with transparency, usually a PNG. For a logo, the same in every language. Wins over \"page\" and \"notice\" when both are set.",
+              "markdownDescription": "The picture, relative to the project or with `{assets}`: anything with transparency, usually a PNG. For a logo, the same in every language. Wins over `\"page\"` and `\"notice\"` when both are set.",
+              "type": "string",
+              "examples": [
+                "{assets}/logo.png"
+              ]
+            },
+            "page": {
+              "description": "A project's own HTML for the mark, relative to the project, photographed once per language. {title}, {notice} and {language} are replaced. Left out with \"notice\" set: the page Cueline ships.",
+              "markdownDescription": "A project's own HTML for the mark, relative to the project, photographed once per language. `{title}`, `{notice}` and `{language}` are replaced. Left out with `\"notice\"` set: the page Cueline ships.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "{assets}/watermark.html"
+              ]
+            },
+            "notice": {
+              "description": "What the mark says under the film's title, per language, usually who owns the film. The key is a language.",
+              "markdownDescription": "What the mark says under the film's title, per language, usually who owns the film. The key is a language.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "examples": [
+                {
+                  "en": "© Example Ltd. All rights reserved.",
+                  "pl": "© Example sp. z o.o. Wszelkie prawa zastrzeżone."
+                }
+              ]
+            },
+            "position": {
+              "description": "Where it sits: a corner, the middle of an edge, or the centre. A mark that says something lines its text up to the same side.",
+              "markdownDescription": "Where it sits: a corner, the middle of an edge, or the centre. A mark that says something lines its text up to the same side.",
+              "type": "string",
+              "enum": [
+                "top-left",
+                "top-center",
+                "top-right",
+                "middle-left",
+                "center",
+                "middle-right",
+                "bottom-left",
+                "bottom-center",
+                "bottom-right"
+              ],
+              "default": "bottom-right"
+            },
+            "background": {
+              "description": "The plate behind a mark that says something, as a CSS colour, or \"none\" for no plate. Left out: the plate Cueline has always drawn, in the brand's surface colour when the project declares one. Not read for \"file\" or a project's own \"page\".",
+              "markdownDescription": "The plate behind a mark that says something, as a CSS colour, or `\"none\"` for no plate. Left out: the plate Cueline has always drawn, in the brand's surface colour when the project declares one. Not read for `\"file\"` or a project's own `\"page\"`.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "none",
+                "rgba(0, 0, 0, 0.35)",
+                "#0c0d1080"
+              ]
+            },
+            "font": {
+              "description": "The type of a mark that says something. Every field left out comes from the brand (body font, text colour) or stays as Cueline has always drawn it. Not read for \"file\" or a project's own \"page\".",
+              "markdownDescription": "The type of a mark that says something. Every field left out comes from the brand (body font, text colour) or stays as Cueline has always drawn it. Not read for `\"file\"` or a project's own `\"page\"`.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "family": {
+                  "description": "A CSS font family.",
+                  "markdownDescription": "A CSS font family.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "examples": [
+                    "Inter, sans-serif"
+                  ]
+                },
+                "sizePx": {
+                  "description": "The size of the title line, in pixels of the recorded picture; the notice is drawn at three quarters of it.",
+                  "markdownDescription": "The size of the title line, in pixels of the recorded picture; the notice is drawn at three quarters of it.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0,
+                  "default": 22
+                },
+                "color": {
+                  "description": "A CSS colour.",
+                  "markdownDescription": "A CSS colour.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "examples": [
+                    "#ffffff"
+                  ]
+                },
+                "weight": {
+                  "description": "The CSS font weight of the title line.",
+                  "markdownDescription": "The CSS font weight of the title line.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "default": "600",
+                  "examples": [
+                    "400",
+                    "700",
+                    "bold"
+                  ]
+                }
+              }
+            },
+            "dodge": {
+              "description": "Whether the mark steps aside while a step's target lies under it: for that step it moves to the first place that covers nothing the step touches (the other side of the same edge, then the other edge, then the opposite corner), and comes back after.",
+              "markdownDescription": "Whether the mark steps aside while a step's target lies under it: for that step it moves to the first place that covers nothing the step touches (the other side of the same edge, then the other edge, then the opposite corner), and comes back after.",
+              "type": "boolean",
+              "default": false
+            },
+            "opacity": {
+              "description": "How solid it is, from 0 (invisible) to 1 (fully opaque).",
+              "markdownDescription": "How solid it is, from `0` (invisible) to `1` (fully opaque).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.7
+            },
+            "heightPercent": {
+              "description": "How tall, as a percentage of the film's height, so the same project rendered at 720 and at 1080 puts the same-looking mark on both.",
+              "markdownDescription": "How tall, as a percentage of the film's height, so the same project rendered at 720 and at 1080 puts the same-looking mark on both.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "default": 6
+            },
+            "marginPx": {
+              "description": "How far from the edges, in pixels.",
+              "markdownDescription": "How far from the edges, in pixels.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 32
+            }
+          }
+        },
+        "bumper": {
+          "description": "A card at the head of every film carrying its title in the language being cut. Left out or null, there is none; \"seconds\": 0 turns it off too.",
+          "markdownDescription": "A card at the head of every film carrying its title in the language being cut. Left out or `null`, there is none; `\"seconds\": 0` turns it off too.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "seconds": {
+              "description": "How long the card stays up, in seconds; 0 for no card.",
+              "markdownDescription": "How long the card stays up, in seconds; `0` for no card.",
+              "type": "number",
+              "minimum": 0,
+              "default": 2.5
+            },
+            "page": {
+              "description": "A project's own HTML for the card, relative to the project. Anything with {title} in it works. Left out: the card Cueline ships.",
+              "markdownDescription": "A project's own HTML for the card, relative to the project. Anything with `{title}` in it works. Left out: the card Cueline ships.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "{assets}/bumper.html"
+              ]
+            },
+            "show": {
+              "description": "What a card Cueline composes from the brand shows, in order: logo, number, title, line, text. Left out: logo and title once the project declares a \"brand\"; a project with neither keeps the card Cueline has always drawn. Not read when \"page\" is given.",
+              "markdownDescription": "What a card Cueline composes from the brand shows, in order: `logo`, `number`, `title`, `line`, `text`. Left out: logo and title once the project declares a `\"brand\"`; a project with neither keeps the card Cueline has always drawn. Not read when `\"page\"` is given.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "enum": [
+                  "logo",
+                  "number",
+                  "title",
+                  "line",
+                  "text"
+                ]
+              },
+              "uniqueItems": true,
+              "examples": [
+                [
+                  "logo",
+                  "title"
+                ],
+                [
+                  "number",
+                  "title",
+                  "line"
+                ]
+              ]
+            },
+            "text": {
+              "description": "The card's text field, per language: a web address, a line under the title. {title} and {slug} are replaced in it. Left out: the field shows nothing. The key is a language.",
+              "markdownDescription": "The card's `text` field, per language: a web address, a line under the title. `{title}` and `{slug}` are replaced in it. Left out: the field shows nothing. The key is a language.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "examples": [
+                {
+                  "en": "example.com"
+                }
+              ]
+            }
+          }
+        },
+        "poster": {
+          "description": "The picture the film shows when it is not playing: a frame of the film itself. Left out or null, that is left to whatever shows the file.",
+          "markdownDescription": "The picture the film shows when it is not playing: a frame of the film itself. Left out or `null`, that is left to whatever shows the file.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "description": "Which frame, in seconds from the start of the finished film. Pick a moment when the title stands still.",
+              "markdownDescription": "Which frame, in seconds from the start of the finished film. Pick a moment when the title stands still.",
+              "type": "number",
+              "minimum": 0,
+              "default": 2.5
+            }
+          }
+        },
+        "agenda": {
+          "description": "The agenda slate a story asks for with Step.Agenda(): the chapters still to come, each with how long it lasts, drawn when the film is cut. Nothing shows one unless a story asks for it.",
+          "markdownDescription": "The agenda slate a story asks for with `Step.Agenda()`: the chapters still to come, each with how long it lasts, drawn when the film is cut. Nothing shows one unless a story asks for it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "seconds": {
+              "description": "How long the slate stays up when its step does not say, in seconds. Narration longer than this keeps it up longer.",
+              "markdownDescription": "How long the slate stays up when its step does not say, in seconds. Narration longer than this keeps it up longer.",
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 6
+            },
+            "page": {
+              "description": "A project's own HTML for the slate, relative to the project. {heading}, {items}, {title} and {language} are replaced. Left out: the slate Cueline ships.",
+              "markdownDescription": "A project's own HTML for the slate, relative to the project. `{heading}`, `{items}`, `{title}` and `{language}` are replaced. Left out: the slate Cueline ships.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "{assets}/agenda.html"
+              ]
+            },
+            "heading": {
+              "description": "The heading, per language. Left out: \"What we will see\" in English and \"Co zobaczymy\" in Polish; any other language falls back to the English one. The key is a language.",
+              "markdownDescription": "The heading, per language. Left out: *What we will see* in English and *Co zobaczymy* in Polish; any other language falls back to the English one. The key is a language.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "examples": [
+                {
+                  "en": "In this film",
+                  "pl": "W tym filmie"
+                }
+              ]
+            },
+            "whatsNew": {
+              "description": "The heading of a \"What's new\" film's slate (cueline whats-new), per language, with {version} for the release. Left out: \"What's new in {version}\" and \"Nowości w wersji {version}\".",
+              "markdownDescription": "The heading of a *What's new* film's slate (`cueline whats-new`), per language, with `{version}` for the release. Left out: *What's new in {version}* and *Nowości w wersji {version}*.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "examples": [
+                {
+                  "en": "New in {version}"
+                }
+              ]
+            }
+          }
+        },
+        "outro": {
+          "description": "A slate at the end of every film: a line such as \"Made with Cueline\", the film's title and the story it was made from, in the language being cut. Left out or null, there is none; \"seconds\": 0 turns it off too.",
+          "markdownDescription": "A slate at the end of every film: a line such as *Made with Cueline*, the film's title and the story it was made from, in the language being cut. Left out or `null`, there is none; `\"seconds\": 0` turns it off too.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "seconds": {
+              "description": "How long the slate stays up, in seconds; 0 for none.",
+              "markdownDescription": "How long the slate stays up, in seconds; `0` for none.",
+              "type": "number",
+              "minimum": 0,
+              "default": 3
+            },
+            "fadeMs": {
+              "description": "How long the slate takes to dissolve over the film's last frame, in milliseconds, inside its own seconds; 0 to cut straight to it.",
+              "markdownDescription": "How long the slate takes to dissolve over the film's last frame, in milliseconds, inside its own `seconds`; `0` to cut straight to it.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "page": {
+              "description": "A project's own HTML for the slate, relative to the project. {text}, {title}, {slug} and {language} are replaced. Left out: the slate Cueline ships.",
+              "markdownDescription": "A project's own HTML for the slate, relative to the project. `{text}`, `{title}`, `{slug}` and `{language}` are replaced. Left out: the slate Cueline ships.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "{assets}/outro.html"
+              ]
+            },
+            "show": {
+              "description": "What a card Cueline composes from the brand shows, in order: logo, number, title, line, text. Left out: logo and text once the project declares a \"brand\"; a project with neither keeps the card Cueline has always drawn. Not read when \"page\" is given.",
+              "markdownDescription": "What a card Cueline composes from the brand shows, in order: `logo`, `number`, `title`, `line`, `text`. Left out: logo and text once the project declares a `\"brand\"`; a project with neither keeps the card Cueline has always drawn. Not read when `\"page\"` is given.",
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string",
+                "enum": [
+                  "logo",
+                  "number",
+                  "title",
+                  "line",
+                  "text"
+                ]
+              },
+              "uniqueItems": true,
+              "examples": [
+                [
+                  "logo",
+                  "title"
+                ],
+                [
+                  "number",
+                  "title",
+                  "line"
+                ]
+              ]
+            },
+            "text": {
+              "description": "The line the slate says, per language; {title} and {slug} are replaced in it. Left out: \"Made with Cueline\" (\"Zrobione w Cueline\" in Polish). The key is a language.",
+              "markdownDescription": "The line the slate says, per language; `{title}` and `{slug}` are replaced in it. Left out: *Made with Cueline* (*Zrobione w Cueline* in Polish). The key is a language.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "examples": [
+                {
+                  "en": "Made with Cueline",
+                  "pl": "Zrobione w Cueline"
+                }
+              ]
+            }
+          }
+        },
+        "music": {
+          "description": "A track under the narration that goes down while the narrator speaks and comes back in the pauses. When is worked out from the film's plan, not by ear, so the same film ducks the same way every time. Left out or null, there is none.",
+          "markdownDescription": "A track under the narration that goes down while the narrator speaks and comes back in the pauses. When is worked out from the film's plan, not by ear, so the same film ducks the same way every time. Left out or `null`, there is none.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "file"
+          ],
+          "properties": {
+            "file": {
+              "description": "The track. A bare name is looked for in the assets folder; {assets}/..., {root}/... and absolute paths mean what they say. Looped when it is shorter than the film.",
+              "markdownDescription": "The track. A bare name is looked for in the assets folder; `{assets}/…`, `{root}/…` and absolute paths mean what they say. Looped when it is shorter than the film.",
+              "type": "string",
+              "default": "",
+              "examples": [
+                "theme.mp3",
+                "{assets}/music/calm.ogg"
+              ]
+            },
+            "volume": {
+              "description": "How loud it plays while nobody speaks, as a share of the track's own loudness, from 0 to 1.",
+              "markdownDescription": "How loud it plays while nobody speaks, as a share of the track's own loudness, from `0` to `1`.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.25
+            },
+            "duckTo": {
+              "description": "How loud it plays under the narration, the same way, from 0 to volume.",
+              "markdownDescription": "How loud it plays under the narration, the same way, from `0` to `volume`.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.06
+            },
+            "fadeMs": {
+              "description": "How long it takes to go down before a sentence and to come back after one, in milliseconds. A pause shorter than two fades and a second keeps it down.",
+              "markdownDescription": "How long it takes to go down before a sentence and to come back after one, in milliseconds. A pause shorter than two fades and a second keeps it down.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 400
+            }
+          }
+        },
+        "inset": {
+          "description": "How the small pictures steps show in a corner look, and where they go when a step does not say. Nothing shows an inset unless a step asks for one.",
+          "markdownDescription": "How the small pictures steps show in a corner look, and where they go when a step does not say. Nothing shows an inset unless a step asks for one.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "position": {
+              "description": "Where an inset goes when its step does not say: a corner, or \"left\" / \"right\" for a panel down that side.",
+              "markdownDescription": "Where an inset goes when its step does not say: a corner, or `\"left\"` / `\"right\"` for a panel down that side.",
+              "type": "string",
+              "enum": [
+                "top-right",
+                "top-left",
+                "bottom-right",
+                "bottom-left",
+                "left",
+                "right"
+              ],
+              "default": "top-right"
+            },
+            "size": {
+              "description": "How wide an inset is when its step does not say, as a share of the film's width, from 0.05 to 0.9.",
+              "markdownDescription": "How wide an inset is when its step does not say, as a share of the film's width, from `0.05` to `0.9`.",
+              "type": "number",
+              "minimum": 0.05,
+              "maximum": 0.9,
+              "default": 0.3
+            },
+            "marginPx": {
+              "description": "How far from the edges of the film, in pixels.",
+              "markdownDescription": "How far from the edges of the film, in pixels.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 32
+            },
+            "border": {
+              "description": "The colour of the frame round the picture and of a caption's card, #rrggbb or #rgb.",
+              "markdownDescription": "The colour of the frame round the picture and of a caption's card, `#rrggbb` or `#rgb`.",
+              "type": "string",
+              "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "default": "#ffffff"
+            },
+            "borderPx": {
+              "description": "How thick that frame is, in pixels; 0 for none.",
+              "markdownDescription": "How thick that frame is, in pixels; `0` for none.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 4
+            },
+            "shadow": {
+              "description": "Whether a soft shadow falls behind the picture.",
+              "markdownDescription": "Whether a soft shadow falls behind the picture.",
+              "type": "boolean",
+              "default": true
+            },
+            "fadeMs": {
+              "description": "How long an inset fades in and out, in milliseconds; 0 to cut straight in.",
+              "markdownDescription": "How long an inset fades in and out, in milliseconds; `0` to cut straight in.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 250
+            },
+            "highlightColor": {
+              "description": "The colour of the box drawn round the element a picture taken during the run points at, #rrggbb or #rgb.",
+              "markdownDescription": "The colour of the box drawn round the element a picture taken during the run points at, `#rrggbb` or `#rgb`.",
+              "type": "string",
+              "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "default": "#f43f5e"
+            },
+            "highlightPx": {
+              "description": "How thick that box is, in pixels of the film.",
+              "markdownDescription": "How thick that box is, in pixels of the film.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 4
+            },
+            "outline": {
+              "description": "A thin line round the outside of the frame, #rrggbb or #rgb: what keeps a white frame visible on a white page.",
+              "markdownDescription": "A thin line round the outside of the frame, `#rrggbb` or `#rgb`: what keeps a white frame visible on a white page.",
+              "type": "string",
+              "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "default": "#d0d7de"
+            },
+            "outlinePx": {
+              "description": "How thick that line is, in pixels; 0 for none.",
+              "markdownDescription": "How thick that line is, in pixels; `0` for none.",
+              "type": "integer",
+              "minimum": 0,
+              "default": 1
+            },
+            "dim": {
+              "description": "How much a picture taken during the run is darkened round the boxed element, from 0 (not at all) to 1 (black).",
+              "markdownDescription": "How much a picture taken during the run is darkened round the boxed element, from `0` (not at all) to `1` (black).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.2
+            }
+          }
+        },
+        "redact": {
+          "description": "Data covered in every film, the guide's pictures and every inset, so a film recorded on near-real data can be published. Covered where the picture is drawn, before anything is recorded: nothing reads the picture, and what is named is what is covered. A story covers more with .Redact(...). Left out or null, nothing is covered unless a story asks.",
+          "markdownDescription": "Data covered in every film, the guide's pictures and every inset, so a film recorded on near-real data can be published. Covered where the picture is drawn, before anything is recorded: nothing reads the picture, and what is named is what is covered. A story covers more with `.Redact(...)`. Left out or `null`, nothing is covered unless a story asks.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "selectors": {
+              "description": "CSS selectors whose elements are covered in browser films, in the same frame the page paints them.",
+              "markdownDescription": "CSS selectors whose elements are covered in browser films, in the same frame the page paints them.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "examples": [
+                [
+                  "[data-secret]",
+                  ".account-number"
+                ]
+              ]
+            },
+            "patterns": {
+              "description": "Text covered wherever it appears on the page in browser films, and fields whose value matches: a preset (email, token, iban, card) or a regular expression as JavaScript reads it.",
+              "markdownDescription": "Text covered wherever it appears on the page in browser films, and fields whose value matches: a preset — `email`, `token` (a JSON Web Token or 32+ key characters), `iban`, `card` — or a regular expression as JavaScript reads it.",
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "email",
+                      "token",
+                      "iban",
+                      "card"
+                    ]
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "default": [],
+              "examples": [
+                [
+                  "email",
+                  "token"
+                ],
+                [
+                  "email",
+                  "INV-[0-9]{6}"
+                ]
+              ]
+            },
+            "automationIds": {
+              "description": "Controls covered in desktop films, by AutomationId: a window of the colour follows each one.",
+              "markdownDescription": "Controls covered in desktop films, by AutomationId: a window of the colour follows each one.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "examples": [
+                [
+                  "AccountNumber",
+                  "Email"
+                ]
+              ]
+            },
+            "style": {
+              "description": "\"box\", a solid block (the default), or \"blur\", which keeps the shape and loses the content. Desktop films always use a block.",
+              "markdownDescription": "`\"box\"`, a solid block (the default), or `\"blur\"`, which keeps the shape and loses the content. Desktop films always use a block.",
+              "type": "string",
+              "enum": [
+                "box",
+                "blur"
+              ],
+              "enumDescriptions": [
+                "A solid block of the colour.",
+                "A strong blur tinted with the colour. Browser films only."
+              ],
+              "default": "box"
+            },
+            "color": {
+              "description": "The block's colour, or the blur's tint, #rrggbb or #rgb.",
+              "markdownDescription": "The block's colour, or the blur's tint, `#rrggbb` or `#rgb`.",
+              "type": "string",
+              "pattern": "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+              "default": "#111111",
+              "examples": [
+                "#111111",
+                "#6e7781"
+              ]
+            }
+          }
+        },
+        "opening": {
+          "description": "What comes before the recording: a video of the project's own, then the title card. Left out or null: the card \"bumper\" describes, and no video.",
+          "markdownDescription": "What comes before the recording: a video of the project's own, then the title card. Left out or `null`: the card `\"bumper\"` describes, and no video.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "video": {
+              "description": "A video played first, before the card: a bare name is looked for in the assets folder; {assets}/..., {root}/... and absolute paths mean what they say. Left out or null: none.",
+              "markdownDescription": "A video played first, before the card: a bare name is looked for in the assets folder; `{assets}/…`, `{root}/…` and absolute paths mean what they say. Left out or `null`: none.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "{assets}/intro.mp4"
+              ]
+            },
+            "card": {
+              "description": "The title card, as \"bumper\" describes it. Left out or null, \"bumper\" decides; \"bumper\" is the same card under its older name.",
+              "markdownDescription": "The title card, as `\"bumper\"` describes it. Left out or `null`, `\"bumper\"` decides; `\"bumper\"` is the same card under its older name.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "seconds": {
+                  "description": "How long the card stays up, in seconds; 0 for no card.",
+                  "markdownDescription": "How long the card stays up, in seconds; `0` for no card.",
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 2.5
+                },
+                "page": {
+                  "description": "A project's own HTML for the card, relative to the project. Anything with {title} in it works. Left out: the card Cueline ships.",
+                  "markdownDescription": "A project's own HTML for the card, relative to the project. Anything with `{title}` in it works. Left out: the card Cueline ships.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "examples": [
+                    "{assets}/bumper.html"
+                  ]
+                },
+                "show": {
+                  "description": "What a card Cueline composes from the brand shows, in order: logo, number, title, line, text. Left out: logo and title once the project declares a \"brand\"; a project with neither keeps the card Cueline has always drawn. Not read when \"page\" is given.",
+                  "markdownDescription": "What a card Cueline composes from the brand shows, in order: `logo`, `number`, `title`, `line`, `text`. Left out: logo and title once the project declares a `\"brand\"`; a project with neither keeps the card Cueline has always drawn. Not read when `\"page\"` is given.",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "logo",
+                      "number",
+                      "title",
+                      "line",
+                      "text"
+                    ]
+                  },
+                  "uniqueItems": true,
+                  "examples": [
+                    [
+                      "logo",
+                      "title"
+                    ],
+                    [
+                      "number",
+                      "title",
+                      "line"
+                    ]
+                  ]
+                },
+                "text": {
+                  "description": "The card's text field, per language: a web address, a line under the title. {title} and {slug} are replaced in it. Left out: the field shows nothing. The key is a language.",
+                  "markdownDescription": "The card's `text` field, per language: a web address, a line under the title. `{title}` and `{slug}` are replaced in it. Left out: the field shows nothing. The key is a language.",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "examples": [
+                    {
+                      "en": "example.com"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "closing": {
+          "description": "What comes after the recording: the end slate, then a video of the project's own. Left out or null: the slate \"outro\" describes, and no video.",
+          "markdownDescription": "What comes after the recording: the end slate, then a video of the project's own. Left out or `null`: the slate `\"outro\"` describes, and no video.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "card": {
+              "description": "The end slate, as \"outro\" describes it. Left out or null, \"outro\" decides; \"outro\" is the same slate under its older name.",
+              "markdownDescription": "The end slate, as `\"outro\"` describes it. Left out or `null`, `\"outro\"` decides; `\"outro\"` is the same slate under its older name.",
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "seconds": {
+                  "description": "How long the slate stays up, in seconds; 0 for none.",
+                  "markdownDescription": "How long the slate stays up, in seconds; `0` for none.",
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 3
+                },
+                "fadeMs": {
+                  "description": "How long the slate takes to dissolve over the film's last frame, in milliseconds, inside its own seconds; 0 to cut straight to it.",
+                  "markdownDescription": "How long the slate takes to dissolve over the film's last frame, in milliseconds, inside its own `seconds`; `0` to cut straight to it.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0
+                },
+                "page": {
+                  "description": "A project's own HTML for the slate, relative to the project. {text}, {title}, {slug} and {language} are replaced. Left out: the slate Cueline ships.",
+                  "markdownDescription": "A project's own HTML for the slate, relative to the project. `{text}`, `{title}`, `{slug}` and `{language}` are replaced. Left out: the slate Cueline ships.",
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "examples": [
+                    "{assets}/outro.html"
+                  ]
+                },
+                "show": {
+                  "description": "What a card Cueline composes from the brand shows, in order: logo, number, title, line, text. Left out: logo and text once the project declares a \"brand\"; a project with neither keeps the card Cueline has always drawn. Not read when \"page\" is given.",
+                  "markdownDescription": "What a card Cueline composes from the brand shows, in order: `logo`, `number`, `title`, `line`, `text`. Left out: logo and text once the project declares a `\"brand\"`; a project with neither keeps the card Cueline has always drawn. Not read when `\"page\"` is given.",
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "logo",
+                      "number",
+                      "title",
+                      "line",
+                      "text"
+                    ]
+                  },
+                  "uniqueItems": true,
+                  "examples": [
+                    [
+                      "logo",
+                      "title"
+                    ],
+                    [
+                      "number",
+                      "title",
+                      "line"
+                    ]
+                  ]
+                },
+                "text": {
+                  "description": "The line the slate says, per language; {title} and {slug} are replaced in it. Left out: \"Made with Cueline\" (\"Zrobione w Cueline\" in Polish). The key is a language.",
+                  "markdownDescription": "The line the slate says, per language; `{title}` and `{slug}` are replaced in it. Left out: *Made with Cueline* (*Zrobione w Cueline* in Polish). The key is a language.",
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "examples": [
+                    {
+                      "en": "Made with Cueline",
+                      "pl": "Zrobione w Cueline"
+                    }
+                  ]
+                }
+              }
+            },
+            "video": {
+              "description": "A video played last, after the slate: a bare name is looked for in the assets folder. Left out or null: none.",
+              "markdownDescription": "A video played last, after the slate: a bare name is looked for in the assets folder. Left out or `null`: none.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "{assets}/outro.mp4"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "encoding": {
+      "description": "How the finished film is encoded. The picture's size is not here but in \"capture\". The defaults are a software encoder on purpose: the same file on every machine.",
+      "markdownDescription": "How the finished film is encoded. The picture's size is not here but in `\"capture\"`. The defaults are a software encoder on purpose: the same file on every machine.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codec": {
+          "description": "What encodes the picture, as ffmpeg names it.",
+          "markdownDescription": "What encodes the picture, as ffmpeg names it (`-c:v`).",
+          "type": "string",
+          "default": "libx264",
+          "examples": [
+            "libx264",
+            "libx265",
+            "h264_nvenc"
+          ]
+        },
+        "preset": {
+          "description": "How hard the encoder works, or null to say nothing about it.",
+          "markdownDescription": "How hard the encoder works (`-preset`), or `null` to say nothing about it.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "slow",
+          "examples": [
+            "slow",
+            "medium",
+            "veryfast"
+          ]
+        },
+        "crf": {
+          "description": "Quality, lower being better, or null to say nothing about it. 10 keeps the dark gradients of boards and title cards as smooth as they were recorded. With libx264 the cut also passes -x264-params aq-mode=3:aq-strength=1.3:deblock=-2,-2:psy-rd=1.0,0.25 unless args tune x264 themselves. A hardware encoder such as h264_nvenc has no -crf and needs null.",
+          "markdownDescription": "Quality, lower being better (`-crf`), or `null` to say nothing about it. `10` keeps the dark gradients of boards and title cards as smooth as they were recorded. With `libx264` the cut also passes `-x264-params aq-mode=3:aq-strength=1.3:deblock=-2,-2:psy-rd=1.0,0.25` unless `\"args\"` tune x264 themselves (`-x264-params`, `-x264opts`, `-aq-mode`). A hardware encoder such as `h264_nvenc` has no `-crf` and needs `null`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": 10
+        },
+        "fps": {
+          "description": "Frames per second of the finished film. Steady, whatever the recording did.",
+          "markdownDescription": "Frames per second of the finished film. Steady, whatever the recording did.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "default": 30,
+          "examples": [
+            30,
+            25,
+            60
+          ]
+        },
+        "audioBitrate": {
+          "description": "The narration's bitrate, as ffmpeg writes it.",
+          "markdownDescription": "The narration's bitrate, as ffmpeg writes it (`-b:a`).",
+          "type": "string",
+          "default": "192k",
+          "examples": [
+            "192k",
+            "128k"
+          ]
+        },
+        "args": {
+          "description": "Anything else to hand ffmpeg, verbatim, after everything above: the escape hatch for encoders no fixed setting covers.",
+          "markdownDescription": "Anything else to hand ffmpeg, verbatim, after everything above: the escape hatch for encoders no fixed setting covers. A card that wants `-cq 20 -rc vbr` says so here and sets `\"crf\"` to `null`.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "examples": [
+            [
+              "-cq",
+              "20",
+              "-rc",
+              "vbr"
+            ]
+          ]
+        },
+        "slateCheck": {
+          "description": "What happens when the clapperboard is seen in the finished film: \"fail\" stops the render (the default), \"warn\" says so and carries on, \"off\" does not look.",
+          "markdownDescription": "What happens when the clapperboard is seen in the finished film: `\"fail\"` stops the render (the default), `\"warn\"` says so and carries on, `\"off\"` does not look.",
+          "type": "string",
+          "enum": [
+            "fail",
+            "warn",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Stop the render and set the film aside.",
+            "Say so and carry on: for an application that opens on a magenta screen of its own.",
+            "Do not look."
+          ],
+          "default": "fail"
+        },
+        "secretScan": {
+          "description": "Read the finished film for secrets with OCR (Windows only) before it is called finished: e-mail addresses, tokens and keys, passwords, card and IBAN numbers, PESEL and NIP. Off unless asked; cueline scan does the same on demand.",
+          "markdownDescription": "Read the finished film for secrets with OCR (Windows only) before it is called finished: e-mail addresses, tokens and keys, passwords, card and IBAN numbers, PESEL and NIP. Off unless asked; `cueline scan` does the same on demand. The report gives the moment, the kind and never more of what was seen than its first and last two characters.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "description": "\"off\" does not look (the default), \"warn\" says what it saw and keeps the film, \"fail\" sets the film aside and stops the render.",
+              "markdownDescription": "`\"off\"` does not look (the default), `\"warn\"` says what it saw and keeps the film, `\"fail\"` sets the film aside and stops the render. Where there is no OCR (Linux, macOS) the scan is skipped with a note, never failed.",
+              "type": "string",
+              "enum": [
+                "off",
+                "warn",
+                "fail"
+              ],
+              "enumDescriptions": [
+                "Do not look.",
+                "Say what was seen, with when, and keep the film.",
+                "Set the film aside and stop the render."
+              ],
+              "default": "off"
+            },
+            "allow": {
+              "description": "What may be seen: regular expressions, each matched against the whole of a finding, case ignored. Addresses at example.com, example.org, example.net and the .test, .example, .invalid and .localhost domains are always allowed.",
+              "markdownDescription": "What may be seen: regular expressions, each matched against the whole of a finding, case ignored — the demo account's address, the fake key a film shows on purpose. Addresses at `example.com`, `example.org`, `example.net` and the `.test`, `.example`, `.invalid` and `.localhost` domains are always allowed: nobody receives mail there.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "examples": [
+                [
+                  "demo@acme\\.io",
+                  "AKIAIOSFODNN7EXAMPLE"
+                ]
+              ]
+            }
+          }
+        },
+        "formats": {
+          "description": "Versions made beside every film, for feeds: \"vertical\" (1080x1920, Reels, Shorts, TikTok) and \"square\" (1080x1080, LinkedIn). Each is the film reframed by a camera that follows what every step touched, with the subtitles burned in; slates and clips are fitted whole. None unless asked for: each is one more encode of every film. --formats on the command line overrides it for one run.",
+          "markdownDescription": "Versions made beside every film, for feeds: `\"vertical\"` (1080×1920 — Reels, Shorts, TikTok) and `\"square\"` (1080×1080 — LinkedIn), written as `<slug>-<lang>.vertical.mp4` and `<slug>-<lang>.square.mp4`. Each is the film reframed by a camera that follows what every step touched, with the subtitles burned in (a feed plays without sound); the title card, the end slate and clips are fitted whole over a blurred background. None unless asked for: each is one more encode of every film. Needs an ffmpeg with libass — `cueline doctor` says. `--formats vertical,square` on the command line overrides it for one run.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "vertical",
+              "square"
+            ],
+            "enumDescriptions": [
+              "1080x1920, for Reels, Shorts and TikTok.",
+              "1080x1080, for LinkedIn and other feeds."
+            ]
+          },
+          "uniqueItems": true,
+          "default": [],
+          "examples": [
+            [
+              "vertical",
+              "square"
+            ]
+          ]
+        }
+      }
+    },
+    "guide": {
+      "description": "The written guide made beside every film. guide.md is always written.",
+      "markdownDescription": "The written guide made beside every film. `guide.md` is always written.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "html": {
+          "description": "Whether guide.html, the same page for a browser, is written beside guide.md.",
+          "markdownDescription": "Whether `guide.html`, the same page for a browser, is written beside `guide.md`.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "subtitles": {
+      "description": "The subtitles written beside every film. The .vtt and .srt files are always written.",
+      "markdownDescription": "The subtitles written beside every film. The `.vtt` and `.srt` files are always written.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "wordByWord": {
+          "description": "Subtitles that follow the narrator word by word, karaoke style: the .vtt file gets a WebVTT timestamp before every word and a STYLE block that greys the words not yet said, and the subtitles burned into the vertical and square versions fill in word by word. The .srt file stays as it was. Word times come from the speech service with wordTimings on (azure, google, elevenlabs), and are estimated from the length of the words otherwise.",
+          "markdownDescription": "Subtitles that follow the narrator word by word, karaoke style:\n\n- the `.vtt` file gets a WebVTT timestamp before every word (`Click <00:00:01.350>Save`) and a `STYLE` block that greys the words not yet said;\n- the subtitles burned into the vertical and square versions fill in word by word.\n\nThe `.srt` file stays as it was. Word times come from the speech service with `wordTimings` on (`azure`, `google`, `elevenlabs`), and are estimated from the length of the words otherwise (Piper, a program). No clip is said again for them.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "desktop": {
+      "description": "How a Windows desktop application is recorded.",
+      "markdownDescription": "How a Windows desktop application is recorded.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frameGuard": {
+          "description": "What happens when a window that is not the application's (a notification, Teams, Outlook, a program that jumps to the front) comes up over the recorded picture: \"fail\" stops the recording, deletes it and fails the run naming the window (the default), \"warn\" carries on and the render names every window and when it appeared, \"off\" does not look.",
+          "markdownDescription": "What happens when a window that is not the application's (a notification, Teams, Outlook, a program that jumps to the front) comes up over the recorded picture: `\"fail\"` stops the recording, deletes it and fails the run naming the window (the default), `\"warn\"` carries on and the render names every window and when it appeared, `\"off\"` does not look. Menus, tooltips and dialogs of the application itself are never counted. Run `cueline doctor` before recording: it says whether Do Not Disturb is on.",
+          "type": "string",
+          "enum": [
+            "fail",
+            "warn",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Stop and delete the recording, and fail the run: \"Window 'Microsoft Teams' (ms-teams.exe) appeared over the recording at 00:12\".",
+            "Carry on, and name every window and when it appeared in the render.",
+            "Do not look."
+          ],
+          "default": "fail"
+        },
+        "requireScale100": {
+          "description": "Whether a desktop story recorded on this desktop refuses to start when the primary display is scaled to anything but 100 %. Off (the default), cueline render only warns, before anything is said or recorded, and cueline doctor names it as a problem. Not read for --isolated (the Sandbox has its own desktop) or for a browser story. One for the whole project.",
+          "markdownDescription": "Whether a desktop story recorded on this desktop **refuses to start** when the primary display is scaled to anything but 100 %. Off (the default), `cueline render` only warns, before anything is said or recorded, and `cueline doctor` names it as a problem. Not read for `--isolated` (the Sandbox has its own desktop) or for a browser story. One for the whole project: a line or a story cannot change it.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "isolation": {
+      "description": "Where the picture is recorded: \"none\" on this desktop (the default), \"sandbox\" inside Windows Sandbox, as cueline render --isolated does. Narration and the cut stay on this machine either way.",
+      "markdownDescription": "Where the picture is recorded: `\"none\"` on this desktop (the default), `\"sandbox\"` inside **Windows Sandbox**, as `cueline render --isolated` does. Inside the Sandbox nothing of your own work (mail, Teams, notifications) can come into the frame and your mouse stays yours. Narration and the cut stay on this machine either way. Needs Windows Pro, Enterprise or Education with the Windows Sandbox feature on: run `cueline doctor`.",
+      "type": "string",
+      "enum": [
+        "none",
+        "sandbox"
+      ],
+      "enumDescriptions": [
+        "Record on this desktop.",
+        "Record inside Windows Sandbox."
+      ],
+      "default": "none"
+    },
+    "sandbox": {
+      "description": "How an isolated recording runs inside Windows Sandbox. Its clipboard, microphone, camera and printers are always switched off.",
+      "markdownDescription": "How an isolated recording runs inside Windows Sandbox (`\"isolation\": \"sandbox\"` or `cueline render --isolated`). Its clipboard, microphone, camera and printers are always switched off: each is a way for your own work to reach the frame.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memoryInMB": {
+          "description": "How much memory the Sandbox gets, in megabytes. Windows raises anything below what it needs to boot (2048) to that.",
+          "markdownDescription": "How much memory the Sandbox gets, in megabytes. Windows raises anything below what it needs to boot (`2048`) to that.",
+          "type": "integer",
+          "minimum": 0,
+          "default": 4096
+        },
+        "networking": {
+          "description": "Whether the Sandbox has a network. On, because a web story has to reach its site; switch it off for a desktop application that needs none.",
+          "markdownDescription": "Whether the Sandbox has a network. On, because a web story has to reach its site; switch it off for a desktop application that needs none. Inside the Sandbox, `localhost` is the Sandbox itself.",
+          "type": "boolean",
+          "default": true
+        },
+        "vGpu": {
+          "description": "Whether the Sandbox shares the graphics card; off, it draws in software (WARP), which is slower.",
+          "markdownDescription": "Whether the Sandbox shares the graphics card; off, it draws in software (WARP), which is slower.",
+          "type": "boolean",
+          "default": true
+        },
+        "timeoutMinutes": {
+          "description": "How long the recording inside the Sandbox may take, in minutes, before Cueline gives up on it.",
+          "markdownDescription": "How long the recording inside the Sandbox may take, in minutes, before Cueline gives up on it. Starting the Sandbox has five minutes of its own.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 30
+        },
+        "installers": {
+          "description": "Installers run inside the Sandbox, in order, before the story plays: the application a desktop story records, or anything it needs. The Sandbox is a clean Windows every time.",
+          "markdownDescription": "Installers run inside the Sandbox, in order, before the story plays: the application a desktop story records, or anything it needs. The Sandbox is a clean Windows every time. Each is copied into `.cueline/cache/sandbox/installers/` first. .NET, ffmpeg and the browser are lent from this machine and need no installer.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "description": "The installer on this machine: an .exe, an .msi, a PowerShell .ps1 or a .reg file (imported with reg import), relative to the project or absolute; {assets} and the other folders may be named.",
+                "markdownDescription": "The installer on this machine: an `.exe`, an `.msi`, a PowerShell `.ps1` or a `.reg` file (imported with `reg import`, takes no `args`), relative to the project or absolute; `{assets}` and the other folders may be named.",
+                "type": "string"
+              },
+              "args": {
+                "description": "What the installer is given, so it installs without asking anything: /quiet, /S.",
+                "markdownDescription": "What the installer is given, so it installs without asking anything: `/quiet`, `/S`.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "examples": [
+                  "/quiet",
+                  "/S"
+                ]
+              }
+            }
+          }
+        },
+        "folders": {
+          "description": "Folders of this machine shared with the Sandbox besides Cueline's own: test data, an application's build used without an installer. Each appears at the same path inside unless \"sandbox\" says otherwise, so absolute paths in the tests keep working. One list for the whole project.",
+          "markdownDescription": "Folders of this machine shared with the Sandbox besides Cueline's own: test data, an application's build used without an installer. Each appears at the **same path** inside unless `\"sandbox\"` says otherwise, so absolute paths in the tests keep working. Read-only unless `\"write\": true`. One list for the whole project: a line or a story cannot change it.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": [
+              "host"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "description": "The folder on this machine, relative to the project or absolute; {assets} and the other folders may be named. It has to exist.",
+                "markdownDescription": "The folder on this machine, relative to the project or absolute; `{assets}` and the other folders may be named. It has to exist.",
+                "type": "string",
+                "examples": [
+                  "C:\\Data\\Source",
+                  "../App/bin/Release"
+                ]
+              },
+              "sandbox": {
+                "description": "Where it appears inside the Sandbox: an absolute path on C:, not under C:\\Cueline, C:\\Windows or C:\\Users, and not C:\\Program Files, C:\\Program Files (x86) or C:\\ProgramData itself. Left out or null: the same path as on this machine.",
+                "markdownDescription": "Where it appears inside the Sandbox: an absolute path on `C:`, not under `C:\\Cueline` (Cueline's own), `C:\\Windows` or `C:\\Users`, and not `C:\\Program Files`, `C:\\Program Files (x86)` or `C:\\ProgramData` itself (a folder below them is fine). Left out or `null`: the same path as on this machine.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
+              },
+              "write": {
+                "description": "Whether the Sandbox may write to it. Off: shared read-only, so nothing inside changes it.",
+                "markdownDescription": "Whether the Sandbox may write to it. Off: shared read-only, so nothing inside changes it. What the Sandbox writes lands in the folder on this machine.",
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "env": {
+          "description": "Environment variables set for the whole machine inside the Sandbox, before the installers run and the story plays. What Cueline or Windows sets (PATH, DOTNET_ROOT, PLAYWRIGHT_BROWSERS_PATH, CUELINE_*, ComSpec, SystemRoot, windir, PSModulePath) cannot be set here. One set for the whole project.",
+          "markdownDescription": "Environment variables set **for the whole machine** inside the Sandbox, before the installers run and the story plays: `{ \"APP_DATA\": \"C:\\\\Data\" }`. Your own environment stays on your machine; only these reach the Sandbox. What Cueline or Windows sets (`PATH`, `DOTNET_ROOT`, `PLAYWRIGHT_BROWSERS_PATH`, `CUELINE_*`, `ComSpec`, `SystemRoot`, `windir`, `PSModulePath`) cannot be set here. One set for the whole project: a line or a story cannot change it.",
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "default": {}
+        },
+        "betweenStories": {
+          "description": "A PowerShell .ps1 run inside the Sandbox between two films of a queue (cueline render --isolated with several films, all recorded in one Sandbox), to close what a story's own teardown leaves open. Relative to the project or absolute. A script that fails is a warning; the next film plays. One for the whole project.",
+          "markdownDescription": "A PowerShell `.ps1` run inside the Sandbox **between two films of a queue** (`cueline render <assembly> --all --isolated`, which records every film in one Sandbox), to close what a story's own teardown leaves open. Relative to the project or absolute; `{assets}` and the other folders may be named. A script that fails is a warning in the log, and the next film plays. One for the whole project: a line or a story cannot change it.",
+          "type": ["string", "null"],
+          "examples": ["{scripts}/close-app.ps1"]
+        }
+      }
+    },
+    "test": {
+      "description": "How cueline render plays stories that are not in a .NET assembly: the command that runs the project's tests, in any language. With a command here, `cueline render <slug>` needs no assembly and no .NET SDK; the tests write the files of the recording contract (docs/contract) into the folders named in CUELINE_* variables.",
+      "markdownDescription": "How `cueline render` plays stories that are **not in a .NET assembly**: the command that runs the project's tests, in any language. With a command here, `cueline render <slug>` needs no assembly and no .NET SDK; the tests write the files of the [recording contract](https://cueline.maybesolutions.com/docs/contract/) into the folders named in `CUELINE_*` variables.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "The command line, run through the system's shell (sh -c, or cmd /c on Windows) once per run: describe, measure, record, frames. {story} is replaced by the story's slug and {lang} by the language being filmed (empty when none).",
+          "markdownDescription": "The command line, run through the system's shell (`sh -c`, or `cmd /c` on Windows) once per run: describe, measure, record, frames. `{story}` is replaced by the story's slug and `{lang}` by the language being filmed (empty when none): `\"npx playwright test -g {story}\"`, `\"pytest -k {story}\"`, `\"mvn -q test -Dtest={story}\"`.",
+          "type": ["string", "null"],
+          "examples": ["npx playwright test -g {story}", "pytest -k {story}", "python3 stories.py"]
+        },
+        "cwd": {
+          "description": "Where the command starts, relative to the project. The project itself when left out.",
+          "markdownDescription": "Where the command starts, relative to the project (the folder `cueline.json` is in). The project itself when left out.",
+          "type": ["string", "null"]
+        },
+        "env": {
+          "description": "More environment variables for the command, by name. Cueline's own CUELINE_* variables are set after these and win.",
+          "markdownDescription": "More environment variables for the command, by name. Cueline's own `CUELINE_*` variables are set after these and win.",
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "default": {}
+        }
+      }
+    },
+    "lines": {
+      "description": "Lines of films made from one set of stories: a name, then what differs for that line's films. A story joins a line with [CuelineStory(Line = \"name\")]; one that names none is in the line marked \"default\": true, or in none when no line is. Left out: one line, this file as it stands.",
+      "markdownDescription": "Lines of films made from one set of stories: a name, then what differs for that line's films. A story joins a line with `[CuelineStory(Line = \"name\")]`; one that names none is in the line marked `\"default\": true`, or in none when no line is.\n\nLeft out: one line, this file as it stands.",
+      "type": "object",
+      "default": {},
+      "additionalProperties": {
+        "description": "One line: what differs for its films, plus \"default\": true on the line a story without a Line belongs to. Any key of cueline.json may be written in it, laid over the file: objects are merged key by key, lists and values replace, and null switches a setting off. Settings of the whole project (paths.cache, cacheDirectory, secretsId, cache, lines, variants, project, requires, brand, index) cannot differ per line; meta can.",
+        "markdownDescription": "One line: what differs for its films, plus `\"default\": true` on the line a story without a `Line` belongs to. Any key of cueline.json may be written in it, laid over the file: objects are merged key by key, lists and values replace, and `null` switches a setting off.\n\nSettings of the whole project (`paths.cache`, `cacheDirectory`, `secretsId`, `cache`, `lines`, `variants`, `project`, `requires`, `brand`, `index`) cannot differ per line; `meta` can.",
+        "type": "object"
+      },
+      "examples": [
+        {
+          "admin": {
+            "default": true
+          },
+          "customer": {
+            "languages": [
+              "pl"
+            ],
+            "paths": {
+              "films": "artifacts/customer"
+            }
+          }
+        }
+      ]
+    },
+    "variants": {
+      "description": "Other cuts of the same recording: a name, then what differs; cueline render --variant <name> cuts one. A variant may change only what the cut reads: look.opening, look.closing, look.bumper, look.outro, look.watermark, look.agenda, look.poster, look.inset, look.music, encoding (formats included), guide, subtitles, paths.films and paths.film. Anything read while recording is an error.",
+      "markdownDescription": "Other cuts of the same recording: a name, then what differs; `cueline render --variant <name>` cuts one.\n\nA variant may change only what the cut reads: `look.opening`, `look.closing`, `look.bumper`, `look.outro`, `look.watermark`, `look.agenda`, `look.poster`, `look.inset`, `look.music`, `encoding` (`formats` included), `guide`, `subtitles`, `paths.films` and `paths.film`. Anything read while recording is an error.",
+      "type": "object",
+      "default": {},
+      "additionalProperties": {
+        "description": "One variant: what its cut changes. Any key of cueline.json may be written in it, laid over the file: objects are merged key by key, lists and values replace, and null switches a setting off.",
+        "markdownDescription": "One variant: what its cut changes. Any key of cueline.json may be written in it, laid over the file: objects are merged key by key, lists and values replace, and `null` switches a setting off.",
+        "type": "object"
+      },
+      "examples": [
+        {
+          "short": {
+            "look": {
+              "opening": null,
+              "closing": null
+            },
+            "paths": {
+              "film": "{slug}/{lang}/{slug}-{lang}-short"
+            }
+          }
+        }
+      ]
+    },
+    "project": {
+      "description": "Whatever the project wants to keep beside its settings, in any shape. cueline describe passes it through exactly as written; Cueline never reads it.",
+      "markdownDescription": "Whatever the project wants to keep beside its settings, in any shape. `cueline describe` passes it through exactly as written; Cueline never reads it.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "examples": [
+        {
+          "owner": "docs-team",
+          "repository": "https://example.com/app"
+        }
+      ]
+    },
+    "requires": {
+      "description": "What a machine has to have before it makes this project's films; cueline doctor checks it, and cueline render refuses to start without it.",
+      "markdownDescription": "What a machine has to have before it makes this project's films; `cueline doctor` checks it, and `cueline render` refuses to start without it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fonts": {
+          "description": "The font families the project's pages and cards are drawn in.",
+          "markdownDescription": "The font families the project's pages and cards are drawn in.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true,
+          "default": [],
+          "examples": [
+            [
+              "Inter",
+              "JetBrains Mono"
+            ]
+          ]
+        }
+      }
+    },
+    "brand": {
+      "description": "The project's own face (name, logo, colours, fonts, a style sheet): the one source of style for everything Cueline draws, the title card, the end slate, the agenda, the mark in the corner, the guide and the index of films. A role left out is Cueline's own; a project without \"brand\" looks as it always has. Declared colours also tint the marks on the recording (the click ring, an inset's frame and box, the cover over data) unless \"look\" names their own.",
+      "markdownDescription": "The project's own face (name, logo, colours, fonts, a style sheet): the one source of style for everything Cueline draws, the title card, the end slate, the agenda, the mark in the corner, the guide and the index of films. A role left out is Cueline's own; a project without `\"brand\"` looks as it always has. Declared colours also tint the marks on the recording (the click ring, an inset's frame and box, the cover over data) unless `\"look\"` names their own.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The product's name, as it is written.",
+          "markdownDescription": "The product's name, as it is written.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "logo": {
+          "description": "The logo, relative to the project or with {assets}: a picture any browser shows.",
+          "markdownDescription": "The logo, relative to the project or with `{assets}`: a picture any browser shows.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "{assets}/logo.svg"
+          ]
+        },
+        "colors": {
+          "description": "The brand's colours.",
+          "markdownDescription": "The brand's colours.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "background": {
+              "description": "Behind everything, #rrggbb or #rgb. Left out or null: Cueline's own.",
+              "markdownDescription": "Behind everything, `#rrggbb` or `#rgb`. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            },
+            "surface": {
+              "description": "Behind cards and panels, #rrggbb or #rgb. Left out or null: Cueline's own.",
+              "markdownDescription": "Behind cards and panels, `#rrggbb` or `#rgb`. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            },
+            "text": {
+              "description": "Text, #rrggbb or #rgb. Left out or null: Cueline's own.",
+              "markdownDescription": "Text, `#rrggbb` or `#rgb`. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            },
+            "muted": {
+              "description": "Text that says less: captions, dates, #rrggbb or #rgb. Left out or null: Cueline's own.",
+              "markdownDescription": "Text that says less: captions, dates, `#rrggbb` or `#rgb`. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            },
+            "accent": {
+              "description": "What stands out: links, highlights, buttons, #rrggbb or #rgb. Left out or null: Cueline's own.",
+              "markdownDescription": "What stands out: links, highlights, buttons, `#rrggbb` or `#rgb`. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+            }
+          }
+        },
+        "fonts": {
+          "description": "The brand's fonts.",
+          "markdownDescription": "The brand's fonts.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "heading": {
+              "description": "The font for titles, as CSS names a family. Left out or null: Cueline's own.",
+              "markdownDescription": "The font for titles, as CSS names a family. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "Inter"
+              ]
+            },
+            "body": {
+              "description": "The font for everything else, as CSS names a family. Left out or null: Cueline's own.",
+              "markdownDescription": "The font for everything else, as CSS names a family. Left out or `null`: Cueline's own.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "examples": [
+                "Inter"
+              ]
+            }
+          }
+        },
+        "css": {
+          "description": "A style sheet of the project's own, laid over Cueline's on the pages it draws. Left out or null: none.",
+          "markdownDescription": "A style sheet of the project's own, laid over Cueline's on the pages it draws. Left out or `null`: none.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "{assets}/brand.css"
+          ]
+        }
+      }
+    },
+    "index": {
+      "description": "The page that lists every film, made by cueline index and refreshed after every cut when this key is written. A line may change its own tab's title, intro, show and extra.",
+      "markdownDescription": "The page that lists every film, made by `cueline index` and refreshed after every cut when this key is written. A line may change its own tab's `title`, `intro`, `show` and `extra`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Where the page is written, relative to the project or absolute. Left out or null: index.html in the films folder.",
+          "markdownDescription": "Where the page is written, relative to the project or absolute. Left out or `null`: `index.html` in the films folder.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "title": {
+          "description": "The page's title, per language; in a line, the name of the line's tab. The key is a language.",
+          "markdownDescription": "The page's title, per language; in a line, the name of the line's tab. The key is a language.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "intro": {
+          "description": "A paragraph under the title, per language; in a line, a paragraph over the line's tab. The key is a language.",
+          "markdownDescription": "A paragraph under the title, per language; in a line, a paragraph over the line's tab. The key is a language.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "search": {
+          "description": "Whether the page has a search box.",
+          "markdownDescription": "Whether the page has a search box.",
+          "type": "boolean",
+          "default": true
+        },
+        "show": {
+          "description": "What the page shows of every film.",
+          "markdownDescription": "What the page shows of every film.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "films": {
+              "description": "The films themselves.",
+              "markdownDescription": "The films themselves.",
+              "type": "boolean",
+              "default": true
+            },
+            "variants": {
+              "description": "Every variant cut of a film, beside it.",
+              "markdownDescription": "Every variant cut of a film, beside it.",
+              "type": "boolean",
+              "default": true
+            },
+            "formats": {
+              "description": "The vertical and square versions, beside it.",
+              "markdownDescription": "The vertical and square versions, beside it.",
+              "type": "boolean",
+              "default": true
+            },
+            "subtitles": {
+              "description": "Links to its subtitles.",
+              "markdownDescription": "Links to its subtitles.",
+              "type": "boolean",
+              "default": true
+            },
+            "frames": {
+              "description": "The guide's pictures of every step, with its chapter and what is said over it.",
+              "markdownDescription": "The guide's pictures of every step, with its chapter and what is said over it.",
+              "type": "boolean",
+              "default": true
+            },
+            "posters": {
+              "description": "Its poster, as the picture of the film.",
+              "markdownDescription": "Its poster, as the picture of the film.",
+              "type": "boolean",
+              "default": true
+            },
+            "folders": {
+              "description": "A link beside every film and every folder of \"extra\" that opens the folder its files are in. A page cannot start Explorer: opened from disk, the browser lists the folder; served from a web server, the server decides.",
+              "markdownDescription": "A link beside every film and every folder of `\"extra\"` that opens the folder its files are in. A page cannot start Explorer: opened from disk, the browser lists the folder; served from a web server, the server decides.",
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "extra": {
+          "description": "More files listed on the page, a section each: documents, downloads.",
+          "markdownDescription": "More files listed on the page, a section each: documents, downloads.",
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "description": "The section's heading, per language. The key is a language.",
+                "markdownDescription": "The section's heading, per language. The key is a language.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "folder": {
+                "description": "The folder the files are in, relative to the project or absolute.",
+                "markdownDescription": "The folder the files are in, relative to the project or absolute.",
+                "type": "string",
+                "minLength": 1
+              },
+              "files": {
+                "description": "Which files of it, as names or wildcards: one as a string, or a list. Every file when empty.",
+                "markdownDescription": "Which files of it, as names or wildcards: one as a string, or a list. Every file when empty.",
+                "type": [
+                  "array",
+                  "string"
+                ],
+                "minLength": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "examples": [
+                  "*.webp",
+                  [
+                    "*.pdf",
+                    "*.docx"
+                  ]
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "description": "What a story may say about itself with [CuelineMeta(name, value)]: a name, then whether it has to, what it is when it does not, and what values it takes. It may differ per line, field by field. Checked while the project compiles (CUE001–CUE005) and by cueline stories. Left out: anything goes, as before.",
+      "markdownDescription": "What a story may say about itself with `[CuelineMeta(name, value)]`: a name, then whether it has to, what it is when it does not, and what values it takes. It may differ per line, field by field.\n\nChecked while the project compiles (CUE001–CUE005) and by `cueline stories`. Left out: anything goes, as before.",
+      "type": "object",
+      "default": {},
+      "additionalProperties": {
+        "description": "One name a story may say.",
+        "markdownDescription": "One name a story may say.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "required": {
+            "description": "Whether every story has to say it.",
+            "markdownDescription": "Whether every story has to say it.",
+            "type": "boolean",
+            "default": false
+          },
+          "default": {
+            "description": "What a story that does not say it is taken to say. Left out or null: nothing.",
+            "markdownDescription": "What a story that does not say it is taken to say. Left out or `null`: nothing.",
+            "type": [
+              "string",
+              "integer",
+              "boolean",
+              "null"
+            ]
+          },
+          "type": {
+            "description": "\"string\" (the default), \"int\" or \"bool\".",
+            "markdownDescription": "`\"string\"` (the default), `\"int\"` or `\"bool\"`.",
+            "type": "string",
+            "enum": [
+              "string",
+              "int",
+              "bool"
+            ],
+            "default": "string"
+          },
+          "values": {
+            "description": "The values it may take; any value of its type when empty.",
+            "markdownDescription": "The values it may take; any value of its type when empty.",
+            "type": "array",
+            "items": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ]
+            },
+            "default": []
+          }
+        }
+      },
+      "examples": [
+        {
+          "category": {
+            "required": true,
+            "values": [
+              "customers",
+              "projects"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "definitions": {
+    "voice": {
+      "description": "Which engine reads a language, and in whose voice. Run `cueline voices --lang <language>` to list the voices an engine has.",
+      "markdownDescription": "Which engine reads a language, and in whose voice. Run `cueline voices --lang <language>` to list the voices an engine has.",
+      "type": "object",
+      "required": [
+        "engine",
+        "voice"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "description": "Who speaks: \"piper\" (free, offline), \"azure\", \"elevenlabs\", \"google\" or \"openai\" (built in; need an account and a key), or the name of an engine of your own in \"engines\".",
+          "markdownDescription": "Who speaks: `\"piper\"` (free, offline), `\"azure\"`, `\"elevenlabs\"`, `\"google\"` or `\"openai\"` (built in; need an account and a key), or the name of an engine of your own in `\"engines\"`.",
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "piper",
+                "azure",
+                "elevenlabs",
+                "google",
+                "openai"
+              ],
+              "enumDescriptions": [
+                "Piper: free, offline, no account. The voice is the model's name or path.",
+                "Azure AI Speech: neural voices. Key in CUELINE_AZURE_SPEECH_KEY and CUELINE_AZURE_SPEECH_REGION.",
+                "ElevenLabs: very natural voices, every language. Key in CUELINE_ELEVENLABS_API_KEY.",
+                "Google Cloud Text-to-Speech. Key in CUELINE_GOOGLE_TTS_API_KEY, or a service account file in GOOGLE_APPLICATION_CREDENTIALS.",
+                "OpenAI text to speech: built-in voices that speak every language (marin, coral, ...). Key in CUELINE_OPENAI_API_KEY, or OPENAI_API_KEY."
+              ]
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "examples": [
+            "piper",
+            "azure",
+            "elevenlabs",
+            "google",
+            "openai"
+          ]
+        },
+        "voice": {
+          "description": "The voice exactly as the engine names it. `cueline voices --lang <language>` lists them; `cueline voices --sample <language>` says a sentence. Piper: the model (en_US-ljspeech-high); Azure: the ShortName (en-US-AvaNeural); ElevenLabs: a voice id or a name from My Voices; Google: the voice's name (en-US-Wavenet-A); OpenAI: a built-in voice (marin).",
+          "markdownDescription": "The voice exactly as the engine names it. `cueline voices --lang <language>` lists them; `cueline voices --sample <language>` says a sentence.\n\n- piper: the model, `en_US-ljspeech-high`\n- azure: the ShortName, `en-US-AvaNeural`\n- elevenlabs: a voice id, or a name from *My Voices*\n- google: the voice's name, `en-US-Wavenet-A`\n- openai: a built-in voice, `marin`",
+          "type": "string",
+          "minLength": 1,
+          "examples": [
+            "en_US-ljspeech-high",
+            "en-US-AvaNeural",
+            "pl-PL-AgnieszkaNeural",
+            "Rachel",
+            "en-US-Wavenet-A"
+          ]
+        },
+        "rate": {
+          "description": "How fast it is read: \"-8%\", \"+10%\", or a multiplier such as \"0.92\". Only azure (50-200%), elevenlabs (70-120%) and google (25-400%).",
+          "markdownDescription": "How fast it is read: `\"-8%\"`, `\"+10%\"`, or a multiplier such as `\"0.92\"`. Only `azure` (50–200%), `elevenlabs` (70–120%) and `google` (25–400%).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "-8%",
+            "+10%",
+            "0.92"
+          ]
+        },
+        "style": {
+          "description": "A speaking style such as \"cheerful\". Only azure voices that have styles; `cueline voices` lists each voice's styles.",
+          "markdownDescription": "A speaking style such as `\"cheerful\"`. Only `azure` voices that have styles; `cueline voices` lists each voice's styles.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "cheerful",
+            "friendly"
+          ]
+        },
+        "model": {
+          "description": "Which model speaks. Only elevenlabs; eleven_multilingual_v2 when left out (eleven_flash_v2_5 is half the price).",
+          "markdownDescription": "Which model speaks. Only `elevenlabs`; `eleven_multilingual_v2` when left out (`eleven_flash_v2_5` is half the price).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "eleven_multilingual_v2",
+            "eleven_flash_v2_5"
+          ]
+        },
+        "cacheAs": {
+          "description": "Rarely needed: the voice as the speech cache knows it, when moving from an engine of your own to a built-in one that sounds the same, without paying to say everything again.",
+          "markdownDescription": "*Rarely needed:* the voice as the speech cache knows it, when moving from an engine of your own to a built-in one that sounds the same, without paying to say everything again.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "engine": {
+      "description": "How to run one speech engine that is a program. The text goes in over standard input, never as an argument. It is started in the project, so relative paths are the project's.",
+      "markdownDescription": "How to run one speech engine that is a program. The text goes in over standard input, never as an argument. It is started in the project, so relative paths are the project's.",
+      "type": "object",
+      "required": [
+        "command",
+        "extension"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "description": "The program to run: a name on the PATH, a path relative to the project, or an absolute path. {scripts}, {assets}, {cache} and {root} are replaced.",
+          "markdownDescription": "The program to run: a name on the PATH, a path relative to the project, or an absolute path. `{scripts}`, `{assets}`, `{cache}` and `{root}` are replaced.",
+          "type": "string",
+          "minLength": 1,
+          "examples": [
+            "piper",
+            "powershell",
+            "tools/piper/piper.exe"
+          ]
+        },
+        "args": {
+          "description": "Its arguments. {voice} and {out} are replaced by the voice and the file to write; {scripts}, {assets}, {cache} and {root} by those folders.",
+          "markdownDescription": "Its arguments. `{voice}` and `{out}` are replaced by the voice and the file to write; `{scripts}`, `{assets}`, `{cache}` and `{root}` by those folders.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            [
+              "--model",
+              "{voice}",
+              "--output_file",
+              "{out}"
+            ]
+          ]
+        },
+        "extension": {
+          "description": "What the program writes, without the dot.",
+          "markdownDescription": "What the program writes, without the dot.",
+          "type": "string",
+          "minLength": 1,
+          "examples": [
+            "wav",
+            "mp3"
+          ]
+        }
+      }
+    }
+  }
+}

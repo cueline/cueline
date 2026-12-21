@@ -1,0 +1,165 @@
+{
+  "cueline": "0.1",
+  "takes": [
+    {
+      "n": 0,
+      "video": "take-0-219d7ffc15204eb99045cce4583cc605.mkv",
+      "closedAtMs": 51449,
+      "steps": [
+        {
+          "n": 1,
+          "startMs": 4430,
+          "actionEndMs": 4430,
+          "endMs": 4430
+        },
+        {
+          "n": 2,
+          "startMs": 4430,
+          "actionEndMs": 4430,
+          "endMs": 4430
+        },
+        {
+          "n": 3,
+          "startMs": 4461,
+          "actionEndMs": 4462,
+          "endMs": 10449,
+          "inset": {
+            "file": "insets/step-03.png",
+            "width": 560,
+            "height": 91,
+            "highlight": {
+              "x": 24,
+              "y": 20,
+              "w": 421,
+              "h": 43
+            }
+          }
+        },
+        {
+          "n": 4,
+          "startMs": 10449,
+          "actionEndMs": 15334,
+          "endMs": 15641,
+          "marks": [
+            {
+              "x": 320,
+              "y": 20,
+              "w": 421,
+              "h": 43
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "startMs": 15642,
+          "actionEndMs": 18187,
+          "endMs": 18499,
+          "marks": [
+            {
+              "x": 257,
+              "y": 299,
+              "w": 129,
+              "h": 25
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "startMs": 18499,
+          "actionEndMs": 18983,
+          "endMs": 24095,
+          "marks": [
+            {
+              "x": 388,
+              "y": 192,
+              "w": 440,
+              "h": 55
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "startMs": 24095,
+          "actionEndMs": 28924,
+          "endMs": 31228,
+          "marks": [
+            {
+              "x": 384,
+              "y": 417,
+              "w": 449,
+              "h": 280
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "startMs": 31270,
+          "actionEndMs": 37717,
+          "endMs": 41526,
+          "marks": [
+            {
+              "x": 159,
+              "y": 95,
+              "w": 55,
+              "h": 20
+            },
+            {
+              "x": 388,
+              "y": 0,
+              "w": 772,
+              "h": 42
+            }
+          ]
+        },
+        {
+          "n": 9,
+          "startMs": 41526,
+          "actionEndMs": 42448,
+          "endMs": 46508,
+          "marks": [
+            {
+              "x": 1094,
+              "y": 79,
+              "w": 146,
+              "h": 44
+            }
+          ]
+        },
+        {
+          "n": 10,
+          "startMs": 46508,
+          "actionEndMs": 49565,
+          "endMs": 51397,
+          "marks": [
+            {
+              "x": 1173,
+              "y": 79,
+              "w": 67,
+              "h": 44
+            },
+            {
+              "x": 388,
+              "y": 192,
+              "w": 440,
+              "h": 55
+            }
+          ]
+        }
+      ],
+      "cuts": [
+        {
+          "fromMs": 31229,
+          "toMs": 31270
+        }
+      ],
+      "slateEndedAtMs": 4100,
+      "frames": {
+        "fps": 30,
+        "received": 3065,
+        "dropped": 1532,
+        "repeated": 7,
+        "longestGapMs": 267
+      }
+    }
+  ]
+}

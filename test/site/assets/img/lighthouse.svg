@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400" role="img" aria-label="The lighthouse of Lumenport at dusk">
+  <!-- The lighthouse of Lumenport at dusk, drawn by hand for the reference site. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d3557" />
+      <stop offset="0.6" stop-color="#e07a5f" />
+      <stop offset="1" stop-color="#f2cc8f" />
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d5a80" />
+      <stop offset="1" stop-color="#1b2c45" />
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)" />
+  <circle cx="470" cy="250" r="46" fill="#f9dc5c" opacity="0.85" />
+  <path d="M0 270 H640 V400 H0 Z" fill="url(#sea)" />
+  <path d="M0 300 Q80 292 160 300 T320 300 T480 300 T640 300" fill="none" stroke="#98c1d9" stroke-width="3" opacity="0.6" />
+  <path d="M0 336 Q80 328 160 336 T320 336 T480 336 T640 336" fill="none" stroke="#98c1d9" stroke-width="2" opacity="0.4" />
+  <path d="M60 300 L150 236 L260 230 L330 300 Z" fill="#283d3b" />
+  <path d="M180 100 L234 100 L250 236 L164 236 Z" fill="#fffaf0" />
+  <path d="M172 150 L242 150 L246 176 L168 176 Z" fill="#c1121f" />
+  <path d="M166 206 L248 206 L250 230 L164 230 Z" fill="#c1121f" />
+  <rect x="176" y="70" width="62" height="30" rx="4" fill="#2b2d42" />
+  <rect x="186" y="76" width="42" height="20" rx="3" fill="#ffd166" />
+  <path d="M170 70 L207 44 L244 70 Z" fill="#c1121f" />
+  <path d="M228 86 L640 30 L640 140 Z" fill="#ffd166" opacity="0.35" />
+  <path d="M186 86 L0 40 L0 130 Z" fill="#ffd166" opacity="0.25" />
+  <path d="M400 318 L460 318 L450 330 L410 330 Z" fill="#2b2d42" />
+  <path d="M428 318 L428 282 L452 312 Z" fill="#fffaf0" />
+</svg>

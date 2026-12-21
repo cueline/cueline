@@ -1,0 +1,57 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/test/" />
+  <Folder Name="/src/core/">
+    <Project Path="src/core/Cueline.Analyzers/Cueline.Analyzers.csproj" />
+    <Project Path="src/core/Cueline/Cueline.csproj" />
+  </Folder>
+  <Folder Name="/src/playwright/">
+    <Project Path="src/playwright/Cueline.Playwright.MSTest/Cueline.Playwright.MSTest.csproj" />
+    <Project Path="src/playwright/Cueline.Playwright.NUnit/Cueline.Playwright.NUnit.csproj" />
+    <Project Path="src/playwright/Cueline.Playwright/Cueline.Playwright.csproj" />
+    <Project Path="src/playwright/Cueline.Playwright.XUnit/Cueline.Playwright.XUnit.csproj" />
+  </Folder>
+  <Folder Name="/src/selenium/">
+    <Project Path="src/selenium/Cueline.Selenium.MSTest/Cueline.Selenium.MSTest.csproj" />
+    <Project Path="src/selenium/Cueline.Selenium.NUnit/Cueline.Selenium.NUnit.csproj" />
+    <Project Path="src/selenium/Cueline.Selenium.XUnit/Cueline.Selenium.XUnit.csproj" />
+    <Project Path="src/selenium/Cueline.Selenium/Cueline.Selenium.csproj" />
+  </Folder>
+  <Folder Name="/src/desktop/">
+    <Project Path="src/desktop/Cueline.Desktop.MSTest/Cueline.Desktop.MSTest.csproj" />
+    <Project Path="src/desktop/Cueline.Desktop.NUnit/Cueline.Desktop.NUnit.csproj" />
+    <Project Path="src/desktop/Cueline.Desktop.XUnit/Cueline.Desktop.XUnit.csproj" />
+    <Project Path="src/desktop/Cueline.Desktop/Cueline.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/src/cli/">
+    <Project Path="src/cli/Cueline.Cli/Cueline.Cli.csproj" />
+    <Project Path="src/cli/Cueline.Ocr.Windows/Cueline.Ocr.Windows.csproj" />
+    <Project Path="src/cli/Cueline.Render/Cueline.Render.csproj" />
+  </Folder>
+  <Folder Name="/test/unit/">
+    <Project Path="test/unit/Cueline.Tests.Unit.csproj" />
+  </Folder>
+  <Folder Name="/test/conformance/">
+    <Project Path="test/conformance/Cueline.Conformance.csproj" />
+  </Folder>
+  <Folder Name="/test/integration/">
+    <Project Path="test/integration/browser/Cueline.Browser.Tests.Integration.csproj" />
+    <Project Path="test/integration/desktop/Cueline.Desktop.Tests.Integration.csproj" />
+  </Folder>
+  <Folder Name="/test/adapters/">
+    <Project Path="test/adapters/desktop-mstest/Cueline.Adapter.Desktop.MSTest.Tests.Integration.csproj" />
+    <Project Path="test/adapters/desktop-nunit/Cueline.Adapter.Desktop.NUnit.Tests.Integration.csproj" />
+    <Project Path="test/adapters/desktop-window/Cueline.Adapter.Window.csproj" />
+    <Project Path="test/adapters/desktop-xunit/Cueline.Adapter.Desktop.XUnit.Tests.Integration.csproj" />
+    <Project Path="test/adapters/playwright-mstest/Cueline.Adapter.MSTest.Tests.Integration.csproj" />
+    <Project Path="test/adapters/playwright-nunit/Cueline.Adapter.NUnit.Tests.Integration.csproj" />
+    <Project Path="test/adapters/playwright-xunit/Cueline.Adapter.XUnit.Tests.Integration.csproj" />
+    <Project Path="test/adapters/selenium-mstest/Cueline.Adapter.Selenium.MSTest.Tests.Integration.csproj" />
+    <Project Path="test/adapters/selenium-nunit/Cueline.Adapter.Selenium.NUnit.Tests.Integration.csproj" />
+    <Project Path="test/adapters/selenium-xunit/Cueline.Adapter.Selenium.XUnit.Tests.Integration.csproj" />
+  </Folder>
+  <Folder Name="/test/fixtures/">
+    <Project Path="test/fixtures/atlas/Atlas.Example.csproj" />
+    <Project Path="test/fixtures/atlas-selenium/Atlas.Selenium.Example.csproj" />
+  </Folder>
+</Solution>

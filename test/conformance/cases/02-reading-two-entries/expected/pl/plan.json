@@ -1,0 +1,124 @@
+{
+  "segments": [
+    {
+      "take": 0,
+      "fromMs": 4508,
+      "toMs": 10230,
+      "durationMs": 5722
+    },
+    {
+      "take": 0,
+      "fromMs": 10230,
+      "toMs": 15138,
+      "shot": {
+        "x": 234,
+        "y": 0,
+        "width": 748,
+        "height": 466
+      },
+      "durationMs": 4908
+    },
+    {
+      "take": 1,
+      "fromMs": 4375,
+      "toMs": 15543,
+      "durationMs": 11168
+    },
+    {
+      "take": 1,
+      "fromMs": 15543,
+      "toMs": 19725,
+      "shot": {
+        "x": 234,
+        "y": 0,
+        "width": 748,
+        "height": 466
+      },
+      "durationMs": 4182
+    }
+  ],
+  "clips": [
+    {
+      "n": 1,
+      "file": "voice/pl/1-0.wav",
+      "atMs": 0,
+      "ms": 4324,
+      "text": "Dwa hasła, jedno po drugim. Zaczynamy od Lumenportu."
+    },
+    {
+      "n": 2,
+      "file": "voice/pl/2-0.wav",
+      "atMs": 5722,
+      "ms": 3091,
+      "text": "Tytuł potwierdza, że to właściwe hasło."
+    },
+    {
+      "n": 3,
+      "file": "voice/pl/3-0.wav",
+      "atMs": 10630,
+      "ms": 7387,
+      "text": "Nowe ujęcie to świeża przeglądarka, więc nic nie zostało z pierwszego i znów zaczynamy od strony startowej."
+    },
+    {
+      "n": 4,
+      "file": "voice/pl/4-0.wav",
+      "atMs": 18346,
+      "ms": 2638,
+      "text": "Tym razem wyszukujemy Dolinę Ashby."
+    },
+    {
+      "n": 5,
+      "file": "voice/pl/5-0.wav",
+      "atMs": 21798,
+      "ms": 2348,
+      "text": "Dwa ujęcia, jeden film."
+    }
+  ],
+  "frames": [
+    {
+      "n": 1,
+      "atMs": 5655,
+      "control": {
+        "x": 0.10703125,
+        "y": 0,
+        "width": 0.5640625,
+        "height": 0.68
+      }
+    },
+    {
+      "n": 2,
+      "atMs": 8073,
+      "control": {
+        "x": 0.058823529411764705,
+        "y": 0.1759656652360515,
+        "width": 0.8823529411764706,
+        "height": 0.5901287553648069
+      }
+    },
+    {
+      "n": 3,
+      "atMs": 10930
+    },
+    {
+      "n": 4,
+      "atMs": 21732,
+      "control": {
+        "x": 0.10703125,
+        "y": 0,
+        "width": 0.5640625,
+        "height": 0.68
+      }
+    },
+    {
+      "n": 5,
+      "atMs": 24058,
+      "control": {
+        "x": 0.058823529411764705,
+        "y": 0.1759656652360515,
+        "width": 0.8823529411764706,
+        "height": 0.5901287553648069
+      }
+    }
+  ],
+  "durationMs": 25980
+}

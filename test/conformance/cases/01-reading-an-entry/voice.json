@@ -1,0 +1,228 @@
+{
+  "cueline": "0.1",
+  "slug": "reading-an-entry",
+  "languages": {
+    "en": {
+      "voice": "en_US-ljspeech-high",
+      "steps": [
+        {
+          "n": 1,
+          "ms": 7470,
+          "clips": [
+            {
+              "file": "voice/en/1-0.wav",
+              "ms": 7470
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "ms": 2824,
+          "clips": [
+            {
+              "file": "voice/en/2-0.wav",
+              "ms": 2824
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "ms": 5668,
+          "clips": [
+            {
+              "file": "voice/en/3-0.wav",
+              "ms": 5668
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "ms": 4856,
+          "clips": [
+            {
+              "file": "voice/en/4-0.wav",
+              "ms": 4856
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "ms": 2325,
+          "clips": [
+            {
+              "file": "voice/en/5-0.wav",
+              "ms": 2325
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "ms": 3753,
+          "clips": [
+            {
+              "file": "voice/en/6-0.wav",
+              "ms": 3753
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "ms": 4658,
+          "clips": [
+            {
+              "file": "voice/en/7-0.wav",
+              "ms": 4658
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "ms": 5938,
+          "clips": [
+            {
+              "file": "voice/en/8-0.wav",
+              "ms": 5938
+            }
+          ]
+        },
+        {
+          "n": 9,
+          "ms": 4661,
+          "clips": [
+            {
+              "file": "voice/en/9-0.wav",
+              "ms": 4661
+            }
+          ]
+        },
+        {
+          "n": 10,
+          "ms": 2594,
+          "clips": [
+            {
+              "file": "voice/en/10-0.wav",
+              "ms": 2594
+            }
+          ]
+        }
+      ]
+    },
+    "pl": {
+      "voice": "pl_PL-gosia-medium",
+      "steps": [
+        {
+          "n": 1,
+          "ms": 8852,
+          "clips": [
+            {
+              "file": "voice/pl/1-0.wav",
+              "ms": 8852
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "ms": 3393,
+          "clips": [
+            {
+              "file": "voice/pl/2-0.wav",
+              "ms": 3393
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "ms": 6992,
+          "clips": [
+            {
+              "file": "voice/pl/3-0.wav",
+              "ms": 6992
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "ms": 5355,
+          "clips": [
+            {
+              "file": "voice/pl/4-0.wav",
+              "ms": 5355
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "ms": 2928,
+          "clips": [
+            {
+              "file": "voice/pl/5-0.wav",
+              "ms": 2928
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "ms": 4194,
+          "clips": [
+            {
+              "file": "voice/pl/6-0.wav",
+              "ms": 4194
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "ms": 5529,
+          "clips": [
+            {
+              "file": "voice/pl/7-0.wav",
+              "ms": 5529
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "ms": 5601,
+          "clips": [
+            {
+              "file": "voice/pl/8-0.wav",
+              "ms": 5601
+            }
+          ]
+        },
+        {
+          "n": 9,
+          "ms": 5822,
+          "clips": [
+            {
+              "file": "voice/pl/9-0.wav",
+              "ms": 5822
+            }
+          ]
+        },
+        {
+          "n": 10,
+          "ms": 2536,
+          "clips": [
+            {
+              "file": "voice/pl/10-0.wav",
+              "ms": 2536
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "longestPerStep": {
+    "1": 8852,
+    "2": 3393,
+    "3": 6992,
+    "4": 5355,
+    "5": 2928,
+    "6": 4194,
+    "7": 5529,
+    "8": 5938,
+    "9": 5822,
+    "10": 2594
+  }
+}

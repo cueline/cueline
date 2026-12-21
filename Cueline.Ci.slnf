@@ -1,0 +1,26 @@
+{
+  "solution": {
+    "path": "Cueline.slnx",
+    "projects": [
+      "test\\conformance\\Cueline.Conformance.csproj",
+      "src\\core\\Cueline.Analyzers\\Cueline.Analyzers.csproj",
+      "src\\cli\\Cueline.Cli\\Cueline.Cli.csproj",
+      "src\\core\\Cueline\\Cueline.csproj",
+      "src\\desktop\\Cueline.Desktop.NUnit\\Cueline.Desktop.NUnit.csproj",
+      "src\\desktop\\Cueline.Desktop.MSTest\\Cueline.Desktop.MSTest.csproj",
+      "src\\desktop\\Cueline.Desktop.XUnit\\Cueline.Desktop.XUnit.csproj",
+      "src\\desktop\\Cueline.Desktop\\Cueline.Desktop.csproj",
+      "src\\playwright\\Cueline.Playwright.MSTest\\Cueline.Playwright.MSTest.csproj",
+      "src\\playwright\\Cueline.Playwright.NUnit\\Cueline.Playwright.NUnit.csproj",
+      "src\\cli\\Cueline.Ocr.Windows\\Cueline.Ocr.Windows.csproj",
+      "src\\cli\\Cueline.Render\\Cueline.Render.csproj",
+      "src\\selenium\\Cueline.Selenium.XUnit\\Cueline.Selenium.XUnit.csproj",
+      "src\\selenium\\Cueline.Selenium.MSTest\\Cueline.Selenium.MSTest.csproj",
+      "src\\selenium\\Cueline.Selenium.NUnit\\Cueline.Selenium.NUnit.csproj",
+      "src\\selenium\\Cueline.Selenium\\Cueline.Selenium.csproj",
+      "src\\playwright\\Cueline.Playwright.XUnit\\Cueline.Playwright.XUnit.csproj",
+      "src\\playwright\\Cueline.Playwright\\Cueline.Playwright.csproj",
+      "test\\unit\\Cueline.Tests.Unit.csproj"
+    ]
+  }
+}

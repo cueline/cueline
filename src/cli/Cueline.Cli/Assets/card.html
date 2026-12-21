@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  /*
+    A card Cueline composes itself — the title card or the end slate — from the project's brand
+    ("brand" in cueline.json) and the fields the card asks for ("show": logo, number, title, line,
+    text). Cueline puts its brand.css into the page, with --cueline-background, --cueline-text,
+    --cueline-accent and the rest, and the project's own brand.css after it, which can restyle any
+    of the classes below.
+
+    Point "page" at a file of your own instead and that is used, with the same brand.css in it.
+  */
+
+  :root {
+    --ink: var(--cueline-text, #f4f5f7);
+    --dim: var(--cueline-muted, #9aa1ad);
+    --accent: var(--cueline-accent, #6f9bff);
+  }
+
+  html, body { height: 100%; margin: 0; }
+
+  /* Flat, not a gradient: a gradient across a whole frame comes back from the encoder as bands. */
+  body {
+    display: grid;
+    place-items: center;
+    background: var(--cueline-background, #14161b);
+    font-family: var(--cueline-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
+    color: var(--ink);
+  }
+
+  .card { text-align: center; padding: 0 8%; }
+
+  /* The brand's logo, as a picture the page carries in its variables. */
+  .logo {
+    width: 360px; max-width: 60vw; height: 120px; margin: 0 auto 38px;
+    background: var(--cueline-logo) center / contain no-repeat;
+  }
+
+  /* Cueline's own mark (the one on the product site) when the brand has no logo, drawn inline so
+     there is no file to lose. */
+  .board { width: 107px; height: 120px; margin: 0 auto 38px; }
+  .board svg { display: block; width: 100%; height: 100%; }
+
+  .number {
+    margin: 0 0 14px;
+    font-size: 30px; font-weight: 600; letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+
+  .line {
+    margin: 0 0 18px;
+    font-size: 24px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  /* Under a title or a text rather than over it: kept apart from it the same way. */
+  h1 + .line, .text + .line { margin: 22px 0 0; }
+
+  h1 {
+    margin: 0;
+    font-family: var(--cueline-font-heading, "Segoe UI", system-ui, -apple-system, sans-serif);
+    font-size: 64px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .text { margin: 26px 0 0; font-size: 30px; color: var(--dim); text-wrap: balance; }
+
+  /* Without a title, the text is what the card says, and is set as large as a title. */
+  h1.text { margin: 0; font-size: 56px; color: var(--ink); }
+
+  .rule {
+    width: 72px; height: 4px; margin: 34px auto 0;
+    background: var(--accent); border-radius: 2px;
+  }
+</style>
+</head>
+<body class="cueline-card">
+  <div class="card">
+{fields}    <div class="rule"></div>
+  </div>
+</body>
+</html>

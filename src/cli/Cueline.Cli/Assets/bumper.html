@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  /*
+    The card at the head of a film.
+
+    This is a starting point, not a house style. Point "look.bumper.page" at your own copy in
+    cueline.json and it is used instead — it is an ordinary HTML file and the only thing Cueline
+    needs from it is that {title} appears somewhere.
+
+    Photographed by a browser rather than drawn by ffmpeg, which cannot set type without a build
+    that has freetype and a font found by path.
+  */
+
+  /*
+    The colours and the typeface come from the brand ("brand" in cueline.json): Cueline puts its
+    brand.css into the page, with --cueline-background, --cueline-text, --cueline-accent and the rest.
+    The values after each name are Cueline's own brand, for the page opened on its own.
+  */
+  :root {
+    --ink: var(--cueline-text, #f4f5f7);
+    --dim: var(--cueline-muted, #9aa1ad);
+    --accent: var(--cueline-accent, #6f9bff);
+  }
+
+  html, body { height: 100%; margin: 0; }
+
+  /*
+    Flat, not a gradient. A gradient across a whole frame is the worst thing you can hand a video
+    encoder: it is all but invisible to the eye and expensive to store, so it comes back as bands
+    at low bitrates and takes a quarter of the file. The same card flat looks the same and costs
+    nothing.
+  */
+  body {
+    display: grid;
+    place-items: center;
+    background: var(--cueline-background, #14161b);
+    font-family: var(--cueline-font-body, "Segoe UI", system-ui, -apple-system, sans-serif);
+    color: var(--ink);
+  }
+
+  .card { text-align: center; padding: 0 8%; }
+
+  /* Cueline's own mark (the one on the product site) when the brand has no logo, drawn inline so
+     there is no file to lose. */
+  .board { width: 107px; height: 120px; margin: 0 auto 38px; }
+  .board svg { display: block; width: 100%; height: 100%; }
+
+  h1 {
+    margin: 0;
+    font-family: var(--cueline-font-heading, "Segoe UI", system-ui, -apple-system, sans-serif);
+    font-size: 64px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  .rule {
+    width: 72px; height: 4px; margin: 34px auto 0;
+    background: var(--accent); border-radius: 2px;
+  }
+</style>
+</head>
+<body class="cueline-card">
+  <div class="card">
+    <div class="board" role="img" aria-label="Cueline"><svg aria-hidden="true" viewBox="153 348 288 324" xmlns="http://www.w3.org/2000/svg"><rect x="153" y="348" width="47" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="385.5" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="423" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="460.5" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="498" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="535.5" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="573" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="610.5" width="75" height="24" rx="12" fill="#6D28D9"/><rect x="153" y="648" width="47" height="24" rx="12" fill="#6D28D9"/><rect x="239" y="385" width="24" height="252" rx="12" fill="#7C3AED"/><rect x="275" y="406" width="24" height="210" rx="12" fill="#8B5CF6"/><rect x="310" y="426" width="24" height="170" rx="12" fill="#9B7BF8"/><rect x="345" y="446" width="24" height="130" rx="12" fill="#A78BFA"/><rect x="381" y="467" width="24" height="88" rx="12" fill="#F472B6"/><rect x="417" y="487" width="24" height="48" rx="12" fill="#F472B6"/></svg></div>
+    <h1>{title}</h1>
+    <div class="rule"></div>
+  </div>
+</body>
+</html>

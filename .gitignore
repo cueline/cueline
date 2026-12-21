@@ -1,0 +1,32 @@
+bin/
+# The npm launcher's bin/ is source, not build output.
+!/packages/cli/bin/
+obj/
+.vs/
+.idea/
+*.user
+node_modules/
+
+# Anchored to the root on purpose. Unanchored, this pattern also matched
+# src/core/Cueline/Artifacts/ — git matches ignore rules case-insensitively on Windows and macOS, so
+# three source files were silently never committed and only a clean checkout ever noticed.
+/artifacts/
+/out/
+
+# Working files, spoken clips and temporary files of a run, wherever a project keeps them.
+# Each project's .cueline/.gitignore says the same; this catches the ones that have none.
+.cueline/cache/
+/test/conformance/out/
+
+
+# The TypeScript package: built output and what the test runners leave behind.
+/packages/e2e/dist/
+test-results/
+playwright-report/
+
+# Local tool settings: never in the repository.
+/.claude/settings.local.json
+
+
+# Local Cueline cache (reproducible)
+/.cueline/

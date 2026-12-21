@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The project cueline mcp is tested against: two stories on a local page, one that plays and one
+    that fails on a button that is not there. Deliberately outside Cueline.slnx — the failing story
+    fails under any 'dotnet test', which is its whole purpose — and built by the test that uses it
+    (test/integration/browser/McpRenderTests.cs).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\playwright\Cueline.Playwright.XUnit\Cueline.Playwright.XUnit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="notes.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

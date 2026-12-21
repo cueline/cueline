@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/actions.schema.json",
+  "title": "actions.json",
+  "description": "How long each step's action takes, measured by playing the story once unfilmed at a viewer's pace. Written into CUELINE_WORK by a measuring run (CUELINE_MEASURE). A filmed run reads it so a step can wait before acting and end with its sentence. Measurements never travel between machines. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "story", "steps"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow.",
+      "const": "0.1"
+    },
+    "story": {
+      "description": "The fingerprint of the story measured: the SHA-256 of the bytes of steps.json in CUELINE_WORK, in lowercase hexadecimal — or empty when there was none. Measurements whose fingerprint no longer matches are ignored.",
+      "type": "string",
+      "pattern": "^([0-9a-f]{64})?$"
+    },
+    "steps": {
+      "description": "How long each step's action took, in milliseconds (actionEndMs - startMs), keyed by step number.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
+  }
+}

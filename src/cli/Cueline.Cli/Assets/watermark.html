@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="{language}">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  /*
+    The mark in the corner of every frame, when a project asks for text rather than a picture.
+
+    This is a starting point. Point "look.watermark.page" at your own copy in cueline.json and it is
+    used instead — it is an ordinary HTML file, photographed once per language, and the only thing
+    Cueline does to it is replace {title}, {notice} and {language}.
+
+    Its plate, its type and its typeface stay as they are unless the project declares them in
+    "brand": Cueline's brand.css then sets them for body.cueline-watermark.
+
+    Photographed rather than drawn by ffmpeg, which cannot set type without a build that has
+    freetype and a font found by an absolute path. A path like that is one machine's, and a film
+    that fails to render on a build server for want of a font is worse than no mark at all.
+  */
+
+  html, body { margin: 0; background: transparent; }
+
+  .mark {
+    display: inline-block;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(12, 13, 16, .58);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #fff;
+    text-align: right;
+    /* Against a light interface the plate alone is not enough to keep type legible. */
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+  }
+
+  .title { font-size: 22px; font-weight: 600; line-height: 1.25; }
+
+  .notice { font-size: 16px; line-height: 1.3; opacity: .82; }
+
+  /* An empty line would still take its height and push the plate out of shape. */
+  .notice:empty { display: none; }
+</style>
+</head>
+<body class="cueline-watermark">
+  <div class="mark">
+    <div class="title">{title}</div>
+    <div class="notice">{notice}</div>
+  </div>
+</body>
+</html>

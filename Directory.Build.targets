@@ -1,0 +1,43 @@
+<Project>
+
+  <!--
+    Stories in this repository — the tests, the examples, conformance — reference Cueline as projects,
+    not packages, so Cueline's buildTransitive files never reach them. This does what those files
+    do for a project on the package: the analyzer (built from source), and cueline.json beside it.
+
+    Everything outside src/ gets it; a project turns it off with <CuelineAnalyzer>false</CuelineAnalyzer>.
+  -->
+  <PropertyGroup>
+    <_CuelineStories Condition="'$(CuelineAnalyzer)' != 'false' and '$(MSBuildProjectExtension)' == '.csproj' and !$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)', '$(MSBuildProjectDirectory)').StartsWith('src'))">true</_CuelineStories>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_CuelineStories)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\core\Cueline.Analyzers\Cueline.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)src\core\Cueline\buildTransitive\Cueline.targets" Condition="'$(_CuelineStories)' == 'true'" />
+
+  <!--
+    Every library package has a symbol package (.snupkg) beside it, for debugging into Cueline;
+    dotnet nuget push sends it along with its .nupkg. Here and not in Directory.Build.props, because
+    PackAsTool is set by the project itself: the tool's packages carry no symbol package.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'false' and '$(PackAsTool)' != 'true'">
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <!--
+    Every package shows the README.md beside its project on its nuget.org page. Here and not in
+    Directory.Build.props, for the same reason: IsPackable is set by the project itself.
+  -->
+  <PropertyGroup Condition="'$(IsPackable)' != 'false' and Exists('$(MSBuildProjectDirectory)/README.md')">
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PackageReadmeFile)' == 'README.md'">
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+</Project>

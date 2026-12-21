@@ -1,0 +1,33 @@
+<Project>
+
+  <!--
+    Every package version in one place (central package management). A project names a package
+    without a version. A library that needs a lower floor than the version here, so that projects on an
+    older major can still take it, says so with VersionOverride and a comment in its own file.
+    The projects cueline init writes are the user's, not this repository's: their versions live in
+    src/cli/Cueline.Cli/Init/Templates.cs and Templates.Stories.cs, so a change here is checked there too.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pinned on purpose: 8.0.5 is the last MIT release; 9.x is under the OSMF EULA, which this project does not accept. Test-only (Cueline.Conformance). -->
+    <PackageVersion Include="JsonSchema.Net" Version="8.0.5" />
+    <!-- Low on purpose: the analyzer must load in any compiler from VS 2022 17.5 / .NET 7 SDK on. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.5.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
+    <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageVersion Include="MSTest.TestFramework" Version="4.5.3" />
+    <PackageVersion Include="NUnit" Version="5.0.0" />
+    <PackageVersion Include="NUnit3TestAdapter" Version="6.4.0" />
+    <PackageVersion Include="Selenium.WebDriver" Version="4.55.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <!-- Low on purpose: the floor the xUnit adapters ask of their users (xunit.v3 3 or 4); NUnit 4.0.0 and MSTest.TestFramework 4.0.0 are such floors too, as VersionOverride in the adapters. -->
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="3.0.0" />
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.4" />
+  </ItemGroup>
+
+</Project>

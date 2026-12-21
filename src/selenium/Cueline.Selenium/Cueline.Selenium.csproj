@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cueline on Selenium WebDriver: the same cursor, light, clapperboard, timeline and film as the
+    Playwright package, through the same ICamera. Built on Cueline, not on Cueline.Playwright, so a project
+    on Selenium never pulls Playwright in.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Records Selenium WebDriver tests in Chromium as narrated tutorial videos with Cueline.</Description>
+    <PackageId>Cueline.Selenium</PackageId>
+  </PropertyGroup>
+
+  <!-- The official .NET bindings. Selenium Manager, inside them, fetches the driver for the browser. -->
+  <ItemGroup>
+    <PackageReference Include="Selenium.WebDriver" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Cueline\Cueline.csproj" />
+  </ItemGroup>
+
+  <!--
+    The very scripts the Playwright package draws with — linked from the core, never copied, so a cursor or
+    a light changed there is changed in both packages in the same commit. Embedded under this assembly's names.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\core\Cueline\Browser\*.js" Link="Browser\%(Filename)%(Extension)" LogicalName="$(AssemblyName).Browser.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+    <InternalsVisibleTo Include="Cueline.Browser.Tests.Integration" />
+  </ItemGroup>
+
+</Project>

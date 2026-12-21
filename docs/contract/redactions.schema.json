@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/redactions.schema.json",
+  "title": "redactions.json",
+  "description": "How many places a run covered, for the render report. Written into CUELINE_OUT by a filmed or frames-only run that was asked to cover anything; absent otherwise. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "places"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow.",
+      "const": "0.1"
+    },
+    "places": {
+      "description": "Distinct things covered. 0 is reported as a warning: something was asked to be covered and nothing matched.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

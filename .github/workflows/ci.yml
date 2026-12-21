@@ -1,0 +1,91 @@
+name: ci
+
+# Every pull request and every push to main: the whole solution builds with no warnings, the unit and
+# conformance tests pass, and so do the tests of the two npm packages and the links of docs/. Linux
+# only: the Windows projects (Cueline.Desktop, the Windows OCR of cueline scan) build here too, through
+# EnableWindowsTargeting in their own project files. Tests that need a browser, a desktop or ffmpeg
+# (Category=Ui and the integration projects) are run by hand; docs/CONTRIBUTING.md says how.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same pull request or branch cancels the run still going for the older one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  dotnet:
+    name: .NET build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Cueline.slnx
+
+      - name: Build
+        run: dotnet build Cueline.slnx --configuration Release --no-restore -warnaserror
+
+      - name: Unit and conformance tests
+        run: dotnet test Cueline.Ci.slnf --configuration Release --no-build --filter "Category!=Ui"
+
+  npm:
+    name: npm packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Cypress is a dev dependency of @cueline/e2e for its types; its own binary is not needed here.
+      CYPRESS_INSTALL_BINARY: '0'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # The tests read the built package (dist/), so it is built first.
+      - name: '@cueline/e2e: build and test'
+        working-directory: packages/e2e
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      # The launcher of the cueline command, against a stand-in program: nothing to install or build.
+      - name: '@cueline/cli: test'
+        working-directory: packages/cli
+        run: npm test
+
+  links:
+    name: links in the documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Offline: only links to files and to headings inside the repository are checked, so a page on
+      # the web being down never fails a run. A dead link or a missing anchor fails it.
+      - uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: >-
+            --offline --include-fragments --no-progress
+            'docs/**/*.md' 'README.md' 'CHANGELOG.md' 'packages/*/README.md' 'src/**/README.md'
+          fail: true

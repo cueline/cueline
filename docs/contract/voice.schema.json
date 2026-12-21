@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/voice.schema.json",
+  "title": "voice.json",
+  "description": "The narration, once it exists: which file says which paragraph, and how long each lasts. Written by cueline into CUELINE_WORK before anything is recorded; a filmed run reads it so each step holds until its sentence is over. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "slug", "languages", "longestPerStep"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow.",
+      "const": "0.1"
+    },
+    "slug": {
+      "description": "The story this narration belongs to.",
+      "type": "string",
+      "minLength": 1
+    },
+    "languages": {
+      "description": "Each language's narration, by language code.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/language" }
+    },
+    "longestPerStep": {
+      "description": "For a story filmed once and dubbed: the longest narration of each step across every language, in milliseconds, keyed by step number. A story filmed per language waits for that language's own steps[].ms instead.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    }
+  },
+  "$defs": {
+    "language": {
+      "description": "One language's narration.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["voice", "steps"],
+      "properties": {
+        "voice": { "description": "Whose voice it is, as the engine names it.", "type": "string" },
+        "steps": {
+          "description": "Every step that says something in this language.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "step": {
+      "description": "What is said over one step.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "ms", "clips"],
+      "properties": {
+        "n": { "description": "The step's number.", "type": "integer", "minimum": 1 },
+        "ms": { "description": "How long all of it lasts, paragraphs and the pauses between them included.", "type": "integer", "minimum": 0 },
+        "clips": {
+          "description": "One clip per paragraph, in order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/clip" }
+        },
+        "marks": {
+          "description": "When each word the cues mark with [[at:name|words]] is said, in milliseconds from the start of the step, by name (\"\" for an unnamed [[at:words]]). A filmed run does what the step registered for that name at that moment. Absent when no word is marked.",
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "clip": {
+      "description": "One paragraph, as a file and a duration.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "ms"],
+      "properties": {
+        "file": { "description": "The audio file, relative to CUELINE_WORK.", "type": "string" },
+        "ms": { "description": "How long it lasts.", "type": "integer", "minimum": 0 },
+        "words": {
+          "description": "When each word is said, as the narrator said it: from the engine when the project asked for word timings and the engine could tell, estimated when a marked word or word-by-word subtitles need them and it could not (see wordsEstimated). Absent otherwise.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["word", "startMs", "endMs"],
+            "properties": {
+              "word": { "description": "The word as the narrator said it.", "type": "string" },
+              "startMs": { "description": "When it starts, from the start of the clip.", "type": "integer", "minimum": 0 },
+              "endMs": { "description": "When it ends.", "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "wordsEstimated": {
+          "description": "true when words were worked out from the length of the words because the engine could not tell; absent when the engine timed them.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

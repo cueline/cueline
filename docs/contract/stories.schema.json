@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cueline.maybesolutions.com/docs/contract/stories.schema.json",
+  "title": "stories.json",
+  "description": "Every story a project has, written by its tests on a listing run (CUELINE_LIST) into CUELINE_OUT — what `cueline stories` shows for a project whose stories are not in a .NET assembly. Contract version 0.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cueline", "stories"],
+  "properties": {
+    "cueline": {
+      "description": "The contract version these files follow.",
+      "const": "0.1"
+    },
+    "stories": {
+      "description": "Every story, in any order; shown sorted by order, then slug.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slug"],
+        "properties": {
+          "slug": {
+            "description": "What the story publishes as — what `cueline render <slug>` is given.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\\\]+$"
+          },
+          "order": { "description": "Where it stands in its series, or absent.", "type": "integer" },
+          "title": { "description": "What it is called, in the project's first language, or absent.", "type": "string" },
+          "line": { "description": "The line of films it is in (\"lines\" in cueline.json), or absent for the default line.", "type": "string", "minLength": 1 },
+          "meta": {
+            "description": "What it says about itself, name to value as text — what [CuelineMeta] says in .NET; absent for nothing. Checked by `cueline stories` against \"meta\" in cueline.json.",
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          },
+          "settings": {
+            "description": "The settings of cueline.json it changes for its own film, dotted key to value as text, or null to switch one off; absent for none. See steps.schema.json.",
+            "type": "object",
+            "additionalProperties": { "type": ["string", "null"] }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<Project>
+
+  <!--
+    Hands the compiler what the Cueline analyzer checks stories against: cueline.json, from the
+    project's folder or the nearest folder above it — the file the run itself finds by walking up.
+
+    buildTransitive, and not build, so a project that has Cueline only through Cueline.Playwright.XUnit,
+    Cueline.Desktop or any other Cueline package gets it too. For the same reason the analyzer itself is
+    added here: NuGet hands a package's analyzers only to the projects that reference it directly.
+
+    <CuelineAnalyzer>false</CuelineAnalyzer> in a project turns all of it off.
+  -->
+  <PropertyGroup>
+    <_CuelineJson Condition="'$(CuelineAnalyzer)' != 'false'">$([MSBuild]::GetPathOfFileAbove('cueline.json', '$(MSBuildProjectDirectory)'))</_CuelineJson>
+    <_CuelineAnalyzerDll>$(MSBuildThisFileDirectory)..\analyzers\dotnet\cs\Cueline.Analyzers.dll</_CuelineAnalyzerDll>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_CuelineJson)' != ''">
+    <AdditionalFiles Include="$(_CuelineJson)" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="_CuelineAnalyzer" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_CuelineAnalyzerFound Include="@(Analyzer)" Condition="'%(Filename)' == 'Cueline.Analyzers'" />
+      <Analyzer Include="$(_CuelineAnalyzerDll)"
+                Condition="'$(CuelineAnalyzer)' != 'false' and '@(_CuelineAnalyzerFound)' == '' and Exists('$(_CuelineAnalyzerDll)')" />
+      <Analyzer Remove="@(_CuelineAnalyzerFound)" Condition="'$(CuelineAnalyzer)' == 'false'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

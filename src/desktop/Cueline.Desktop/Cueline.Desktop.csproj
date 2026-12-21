@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stories played on a Windows desktop application instead of a browser page. Built on
+    Cueline and on nothing but what Windows itself provides: System.Windows.Automation to find
+    and read controls, SendInput to move the real pointer and press real keys, and ffmpeg — the same
+    one the renderer needs — to record the window.
+
+    UseWPF only for the UI Automation client assemblies; no WPF window is ever created.
+    EnableWindowsTargeting lets the solution build on Linux and macOS, where this can be compiled but
+    never run.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Description>Records tests of Windows desktop applications, driven through UI Automation, as narrated tutorial videos with Cueline.</Description>
+    <RootNamespace>Cueline.Desktop</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Cueline\Cueline.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+    <InternalsVisibleTo Include="Cueline.Desktop.Tests.Integration" />
+  </ItemGroup>
+
+</Project>

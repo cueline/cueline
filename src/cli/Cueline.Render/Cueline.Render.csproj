@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The second of the two processes. It reads the files the SDK writes, makes the speech and cuts
+    the film — and knows nothing about Playwright, browsers or C# test frameworks. That is what lets
+    an SDK in any other language reuse it instead of rewriting it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Not a package of its own: it travels inside the cueline tool (Cueline.Cli), which carries its assembly. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Cueline\Cueline.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Cueline.Tests.Unit" />
+    <InternalsVisibleTo Include="Cueline.Cli" />
+    <InternalsVisibleTo Include="Cueline.Conformance" />
+    <InternalsVisibleTo Include="Cueline.Browser.Tests.Integration" />
+    <!-- Implements ITextReader, and is loaded only at run time. -->
+    <InternalsVisibleTo Include="Cueline.Ocr.Windows" />
+  </ItemGroup>
+
+</Project>

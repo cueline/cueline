@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="1000" height="410" role="img" aria-labelledby="title desc">
+  <title id="title">Threads and test frameworks</title>
+  <desc id="desc">Playwright, Selenium and the Windows desktop in C# each have an adapter for xUnit v3, NUnit and MSTest: Cueline.Playwright.XUnit and so on. TypeScript has one package, @cueline/e2e, with an entry point for Playwright Test and one for Cypress. All of them are rendered by the same cueline.</desc>
+  <style>
+    .bg { fill: #ffffff; }
+    .grid { fill: none; stroke: #d5d9e1; stroke-width: 1; }
+    .head { fill: #f5f6f9; }
+    .yes { fill: #eaf1ff; stroke: #2f6fed; stroke-width: 1.2; }
+    .ts { fill: #e9f7ec; stroke: #2e9b4e; stroke-width: 1.2; }
+    .tool { fill: #fff4e5; stroke: #d9822b; stroke-width: 1.2; }
+    text { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; fill: #16181d; }
+    .t { font-size: 18px; font-weight: 700; }
+    .h { font-size: 14px; font-weight: 700; }
+    .r { font-size: 14px; font-weight: 700; }
+    .p { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; fill: #3b4250; }
+    .c { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13.5px; }
+    .no { font-size: 14px; fill: #9aa3b2; }
+    .s { font-size: 13px; fill: #3b4250; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f1216; }
+      .grid { stroke: #2c333d; }
+      .head { fill: #161a20; }
+      .yes { fill: #142036; stroke: #6fa0ff; }
+      .ts { fill: #13261a; stroke: #5cc47a; }
+      .tool { fill: #2a2013; stroke: #e0a45a; }
+      text { fill: #e6e9ef; }
+      .p, .s { fill: #c3c9d4; }
+      .no { fill: #5d6572; }
+    }
+  </style>
+  <rect class="bg" x="0" y="0" width="1000" height="410" rx="12"/>
+  <text class="t" x="20" y="34">Threads and test frameworks</text>
+
+  <!-- Header -->
+  <rect class="head" x="20" y="52" width="960" height="40"/>
+  <text class="h" x="40" y="77">Thread</text>
+  <text class="h" x="300" y="77" text-anchor="middle">xUnit v3</text>
+  <text class="h" x="460" y="77" text-anchor="middle">NUnit</text>
+  <text class="h" x="620" y="77" text-anchor="middle">MSTest</text>
+  <text class="h" x="780" y="77" text-anchor="middle">Playwright Test</text>
+  <text class="h" x="920" y="77" text-anchor="middle">Cypress</text>
+
+  <!-- Rows -->
+  <g>
+    <text class="r" x="40" y="118">Playwright (C#)</text>
+    <text class="p" x="40" y="136">Cueline.Playwright.*</text>
+    <rect class="yes" x="230" y="104" width="140" height="38" rx="8"/><text class="c" x="300" y="128" text-anchor="middle">.XUnit</text>
+    <rect class="yes" x="390" y="104" width="140" height="38" rx="8"/><text class="c" x="460" y="128" text-anchor="middle">.NUnit</text>
+    <rect class="yes" x="550" y="104" width="140" height="38" rx="8"/><text class="c" x="620" y="128" text-anchor="middle">.MSTest</text>
+    <text class="no" x="780" y="128" text-anchor="middle">–</text>
+    <text class="no" x="920" y="128" text-anchor="middle">–</text>
+  </g>
+  <g>
+    <text class="r" x="40" y="174">Selenium (C#)</text>
+    <text class="p" x="40" y="192">Cueline.Selenium.*</text>
+    <rect class="yes" x="230" y="160" width="140" height="38" rx="8"/><text class="c" x="300" y="184" text-anchor="middle">.XUnit</text>
+    <rect class="yes" x="390" y="160" width="140" height="38" rx="8"/><text class="c" x="460" y="184" text-anchor="middle">.NUnit</text>
+    <rect class="yes" x="550" y="160" width="140" height="38" rx="8"/><text class="c" x="620" y="184" text-anchor="middle">.MSTest</text>
+    <text class="no" x="780" y="184" text-anchor="middle">–</text>
+    <text class="no" x="920" y="184" text-anchor="middle">–</text>
+  </g>
+  <g>
+    <text class="r" x="40" y="230">Windows desktop (C#)</text>
+    <text class="p" x="40" y="248">Cueline.Desktop.*</text>
+    <rect class="yes" x="230" y="216" width="140" height="38" rx="8"/><text class="c" x="300" y="240" text-anchor="middle">.XUnit</text>
+    <rect class="yes" x="390" y="216" width="140" height="38" rx="8"/><text class="c" x="460" y="240" text-anchor="middle">.NUnit</text>
+    <rect class="yes" x="550" y="216" width="140" height="38" rx="8"/><text class="c" x="620" y="240" text-anchor="middle">.MSTest</text>
+    <text class="no" x="780" y="240" text-anchor="middle">–</text>
+    <text class="no" x="920" y="240" text-anchor="middle">–</text>
+  </g>
+  <g>
+    <text class="r" x="40" y="286">TypeScript</text>
+    <text class="p" x="40" y="304">@cueline/e2e</text>
+    <text class="no" x="300" y="296" text-anchor="middle">–</text>
+    <text class="no" x="460" y="296" text-anchor="middle">–</text>
+    <text class="no" x="620" y="296" text-anchor="middle">–</text>
+    <rect class="ts" x="710" y="272" width="140" height="38" rx="8"/><text class="c" x="780" y="296" text-anchor="middle">/playwright</text>
+    <rect class="ts" x="860" y="272" width="110" height="38" rx="8"/><text class="c" x="915" y="296" text-anchor="middle">/cypress</text>
+  </g>
+
+  <line class="grid" x1="20" y1="148" x2="980" y2="148"/>
+  <line class="grid" x1="20" y1="204" x2="980" y2="204"/>
+  <line class="grid" x1="20" y1="260" x2="980" y2="260"/>
+  <line class="grid" x1="20" y1="316" x2="980" y2="316"/>
+
+  <!-- One renderer -->
+  <rect class="tool" x="20" y="334" width="960" height="56" rx="10"/>
+  <text class="h" x="500" y="358" text-anchor="middle">Every cell is rendered by the same cueline</text>
+  <text class="s" x="500" y="378" text-anchor="middle">the .NET tool Cueline.Cli, or the standalone program from npm (@cueline/cli) with no .NET</text>
+</svg>

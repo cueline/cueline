@@ -1,0 +1,17 @@
+{
+  "paragraphPauseMs": 400,
+  "width": 1280,
+  "height": 800,
+  "leadInMs": {
+    "en": 0,
+    "pl": 0
+  },
+  "slates": {
+    "en": {
+      "0": 4040
+    },
+    "pl": {
+      "0": 4070
+    }
+  }
+}

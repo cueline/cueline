@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The project has the standard test name; its namespace stays Cueline.Tests, so no test file changes. -->
+    <RootNamespace>Cueline.Tests</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- These tests hold stories that are wrong on purpose — a misspelt setting, a key a story may not
+         set — to prove the run refuses them. The analyzer would refuse to compile them first. -->
+    <CuelineAnalyzer>false</CuelineAnalyzer>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-off" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\playwright\Cueline.Playwright\Cueline.Playwright.csproj" />
+    <Using Include="Cueline.Playwright" />
+    <ProjectReference Include="..\..\src\cli\Cueline.Render\Cueline.Render.csproj" />
+    <ProjectReference Include="..\..\src\cli\Cueline.Cli\Cueline.Cli.csproj" />
+    <ProjectReference Include="..\..\src\selenium\Cueline.Selenium\Cueline.Selenium.csproj" />
+    <!-- Tested as a library, under an alias: it compiles the same checks Cueline does. -->
+    <ProjectReference Include="..\..\src\core\Cueline.Analyzers\Cueline.Analyzers.csproj" Aliases="analyzers" />
+  </ItemGroup>
+
+</Project>

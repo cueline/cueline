@@ -1,0 +1,229 @@
+{
+  "segments": [
+    {
+      "take": 0,
+      "fromMs": 0,
+      "toMs": 7770,
+      "clip": "intro.html",
+      "clipStep": 1,
+      "durationMs": 7770
+    },
+    {
+      "take": 0,
+      "fromMs": 0,
+      "toMs": 3124,
+      "clip": "{agenda}",
+      "clipStep": 2,
+      "durationMs": 3124
+    },
+    {
+      "take": 0,
+      "fromMs": 4370,
+      "toMs": 18439,
+      "durationMs": 14069
+    },
+    {
+      "take": 0,
+      "fromMs": 18439,
+      "toMs": 24035,
+      "shot": {
+        "x": 234,
+        "y": 0,
+        "width": 748,
+        "height": 466
+      },
+      "durationMs": 5596
+    },
+    {
+      "take": 0,
+      "fromMs": 24035,
+      "toMs": 31169,
+      "durationMs": 7134
+    },
+    {
+      "take": 0,
+      "fromMs": 31210,
+      "toMs": 51337,
+      "durationMs": 20127
+    }
+  ],
+  "clips": [
+    {
+      "n": 1,
+      "file": "voice/en/1-0.wav",
+      "atMs": 0,
+      "ms": 7470,
+      "text": "New to the Atlas of Elsewhere? In one minute you will find any entry, see its pictures and read it in your language."
+    },
+    {
+      "n": 2,
+      "file": "voice/en/2-0.wav",
+      "atMs": 7770,
+      "ms": 2824,
+      "text": "Four short steps, and you are ready to read."
+    },
+    {
+      "n": 3,
+      "file": "voice/en/3-0.wav",
+      "atMs": 10925,
+      "ms": 5668,
+      "text": "Every entry starts with a question, and in the atlas the question goes here, in the search box."
+    },
+    {
+      "n": 4,
+      "file": "voice/en/4-0.wav",
+      "atMs": 16913,
+      "ms": 4856,
+      "text": "We type Lumenport, press Enter, and the atlas lists what it found."
+    },
+    {
+      "n": 5,
+      "file": "voice/en/5-0.wav",
+      "atMs": 22106,
+      "ms": 2325,
+      "text": "One click on the result opens the entry."
+    },
+    {
+      "n": 6,
+      "file": "voice/en/6-0.wav",
+      "atMs": 24963,
+      "ms": 3753,
+      "text": "The title tells you at once that this is the entry you were looking for."
+    },
+    {
+      "n": 7,
+      "file": "voice/en/7-0.wav",
+      "atMs": 30559,
+      "ms": 4658,
+      "text": "Click a picture to see it full size, with its description and its author."
+    },
+    {
+      "n": 8,
+      "file": "voice/en/8-0.wav",
+      "atMs": 37693,
+      "ms": 5938,
+      "text": "A long entry? The table of contents takes you straight to the part you need, here: the harbour."
+    },
+    {
+      "n": 9,
+      "file": "voice/en/9-0.wav",
+      "atMs": 47949,
+      "ms": 4661,
+      "text": "Prefer another language? The language switch opens the same entry in it."
+    },
+    {
+      "n": 10,
+      "file": "voice/en/10-0.wav",
+      "atMs": 52931,
+      "ms": 2594,
+      "text": "That is all it takes. Happy reading!"
+    }
+  ],
+  "frames": [
+    {
+      "n": 1,
+      "atMs": 3885
+    },
+    {
+      "n": 2,
+      "atMs": 9332
+    },
+    {
+      "n": 3,
+      "atMs": 11226
+    },
+    {
+      "n": 4,
+      "atMs": 22039,
+      "control": {
+        "x": 0.16796875,
+        "y": 0,
+        "width": 0.49296875,
+        "height": 0.31625
+      }
+    },
+    {
+      "n": 5,
+      "atMs": 24897,
+      "control": {
+        "x": 0.17578125,
+        "y": 0.33375,
+        "width": 0.15078125,
+        "height": 0.11125
+      }
+    },
+    {
+      "n": 6,
+      "atMs": 27247,
+      "control": {
+        "x": 0.058823529411764705,
+        "y": 0.1759656652360515,
+        "width": 0.8823529411764706,
+        "height": 0.5901287553648069
+      }
+    },
+    {
+      "n": 7,
+      "atMs": 37626,
+      "control": {
+        "x": 0.2125,
+        "y": 0.38125,
+        "width": 0.52578125,
+        "height": 0.61875
+      }
+    },
+    {
+      "n": 8,
+      "atMs": 47883,
+      "control": {
+        "x": 0,
+        "y": 0,
+        "width": 1,
+        "height": 0.76875
+      }
+    },
+    {
+      "n": 9,
+      "atMs": 49171,
+      "control": {
+        "x": 0.8265625,
+        "y": 0.05375,
+        "width": 0.1703125,
+        "height": 0.145
+      }
+    },
+    {
+      "n": 10,
+      "atMs": 57754,
+      "control": {
+        "x": 0.13671875,
+        "y": 0,
+        "width": 0.86328125,
+        "height": 0.7425
+      }
+    }
+  ],
+  "durationMs": 57820,
+  "insets": [
+    {
+      "n": 3,
+      "atMs": 10925,
+      "ms": 5988,
+      "inset": {
+        "source": "capture",
+        "position": "bottom-right"
+      },
+      "captured": {
+        "file": "insets/step-03.png",
+        "width": 560,
+        "height": 91,
+        "highlight": {
+          "x": 24,
+          "y": 20,
+          "w": 421,
+          "h": 43
+        }
+      }
+    }
+  ]
+}

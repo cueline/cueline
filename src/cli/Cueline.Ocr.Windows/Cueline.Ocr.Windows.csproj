@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Windows' own OCR (Windows.Media.Ocr), for cueline scan. A WinRT API, reachable from .NET only from a
+    Windows target, which brings the Windows SDK projection with it — so it lives here, apart from the
+    cross-platform command line, which loads it at run time from its ocr/ folder and only on Windows.
+    Nothing to download and nothing to install: the OCR engine is part of Windows.
+
+    EnableWindowsTargeting lets the solution build on Linux and macOS, where this compiles and is
+    carried in the tool but never loaded.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- For ITextReader only. Loaded into the tool's own context, so this is the tool's copy, not one of its own. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Cueline.Render\Cueline.Render.csproj" Private="false" />
+  </ItemGroup>
+
+  <!--
+    The Windows SDK projection and the WinRT runtime are what this assembly calls Windows through. An
+    application gets them copied beside it; a library does not, and the tool that loads this one is
+    not a Windows application. So they are copied here, from the Windows SDK pack the build resolved,
+    and the tool carries them in ocr/ with this assembly.
+  -->
+  <Target Name="CopyTheWindowsProjection" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ReferenceCopyLocalPaths Include="@(ReferencePath)" Condition="'%(Filename)' == 'WinRT.Runtime' or '%(Filename)' == 'Microsoft.Windows.SDK.NET'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

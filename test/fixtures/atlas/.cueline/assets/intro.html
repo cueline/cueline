@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reading an entry — opening</title>
+<style>
+  /*
+    The opening of "Reading an entry", the readers' guide to the Atlas of Elsewhere (test/site),
+    played by Step.Clip("intro.html", length: TimeSpan.FromSeconds(5)).
+
+    A compass rose drawing itself on a calm sea green, a coastline tracing round it, the word Atlas,
+    and the four things the guide shows as icons. Cueline films it frame by frame, so it comes out the
+    same on any machine. Only CSS animations. No word in it belongs to one language (a name and four
+    icons), because a clip is filmed once and spliced into the film of every language.
+  */
+
+  html, body { margin: 0; height: 100%; }
+
+  body {
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 65%, #1f6f6b 0%, #0f3d3e 60%, #082526 100%);
+    font-family: system-ui, "Segoe UI", sans-serif;
+    color: #fffaf0;
+  }
+
+  .glow {
+    position: absolute; left: 50%; top: 60%; width: 760px; height: 320px; margin: -160px 0 0 -380px;
+    border-radius: 50%; background: radial-gradient(ellipse, rgba(242, 199, 110, .40), rgba(242, 199, 110, 0) 70%);
+    animation: fade 1.4s ease-out both;
+  }
+
+  svg.map { position: absolute; left: 50%; top: 46%; width: 620px; height: 320px; margin-left: -310px; }
+  .coast {
+    fill: #f1e3c6; fill-opacity: 0; stroke: #f2c76e; stroke-width: 4;
+    stroke-dasharray: 1600; stroke-dashoffset: 1600;
+    animation: draw 1.6s ease-out .2s forwards, paper .8s ease-out 1.4s forwards;
+  }
+  .river { fill: none; stroke: #8fd3c7; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420; animation: draw .8s ease-out 1.5s forwards; }
+  .pin { fill: #c8553d; opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+  .p1 { animation-delay: 2s; } .p2 { animation-delay: 2.2s; } .p3 { animation-delay: 2.4s; }
+
+  .rose { transform-box: fill-box; transform-origin: center; opacity: 0; animation: spin 1.4s ease-out .6s forwards; }
+  .rose .ns { fill: #f2c76e; } .rose .ew { fill: #8fd3c7; }
+
+  .title {
+    position: absolute; left: 0; right: 0; top: 10%; text-align: center;
+    font-family: Georgia, "Times New Roman", serif; font-size: 112px; letter-spacing: .04em;
+    text-shadow: 0 6px 30px rgba(0, 0, 0, .35);
+    animation: rise .8s ease-out 2.5s both;
+  }
+  .icons {
+    position: absolute; left: 0; right: 0; bottom: 8%; text-align: center;
+    font-size: 40px; letter-spacing: .5em; color: #f2c76e;
+  }
+  .icons span { display: inline-block; animation: pop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+  .i1 { animation-delay: 3.1s !important; } .i2 { animation-delay: 3.3s !important; }
+  .i3 { animation-delay: 3.5s !important; } .i4 { animation-delay: 3.7s !important; }
+
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes paper { to { fill-opacity: .14; } }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+  @keyframes spin { from { opacity: 0; transform: rotate(-180deg) scale(.4); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <!-- An island traced round a compass rose, a river across it and three places pinned on it. -->
+  <svg class="map" viewBox="0 0 620 320" aria-hidden="true">
+    <path class="coast" d="M60 90 Q150 30 260 60 T430 50 Q540 60 570 150 T530 280 Q420 320 300 290 T90 270 Q30 190 60 90 Z" />
+    <path class="river" d="M120 220 Q200 170 290 210 T460 190" />
+    <circle class="pin p1" cx="170" cy="130" r="10" />
+    <circle class="pin p2" cx="470" cy="230" r="10" />
+    <circle class="pin p3" cx="250" cy="250" r="10" />
+    <g class="rose">
+      <path class="ns" d="M380 90 L392 140 L380 190 L368 140 Z" />
+      <path class="ew" d="M330 140 L380 128 L430 140 L380 152 Z" />
+    </g>
+  </svg>
+  <div class="title">Atlas</div>
+  <!-- The four chapters of the guide: find, look, jump to a section, another language. -->
+  <div class="icons"><span class="i1">🔍</span><span class="i2">🖼️</span><span class="i3">☰</span><span class="i4">🌐</span></div>
+</body>
+</html>

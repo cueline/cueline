@@ -1,0 +1,124 @@
+{
+  "segments": [
+    {
+      "take": 0,
+      "fromMs": 4392,
+      "toMs": 9320,
+      "durationMs": 4928
+    },
+    {
+      "take": 0,
+      "fromMs": 9320,
+      "toMs": 13722,
+      "shot": {
+        "x": 234,
+        "y": 0,
+        "width": 748,
+        "height": 466
+      },
+      "durationMs": 4402
+    },
+    {
+      "take": 1,
+      "fromMs": 4353,
+      "toMs": 14473,
+      "durationMs": 10120
+    },
+    {
+      "take": 1,
+      "fromMs": 14473,
+      "toMs": 18048,
+      "shot": {
+        "x": 234,
+        "y": 0,
+        "width": 748,
+        "height": 466
+      },
+      "durationMs": 3575
+    }
+  ],
+  "clips": [
+    {
+      "n": 1,
+      "file": "voice/en/1-0.wav",
+      "atMs": 0,
+      "ms": 4173,
+      "text": "Two entries, one after the other. We start with Lumenport."
+    },
+    {
+      "n": 2,
+      "file": "voice/en/2-0.wav",
+      "atMs": 4928,
+      "ms": 2580,
+      "text": "The title confirms that this is the right entry."
+    },
+    {
+      "n": 3,
+      "file": "voice/en/3-0.wav",
+      "atMs": 9330,
+      "ms": 6783,
+      "text": "A new take is a fresh browser, so nothing is left from the first one, and we begin at the start page again."
+    },
+    {
+      "n": 4,
+      "file": "voice/en/4-0.wav",
+      "atMs": 16434,
+      "ms": 2255,
+      "text": "This time we look up Ashby Vale."
+    },
+    {
+      "n": 5,
+      "file": "voice/en/5-0.wav",
+      "atMs": 19450,
+      "ms": 1756,
+      "text": "Two takes, one film."
+    }
+  ],
+  "frames": [
+    {
+      "n": 1,
+      "atMs": 4862,
+      "control": {
+        "x": 0.10625,
+        "y": 0,
+        "width": 0.5671875,
+        "height": 0.6825
+      }
+    },
+    {
+      "n": 2,
+      "atMs": 7212,
+      "control": {
+        "x": 0.058823529411764705,
+        "y": 0.1759656652360515,
+        "width": 0.8823529411764706,
+        "height": 0.5901287553648069
+      }
+    },
+    {
+      "n": 3,
+      "atMs": 9630
+    },
+    {
+      "n": 4,
+      "atMs": 19383,
+      "control": {
+        "x": 0.10625,
+        "y": 0,
+        "width": 0.5671875,
+        "height": 0.6825
+      }
+    },
+    {
+      "n": 5,
+      "atMs": 21715,
+      "control": {
+        "x": 0.058823529411764705,
+        "y": 0.1759656652360515,
+        "width": 0.8823529411764706,
+        "height": 0.5901287553648069
+      }
+    }
+  ],
+  "durationMs": 23025
+}
