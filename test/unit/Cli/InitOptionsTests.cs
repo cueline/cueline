@@ -103,6 +103,20 @@ public sealed class InitOptionsTests
     }
 
     [Fact]
+    public void Of_two_mistakes_the_one_checked_first_is_told()
+    {
+        var thrown = Assert.Throws<CuelineException>(
+            () => new InitOptions { Languages = [], Width = 1, RetentionDays = -1 }.Checked());
+
+        Assert.Equal("A project needs at least one language.", thrown.Message);
+
+        thrown = Assert.Throws<CuelineException>(
+            () => new InitOptions { RetentionDays = -1, Voices = new Dictionary<string, VoiceEntry>() }.Checked());
+
+        Assert.StartsWith("The cache cannot keep things", thrown.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_click_mark_is_checked_the_way_the_project_file_checks_it()
     {
         Assert.Throws<CuelineException>(() => new InitOptions { Click = new ClickEntry { Mark = "sparkle" } }.Checked());

@@ -1,5 +1,8 @@
 using System.Runtime.InteropServices;
 
+using Cueline.Cli.Installers;
+using Cueline.Render.Speech;
+
 namespace Cueline.Cli;
 
 /// <summary>
@@ -55,6 +58,24 @@ internal interface IMachine
     IReadOnlyList<string>? OcrLanguages() => null;
 
     /// <summary>
+    /// The voices installed in Windows, for the <c>windows</c> speech engine — or <c>null</c> where they
+    /// cannot be asked. Nothing can be asked, unless a machine says otherwise.
+    /// </summary>
+    Task<IReadOnlyList<VoiceInfo>?> WindowsVoicesAsync() => Task.FromResult<IReadOnlyList<VoiceInfo>?>(null);
+
+    /// <summary>
+    /// Why Cueline Voice cannot be used now, or <c>null</c> when it is running. Nothing is asked, unless
+    /// a machine says otherwise.
+    /// </summary>
+    Task<string?> CuelineVoiceProblemAsync() => Task.FromResult<string?>(null);
+
+    /// <summary>
+    /// The memory, disk and graphics card Cueline Voice would use, or <c>null</c> where they cannot be
+    /// asked. Nothing is asked, unless a machine says otherwise. See <see cref="VoiceAdvisor"/>.
+    /// </summary>
+    Task<VoiceHardware?> VoiceHardwareAsync() => Task.FromResult<VoiceHardware?>(null);
+
+    /// <summary>
     /// What this machine has for recording in Windows Sandbox, or <c>null</c> where there is no
     /// Windows to ask. Nothing, unless a machine says otherwise.
     /// </summary>
@@ -72,4 +93,10 @@ internal interface IMachine
     /// machine says otherwise. See <see cref="InstalledFonts.FilesFor"/>.
     /// </summary>
     IReadOnlyList<FontFile>? FontFiles(IReadOnlyList<string> families) => null;
+
+    /// <summary>
+    /// Starts the project's browser and closes it: <c>null</c> when it started, otherwise why not. Nothing
+    /// is started, unless a machine says otherwise. See <see cref="BrowserStart"/>.
+    /// </summary>
+    Task<string?> StartBrowserAsync(BrowserEngine engine, string folder) => Task.FromResult<string?>(null);
 }

@@ -55,7 +55,8 @@ internal static class WindowsSandboxProbe
 
         try
         {
-            var answer = await processes.RunAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", Query]);
+            var answer = await processes.RunAsync(
+                ProgramStart.WindowsPowerShell, ["-NoProfile", "-NonInteractive", "-Command", Query]);
 
             if (answer.ExitCode == 0)
                 (feature, virtualization) = ParseQuery(answer.Output);

@@ -88,6 +88,32 @@ One that is not is kept, with a `WARNING:` that names the moments. `--strict` (o
 fails it instead: the film is set aside as `<film>.rejected.mp4` in the run folder, like a film with the
 clapperboard in it, and the command exits with 1.
 
+## The AI-narration mark, and how to check a film
+
+Unless its creator turns it off, a narrated film says, inside the MP4 itself, that its narration is
+AI-generated, and names the engine and the voice: in the `comment` tag, and as `ai_generated=narration` in
+the `keywords` tag. The film's description ends with the same in a sentence. The mark concerns the
+narration only, never the whole film.
+
+`"markAiNarration": false` in `cueline.json` turns off both the tags and the sentence; `cueline init` asks,
+and left out the narration is marked. Disclosure may be a legal duty, e.g. under article 50 of the EU AI
+Act. A film joined from others (`whats-new`) follows the same setting. A silent film gets neither. Anyone
+can check a film:
+
+```bash
+ffprobe -show_format <film>.mp4
+```
+
+A film read by Cueline Voice also carries its audio watermark. `detect` reads audio, not MP4, so take the
+sound out first:
+
+```bash
+ffmpeg -i <film>.mp4 -vn <film>.wav
+cueline-voice.exe detect <film>.wav
+```
+
+A tool that re-encodes a film may drop its tags; check the file you publish.
+
 ## Before publishing: scan the film for secrets
 
 The frame guard keeps other windows out and redaction hides what a story knows is private; the
@@ -114,28 +140,39 @@ Frames are taken at every scene change (ffmpeg's `select='gt(scene,0.1)'`) and a
 seconds, read with **Windows' built-in OCR** (`Windows.Media.Ocr` — nothing to download or install),
 and each line is checked for e-mail addresses, JWT and bearer tokens, AWS, Azure, GitHub, Google and
 Slack keys, private keys, a value after "password:" / "hasło:" / "token:", random-looking strings of
-24 characters or more, card numbers (Luhn check), IBANs (mod-97), PESEL and NIP (check digits), and
+24 characters or more, `sk_` keys, a 32-character hex value after a key-like label, `…_API_KEY=`, `…_TOKEN=`
+and `…_SECRET=` assignments, card numbers (Luhn check), IBANs (mod-97), PESEL and NIP (check digits), and
 the account name in a path into someone's own folder (`C:\Users\<name>\…`, `/home/<name>/…`). A
-value is never printed whole — only its length and, of a long one, the first and last two characters (the last two of a shorter one; nothing of a PESEL or NIP). The same
+value is never printed whole — only its length and, of a long one, the first and last two characters (only the last two of one with 8–15 characters; nothing of a shorter one, or of a PESEL or NIP). The same
 thing seen for a minute is one line, from the moment it first showed. `cueline scan` exits 1 when it
 finds something, so a publishing script can stop on it.
 
-**After every render**, when a project asks:
+**After every render**, as a warning unless a project says otherwise:
 
 ```json
 "encoding": { "secretScan": { "mode": "warn", "allow": ["demo@acme\\.io", "AKIAIOSFODNN7EXAMPLE"] } }
 ```
 
-`"warn"` prints the report and keeps the film; `"fail"` sets the film aside as
-`<name>.rejected.mp4` beside the recording and stops the render; `"off"` (the default) does not look.
+`"warn"` (the default) prints the report and keeps the film; `"fail"` sets the film aside as
+`<name>.rejected.mp4` beside the recording and stops the render; `"off"` does not look.
 `"allow"` lists regular expressions matched against the whole of a finding, case ignored — the demo
 account's address, the fake key a film shows on purpose. Addresses at `example.com`, `example.org`,
 `example.net` and the `.test`, `.example`, `.invalid` and `.localhost` domains are always allowed.
 
-**Windows only.** On Linux and macOS the scan says `OCR scan unavailable on this OS` and is not a
-failure, whatever the mode. Windows reads the languages whose OCR pack is installed — usually the
+The render also reads what is published beside the film: the text of the subtitles, description,
+chapters and guide (on any system) and the guide's pictures (Windows), including a `--frames-only` guide.
+Under `"fail"` the files that showed something are deleted. The picture of a failed step (`failure.png`)
+is read too, and only ever warns. Secrets are also replaced with `[hidden]` in `failure.json`, the console
+and MCP answers: on the .NET side with the same patterns; the npm package hides passwords, keys, tokens,
+e-mail addresses and the user name in home folder paths, but not card numbers, IBANs, PESEL or NIP.
+
+**Reading pictures is Windows only.** On Linux and macOS the film and the guide pictures are not read:
+the scan says `OCR scan unavailable on this OS`, which by itself is not a failure in any mode. The text
+written beside the film is still checked, and under `"fail"` a finding there stops the render. Windows reads the languages whose OCR pack is installed — usually the
 languages of your Windows; `cueline doctor` lists them (`ocr  Windows OCR reads en-US, pl`), and
 another is added in Settings › Time & language › Language & region. **OCR misses things** — small or
 styled text, a token half off screen — so a clean report means nothing was *read*, not that nothing
-is there: the scan comes after the frame guard and redaction, never instead of them.
+is there: the scan comes after the frame guard and redaction, never instead of them. It can also miss
+text shown for under three seconds while the rest of the picture hardly changes, also just before a
+closing card, whose last frame is the one read at the end.
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 using Cueline.Cli.Commands;
+using Cueline.Render.Scan;
 
 using ModelContextProtocol;
 
@@ -97,7 +98,8 @@ internal sealed partial class CuelineTools
             .Where(l => CompilerError().IsMatch(l))
             .Select(l => Regex.Replace(l, @"\s*\[[^\]]+\.csproj[^\]]*\]$", string.Empty))
             .Distinct(StringComparer.Ordinal)
-            .Take(30)];
+            .Take(30)
+            .Select(SecretDetectors.Hide)];
 
     /// <summary>The sentence the command ended with — Cueline says what went wrong in one line beginning "cueline:".</summary>
     internal static string Error(ChildResult run)
@@ -107,7 +109,7 @@ internal sealed partial class CuelineTools
 
         var said = run.Output.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("cueline:", StringComparison.Ordinal)).ToList();
 
-        return said.Count > 0 ? string.Join(' ', said) : run.Tail(10);
+        return said.Count > 0 ? SecretDetectors.Hide(string.Join(' ', said)) : run.Tail(10);
     }
 
     [GeneratedRegex(@"(?:^|\s|\))(?:error|fatal error) [A-Z]+\d+\s*:")]

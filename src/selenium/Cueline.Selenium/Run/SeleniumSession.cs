@@ -89,6 +89,10 @@ public sealed class SeleniumSession : IStorySession<ISeleniumStage>
     /// </summary>
     public int? RedactedPlaces => _stage.RedactedPlaces;
 
+    IReadOnlyList<Artifacts.UnreadSelector> IStorySession<ISeleniumStage>.UnreadSelectors => _stage.UnreadSelectors;
+
+    IReadOnlyList<string> IStorySession<ISeleniumStage>.RedactionWarnings => _stage.RedactionWarnings;
+
     /// <summary>Where the last video ended up, or <c>null</c> when nothing was recorded.</summary>
     public string? VideoPath => _log.LastVideo;
 

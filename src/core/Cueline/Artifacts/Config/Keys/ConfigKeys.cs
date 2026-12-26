@@ -39,6 +39,7 @@ internal static class ConfigKeys
         new("elevenlabs", SettingReach.Film, SettingStage.Record),
         new("wordTimings", SettingReach.Film, SettingStage.Record),
         new("paragraphPauseMs", SettingReach.Film, SettingStage.Record),
+        new("markAiNarration", SettingReach.Film, SettingStage.Cut),
         new("cacheDirectory", SettingReach.Project, SettingStage.None),
         new("paths", SettingReach.Film, SettingStage.Record),
         new("paths.cache", SettingReach.Project, SettingStage.None),

@@ -1,3 +1,5 @@
+using Cueline.Artifacts;
+
 using Microsoft.Playwright;
 
 namespace Cueline.Playwright;
@@ -30,6 +32,7 @@ internal sealed class PlaywrightRedactor
     private readonly List<Func<object>> _elements = [];
     private readonly List<object> _scripts = [];
     private readonly HashSet<string> _places = new(StringComparer.Ordinal);
+    private readonly List<UnreadSelector> _unread = [];
     private readonly SemaphoreSlim _finding = new(1, 1);
     private readonly PagePoll _poll;
 
@@ -60,6 +63,19 @@ internal sealed class PlaywrightRedactor
         }
     }
 
+    /// <summary>The selectors the page could not read, each with where it was named.</summary>
+    public IReadOnlyList<UnreadSelector> Unread => _unread;
+
+    /// <summary>What the render report has to warn about the covering: every frame covered whole.</summary>
+    public IReadOnlyList<string> Warnings
+    {
+        get
+        {
+            lock (_places)
+                return PageRedactions.FrameWarnings(_places);
+        }
+    }
+
     /// <summary>
     /// Covers what the project covers in every film, from the first frame — before the page has
     /// loaded anything, because the init script runs before the page's own.
@@ -69,7 +85,7 @@ internal sealed class PlaywrightRedactor
         if (!_look.CoversAnything)
             return Task.CompletedTask;
 
-        return AddScriptAsync(PageRedactions.ProjectSettings(_look));
+        return AddScriptAsync(PageRedactions.ProjectSettings(_look), _look.Selectors, RedactionOrigin.Project);
     }
 
     /// <summary>Covers more, from now to the end of the story.</summary>
@@ -80,9 +96,8 @@ internal sealed class PlaywrightRedactor
 
         var (settings, found) = PageRedactions.Split(_look, redactions, "a locator");
 
-        await AddScriptAsync(settings);
-
-        // Under the same lock the poll reads them by: added while it loops, the list would change
+        // The locators first: a pattern the page refuses throws below, and the picture of the failed
+        // step has to have this step's covers. Under the same lock the poll reads them by: added while it loops, the list would change
         // under it and the poll would stop for good.
         await _finding.WaitAsync(cancellationToken);
 
@@ -94,6 +109,9 @@ internal sealed class PlaywrightRedactor
         {
             _finding.Release();
         }
+
+        await AddScriptAsync(
+            settings, [.. redactions.Where(r => r.Kind == RedactionKind.Selector).Select(r => r.Value!)], RedactionOrigin.Step);
 
         if (_elements.Count > 0)
             _poll.Start();
@@ -143,13 +161,13 @@ internal sealed class PlaywrightRedactor
         _scripts.Clear();
 
         foreach (var script in again)
-            await AddScriptAsync(script);
+            await AddScriptAsync(script, [], RedactionOrigin.Step);
 
         if (_elements.Count > 0)
             _poll.Start();
     }
 
-    private async Task AddScriptAsync(object settings)
+    private async Task AddScriptAsync(object settings, IReadOnlyList<string> selectors, string from)
     {
         await EnsureAsync();
 
@@ -160,13 +178,26 @@ internal sealed class PlaywrightRedactor
         // On the context, so a tab the application opens is covered too.
         await _page.Context.AddInitScriptAsync(script);
 
-        string[]? refused = null;
+        string[][]? answer = null;
 
-        await BrowserScript.DrawAsync(async () => refused = await _page.EvaluateAsync<string[]>($"() => {{ {script} return window.__cuelineRedact ? window.__cuelineRedact.refused() : []; }}"));
+        await BrowserScript.DrawAsync(async () => answer = await _page.EvaluateAsync<string[][]>(
+            $"selectors => {{ {script} var r = window.__cuelineRedact; return r ? [r.refused(), r.unread(selectors)] : [[], []]; }}",
+            selectors));
+
+        // The frames already on the page: the init script reaches only documents loaded from now on.
+        await InFramesAsync(script);
+
+        foreach (var selector in answer?[1] ?? [])
+        {
+            var unread = new UnreadSelector(selector, from);
+
+            if (!_unread.Contains(unread))
+                _unread.Add(unread);
+        }
 
         // .NET read the pattern when the story or the project was loaded; JavaScript is the one that
         // matches it. One it cannot read would cover nothing, without a word.
-        if (refused is { Length: > 0 })
+        if (answer?[0] is { Length: > 0 } refused)
             throw PageRedactions.Unreadable(refused);
     }
 
@@ -189,6 +220,27 @@ internal sealed class PlaywrightRedactor
 
         await _page.Context.AddInitScriptAsync(script);
         await BrowserScript.DrawAsync(() => _page.EvaluateAsync(script));
+        await InFramesAsync(script);
+    }
+
+    /// <summary>Runs a script in every frame of the page but the main one.</summary>
+    private async Task InFramesAsync(string script)
+    {
+        // A copy: the page's own list changes as frames come and go while this one is awaited.
+        foreach (var frame in _page.Frames.ToArray())
+        {
+            if (frame == _page.MainFrame)
+                continue;
+
+            try
+            {
+                await BrowserScript.DrawAsync(() => frame.EvaluateAsync(script));
+            }
+            catch (PlaywrightException) when (frame.IsDetached)
+            {
+                // Gone from the page, with whatever it showed.
+            }
+        }
     }
 
     /// <summary>

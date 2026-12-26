@@ -24,6 +24,14 @@ node_modules/
 test-results/
 playwright-report/
 
+# Secrets and signing keys: never in the repository.
+.env
+.env.*
+*.pfx
+*.pem
+*.key
+*.snk
+
 # Local tool settings: never in the repository.
 /.claude/settings.local.json
 

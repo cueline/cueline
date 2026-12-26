@@ -98,7 +98,7 @@ function makeExecutable(program) {
 /**
  * Runs the program with these arguments on this process's stdin, stdout and stderr, and returns its
  * exit code; a program killed by a signal kills this process with the same signal. The environment is
- * handed on unchanged: npx's npm_command=exec is how the program knows to say "npx cueline doctor".
+ * handed on unchanged: npx's npm_command=exec is how the program knows to say "npx --no-install cueline doctor".
  */
 function run(args, { env = process.env, ...where } = {}) {
   const program = locate(where);

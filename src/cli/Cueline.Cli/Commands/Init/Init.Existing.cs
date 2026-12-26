@@ -105,6 +105,7 @@ internal static partial class Init
             Write(project.Folder, file.Path, file.Content!, project.RootNamespace);
 
         Added(project, options, files, output);
+        Cautions(options, output);
 
         return 0;
     }

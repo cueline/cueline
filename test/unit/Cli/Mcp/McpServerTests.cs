@@ -250,7 +250,7 @@ public sealed class McpServerTests : IDisposable
 
         Assert.Contains(templates, t => t.UriTemplate == "cueline://docs/agent-guide/{part}");
         Assert.Equal(
-            ["01-writing-stories", "02-scenes-and-animations", "03-render-and-checks", "04-mcp", "readme"],
+            ["01-writing-stories", "02-scenes-and-animations", "03-render-and-checks", "04-mcp", "05-a-film-from-pictures", "05-a-film-from-pictures-pl", "readme"],
             CuelineServer.GuideParts);
 
         foreach (var part in CuelineServer.GuideParts)

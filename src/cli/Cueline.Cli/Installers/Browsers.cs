@@ -25,18 +25,25 @@ internal static class Browsers
     {
         ArgumentNullException.ThrowIfNull(machine);
 
+        return Builds(root)
+            .Select(PlaywrightDriver.Read)
+            .FirstOrDefault(d => d is not null);
+    }
+
+    /// <summary>The project's build outputs, the one built last first.</summary>
+    public static IEnumerable<string> Builds(string root)
+    {
         var bin = Path.Combine(root, "bin");
 
         if (!Directory.Exists(bin))
-            return null;
+            return [];
 
         return Directory.EnumerateDirectories(bin)
             .SelectMany(Directory.EnumerateDirectories)
             .Select(f => (Folder: f, Built: BuiltAt(f)))
             .Where(b => b.Built is not null)
             .OrderByDescending(b => b.Built)
-            .Select(b => PlaywrightDriver.Read(b.Folder))
-            .FirstOrDefault(d => d is not null);
+            .Select(b => b.Folder);
     }
 
     /// <summary>When the build in <paramref name="folder"/> was made, or <c>null</c> when it holds none.</summary>

@@ -159,12 +159,17 @@ internal static class RunFiles
     /// <param name="places">The count, or <c>null</c> when nothing was asked to be covered.</param>
     /// <param name="slug">The story's identifier.</param>
     /// <param name="from">Where to look for the project, usually the test's own folder.</param>
-    public static void WriteRedactions(int? places, string slug, string from)
+    /// <param name="unread">The selectors the page could not read.</param>
+    /// <param name="missing">The desktop controls never found.</param>
+    /// <param name="warnings">What the render report has to warn about the covering.</param>
+    public static void WriteRedactions(
+        int? places, string slug, string from, IReadOnlyList<UnreadSelector>? unread = null, IReadOnlyList<UnreadSelector>? missing = null,
+        IReadOnlyList<string>? warnings = null)
     {
         if (places is not { } count || (!Recording.Requested && !Recording.Frames))
             return;
 
-        RedactionsFile.Write(count, Recording.FolderFor(slug, from));
+        RedactionsFile.Write(count, Recording.FolderFor(slug, from), unread, missing, warnings);
     }
 
     // The files count whole milliseconds; a run keeps time in TimeSpan.

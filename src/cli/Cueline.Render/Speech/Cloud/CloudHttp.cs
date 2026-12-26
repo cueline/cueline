@@ -14,8 +14,13 @@ internal static class CloudHttp
     /// <summary>
     /// One client for the whole process. A client per sentence leaves a socket behind per sentence,
     /// and a film is a few hundred sentences.
+    /// <para>
+    /// No redirects: a request carries a key and the narration's text, and neither goes to an address
+    /// the service did not give as its own. A 3xx answer is reported as a failure.
+    /// </para>
     /// </summary>
-    public static readonly HttpClient Shared = new() { Timeout = TimeSpan.FromSeconds(100) };
+    public static readonly HttpClient Shared =
+        new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(100) };
 
     /// <summary>How many times a request is sent before giving up.</summary>
     public const int Attempts = 6;

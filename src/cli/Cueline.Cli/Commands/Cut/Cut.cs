@@ -176,6 +176,9 @@ internal static partial class Cut
             trailMs: trailMs,
             wordByWord: config.Subtitles?.WordByWord ?? false);
 
+        // The creator's choice: left out, the narration is marked. Empty here means no tags and no sentence.
+        var narrators = config.MarkAiNarration ?? true ? NarratorsOf(story, plan, spoken) : [];
+
         var chapters = Chapters.For(plan, steps, spoken);
 
         // Drawn now and not before: the plan is the first moment every chapter's length is known.
@@ -213,6 +216,7 @@ internal static partial class Cut
             ClipFiles = languageClips,
             ClipSounds = await CutClips.ClipSoundsAsync(steps, spokenClips),
             Music = story.Music,
+            Narrators = narrators,
         };
 
         await new Cutter(options).CutAsync(plan, videos, story.Folder, film, cancel);
@@ -226,13 +230,15 @@ internal static partial class Cut
         Subtitles.Write(plan, Path.Combine(into, name + FilmFile.Subtitles));
         Subtitles.WriteSrt(plan, Path.Combine(into, name + FilmFile.SubRip));
         WriteYouTubeChapters(chapters, plan.DurationMs, Path.Combine(into, $"{name}{YouTubeChapters.Extension}"), spoken);
-        FilmDescription.Write(steps, spoken, Path.Combine(into, $"{name}{FilmDescription.Extension}"));
+        FilmDescription.Write(steps, spoken, Path.Combine(into, $"{name}{FilmDescription.Extension}"), narrators);
 
         // Written from the finished film, so its pictures are exactly what the viewer sees. Not for a
         // variant: the guide is the story's, made with the film itself, and a variant's would overwrite it.
         if (variant is null)
             await story.Guide.WriteAsync(
                 plan, steps, film, spoken, into, config.Guide.Html, story.Exports, FilmFiles.GuideFor(pattern, place), cancel);
+
+        await ScanBesideAsync(story, plan, spoken, into, name, variant is null ? FilmFiles.GuideFor(pattern, place) : null, film, setAside);
 
         ReportRedactions(run, spoken);
 
@@ -256,7 +262,68 @@ internal static partial class Cut
         // Last, once everything it lists is there: what the index of films is made from.
         FilmManifests.Write(
             plan, steps, spoken, FilmLines.Resolve(story.Workspace.Config, story.Told.Line), story.Position, variant, into, name,
-            variant is null ? FilmFiles.GuideFor(pattern, place) : null, story.Formats);
+            variant is null ? FilmFiles.GuideFor(pattern, place) : null, story.Formats, narrators);
+    }
+
+    /// <summary>
+    /// Who reads this film: none when nothing is said in it, else what <c>voice.json</c> names — or the
+    /// language's voice, for narration made before it named them.
+    /// </summary>
+    private static IReadOnlyList<VoiceNarrator> NarratorsOf(StoryCut story, FilmPlan plan, Language spoken)
+    {
+        if (plan.Clips.Count == 0)
+            return [];
+
+        if (story.Voice?.Languages.GetValueOrDefault(spoken)?.Narrators is { Count: > 0 } named)
+            return named;
+
+        return story.Config.ForRendering(story.Workspace.Root).Voices.TryGetValue(spoken, out var choice)
+            ? [new VoiceNarrator(choice.Engine, choice.Voice)]
+            : [new VoiceNarrator("unknown", story.Voice?.Languages.GetValueOrDefault(spoken)?.Voice ?? "unknown")];
+    }
+
+    /// <summary>
+    /// Scans what is written beside the film — the subtitles, the description, the chapters and the guide —
+    /// as <c>"encoding.secretScan"</c> asks. Under <c>"fail"</c> the film is set aside and the files that
+    /// showed something are deleted; one found in the words takes every file that repeats them.
+    /// </summary>
+    private static async Task ScanBesideAsync(
+        StoryCut story, FilmPlan plan, Language spoken, string into, string name, GuideFiles? guide, string film, string setAside)
+    {
+        var subtitles = Path.Combine(into, name + FilmFile.Subtitles);
+        var folder = guide is null ? null : Path.Combine(into, guide.Frames);
+        IReadOnlyList<string> pictures = folder is not null && Directory.Exists(folder) ? Directory.GetFiles(folder, "*.png") : [];
+        IReadOnlyList<string> pages = guide is null ? [] : [.. Guide.PagesOf(into, guide)];
+        string[] beside = [Path.Combine(into, name + FilmDescription.Extension), Path.Combine(into, name + YouTubeChapters.Extension)];
+
+        // The HTML page says what the Markdown one does, and may carry its pictures inside it.
+        var written = beside.Where(File.Exists)
+            .Concat(pages.Where(p => !p.EndsWith(".html", StringComparison.OrdinalIgnoreCase)))
+            .Select(f => (File: f, Lines: (IReadOnlyList<string>)File.ReadAllLines(f)));
+        var (files, report) = await Scan.BesideAsync(
+            story.SecretScan, story.Config.Encoding.SecretScan,
+            [(subtitles, [.. plan.Clips.Select(c => c.Text).Where(t => !string.IsNullOrWhiteSpace(t))]), .. written],
+            pictures, spoken);
+
+        if (files.Count == 0)
+            return;
+
+        File.Move(film, setAside, overwrite: true);
+
+        var words = files.Except(pictures).Any();
+        IEnumerable<string> gone = words
+            ? [.. files, subtitles, Path.Combine(into, name + FilmFile.SubRip), .. beside, .. pages]
+            : files;
+
+        foreach (var file in gone.Distinct(StringComparer.Ordinal))
+            File.Delete(file);
+
+        if (guide is not null)
+            Guide.DropPictures(into, guide, files.Intersect(pictures));
+
+        throw new RenderException(
+            $"Files beside the film may show secrets: they were deleted and the film was set aside as '{setAside}'." +
+            $"{Environment.NewLine}{report}");
     }
 
     /// <summary>How the project encodes a film, as <c>"capture"</c> and <c>"encoding"</c> say, before anything one film adds.</summary>
@@ -418,8 +485,27 @@ internal static partial class Cut
     /// <param name="report">Where to say it; the console when left out.</param>
     internal static void ReportRedactions(string run, string language, TextWriter? report = null)
     {
-        if (RedactionsFile.TryRead(run) is not { } places)
+        if (RedactionsFile.Read(run) is not { } redactions)
             return;
+
+        foreach (var missing in redactions.Missing ?? [])
+        {
+            (report ?? Console.Error).WriteLine(
+                $"WARNING: redaction {language}: the control {missing.Selector} ({missing.From}) was never found, so it was NOT covered. " +
+                "Check the film before publishing it.");
+        }
+
+        foreach (var unread in redactions.Unread ?? [])
+        {
+            (report ?? Console.Error).WriteLine(
+                $"WARNING: redaction {language}: the page cannot read the selector \"{unread.Selector}\" " +
+                $"({unread.From}), so it covers nothing. Check how it is written.");
+        }
+
+        foreach (var warning in redactions.Warnings ?? [])
+            (report ?? Console.Error).WriteLine($"WARNING: redaction {language}: {warning}");
+
+        var places = redactions.Places;
 
         if (places == 0)
         {

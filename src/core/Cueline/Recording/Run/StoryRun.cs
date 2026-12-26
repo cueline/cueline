@@ -167,10 +167,25 @@ public abstract class StoryRun<TOptions, TStage> : IAsyncDisposable
         // Let go of first: a second close (a framework's teardown after a failed one) must not close again.
         _session = null;
 
-        await closing.DisposeAsync();
+        try
+        {
+            await closing.DisposeAsync();
+        }
+        catch (Exception ex) when (StoryRunCore.ReportsFailureOf(ex, IsEpisode))
+        {
+            // A check made as the browser closes (a frame the covers never reached) stops the run here: its
+            // reason goes where every failure's does, so the command line can say it. Nothing is left to photograph.
+            await Core.WriteFailureAsync(ex, photograph: null);
+
+            throw;
+        }
 
         if (WritesAfter(closing))
-            Core.WriteAfter(Timeline, closing.Takes, closing.Filmed, closing.RedactedPlaces);
+        {
+            Core.WriteAfter(
+                Timeline, closing.Takes, closing.Filmed, closing.RedactedPlaces, closing.UnreadSelectors, closing.MissingControls,
+                closing.RedactionWarnings);
+        }
     }
 
     /// <summary>Opens the engine's session with <paramref name="asked"/> and the project's settings.</summary>

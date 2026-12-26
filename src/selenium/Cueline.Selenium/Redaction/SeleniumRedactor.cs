@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
 
+using Cueline.Artifacts;
+
 using OpenQA.Selenium;
 using OpenQA.Selenium.DevTools;
 
@@ -32,6 +34,10 @@ internal sealed partial class SeleniumRedactor
     private readonly List<Func<object>> _elements = [];
     private readonly List<object> _settings = [];
     private readonly HashSet<string> _places = new(StringComparer.Ordinal);
+    private readonly List<UnreadSelector> _unread = [];
+    private readonly SortedSet<string> _missed = new(StringComparer.Ordinal);
+    private readonly SortedSet<string> _unchecked = new(StringComparer.Ordinal);
+    private readonly List<string> _checkWarnings = [];
     private readonly SemaphoreSlim _visiting = new(1, 1);
     private readonly PagePoll _poll;
 
@@ -67,13 +73,29 @@ internal sealed partial class SeleniumRedactor
         }
     }
 
+    /// <summary>The selectors the page could not read, each with where it was named.</summary>
+    public IReadOnlyList<UnreadSelector> Unread => _unread;
+
+    /// <summary>
+    /// What the render report has to warn about the covering: every frame covered whole, and every check of
+    /// the frames that could not be made.
+    /// </summary>
+    public IReadOnlyList<string> Warnings
+    {
+        get
+        {
+            lock (_places)
+                return [.. PageRedactions.FrameWarnings(_places), .. _checkWarnings];
+        }
+    }
+
     /// <summary>Covers what the project covers in every film, from the first frame.</summary>
     public Task StartAsync()
     {
         if (!_look.CoversAnything)
             return Task.CompletedTask;
 
-        return AddSettingsAsync(PageRedactions.ProjectSettings(_look));
+        return AddSettingsAsync(PageRedactions.ProjectSettings(_look), _look.Selectors, RedactionOrigin.Project);
     }
 
     /// <summary>Covers more, from now to the end of the story.</summary>
@@ -84,9 +106,8 @@ internal sealed partial class SeleniumRedactor
 
         var (more, found) = PageRedactions.Split(_look, redactions, "a By");
 
-        await AddSettingsAsync(more);
-
-        // Under the same lock the visits read them by: added while one loops, the list would change
+        // The elements first: a pattern the page refuses throws below, and the picture of the failed
+        // step has to have this step's covers. Under the same lock the visits read them by: added while one loops, the list would change
         // under it and the polling would stop for good.
         await _visiting.WaitAsync(cancellationToken);
 
@@ -98,6 +119,9 @@ internal sealed partial class SeleniumRedactor
         {
             _visiting.Release();
         }
+
+        await AddSettingsAsync(
+            more, [.. redactions.Where(r => r.Kind == RedactionKind.Selector).Select(r => r.Value!)], RedactionOrigin.Step);
 
         await RefreshAsync(cancellationToken);
     }
@@ -121,8 +145,21 @@ internal sealed partial class SeleniumRedactor
     {
         await _poll.StopAsync();
 
-        if (_injected)
-            await VisitAsync(quiet: true, update: false);
+        if (!_injected)
+            return;
+
+        await VisitAsync(quiet: true, update: false);
+
+        await _visiting.WaitAsync();
+
+        try
+        {
+            CheckFrames();
+        }
+        finally
+        {
+            _visiting.Release();
+        }
     }
 
     /// <summary>
@@ -142,12 +179,12 @@ internal sealed partial class SeleniumRedactor
             return;
 
         await RegisterAsync();
-        await ApplyAsync();
+        await ApplyAsync([], RedactionOrigin.Step);
 
         _poll.Start();
     }
 
-    private async Task AddSettingsAsync(object more)
+    private async Task AddSettingsAsync(object more, IReadOnlyList<string> selectors, string from)
     {
         _injected = true;
 
@@ -164,7 +201,7 @@ internal sealed partial class SeleniumRedactor
         }
 
         await RegisterAsync();
-        await ApplyAsync();
+        await ApplyAsync(selectors, from);
 
         _poll.Start();
     }
@@ -178,6 +215,10 @@ internal sealed partial class SeleniumRedactor
         if (_devTools is null)
             return;
 
+        // Without it Chrome does not run the script in a frame the page loads: its data is filmed uncovered
+        // until the next step visits the frames. Harmless when the session has it already.
+        await _devTools.SendCommand("Page.enable", new JsonObject());
+
         await _devTools.SendCommand("Page.addScriptToEvaluateOnNewDocument", new JsonObject
         {
             ["source"] = BrowserScripts.Read(typeof(Scripts).Assembly, BrowserScripts.Redact) + "\n" + Apply(),
@@ -189,7 +230,7 @@ internal sealed partial class SeleniumRedactor
     /// project was loaded; JavaScript is the one that matches them, and one it cannot read would cover
     /// nothing without a word.
     /// </summary>
-    private async Task ApplyAsync()
+    private async Task ApplyAsync(IReadOnlyList<string> selectors, string from)
     {
         IReadOnlyList<object>? answer = null;
 
@@ -197,14 +238,32 @@ internal sealed partial class SeleniumRedactor
 
         try
         {
-            answer = Scripts.Draw(_driver, BrowserScripts.Redact, Apply() + "\nreturn window.__cuelineRedact.refused();") as IReadOnlyList<object>;
+            answer = Scripts.Draw(
+                _driver,
+                BrowserScripts.Redact,
+                Apply() + "\nreturn [window.__cuelineRedact.refused(), window.__cuelineRedact.unread(arguments[0])];",
+                selectors.Cast<object>().ToList()) as IReadOnlyList<object>;
+
+            // Here and not in the poll: switching frames under the story's own commands would break them.
+            CoverLoadedFrames();
         }
         finally
         {
             _visiting.Release();
         }
 
-        if (answer is { Count: > 0 } refused)
+        if (answer is not [IEnumerable<object> refused, IEnumerable<object> unread])
+            return;
+
+        foreach (var selector in unread)
+        {
+            var named = new UnreadSelector(Convert.ToString(selector, System.Globalization.CultureInfo.InvariantCulture)!, from);
+
+            if (!_unread.Contains(named))
+                _unread.Add(named);
+        }
+
+        if (refused.Any())
             throw PageRedactions.Unreadable(refused);
     }
 
@@ -223,80 +282,96 @@ internal sealed partial class SeleniumRedactor
 
         try
         {
-            var queries = new List<object>();
+            Visit(quiet, update, quiet);
 
-            foreach (var find in _elements)
+            // Before a picture, and never from the poll: a story inside a frame leaves the main page's
+            // elements to be found there too. What the story handed over from its frame is not there.
+            if (update)
             {
-                try
-                {
-                    if (Tag(find, quiet) is { } query)
-                        queries.Add(query);
-                }
-                catch (Exception) when (quiet)
-                {
-                    // Tried again at the next visit, and properly before the next picture.
-                }
-            }
+                OnMainPage(() => Visit(quiet, update, tagQuiet: true));
 
-            IReadOnlyList<object>? answer;
-
-            try
-            {
-                answer = Scripts.Draw(
-                    _driver,
-                    BrowserScripts.Redact,
-                    Apply() + """
-
-                    var r = window.__cuelineRedact, unread = [];
-                    arguments[0].forEach(function (q) {
-                        try {
-                            var found = [];
-                            if (q[0] === "xpath") {
-                                var hits = document.evaluate(q[1], document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
-                                for (var i = 0; i < hits.snapshotLength; i++) found.push(hits.snapshotItem(i));
-                            } else {
-                                found = Array.prototype.slice.call(document.querySelectorAll(q[1]));
-                            }
-                            r.tag(found);
-                        } catch (e) { unread.push(q[1]); }
-                    });
-                    if (arguments[1]) r.update();
-                    var keys = window.__cuelineRedactedKeys || [];
-                    window.__cuelineRedactedKeys = [];
-                    return [keys, unread];
-                    """,
-                    queries,
-                    update) as IReadOnlyList<object>;
-            }
-            catch (Exception) when (quiet)
-            {
-                // A poll that fails is tried again at the next visit, and properly before the next picture.
-                return;
-            }
-            catch (UnhandledAlertException)
-            {
-                // The application is asking something. The page stands still until the story answers, its
-                // covers with it, and no picture can be taken of it meanwhile.
-                return;
-            }
-
-            if (!quiet && answer is [_, IReadOnlyList<object> { Count: > 0 } unread])
-                throw new CuelineException(
-                    $"The page cannot read what a redaction looks for: {string.Join(", ", unread.Select(u => $"\"{u}\""))}. " +
-                    "It would cover nothing.");
-
-            if (answer is [IEnumerable<object> keys, _])
-            {
-                lock (_places)
-                {
-                    foreach (var key in keys)
-                        _places.Add(Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-                }
+                // Here and not in the poll: switching frames under the story's own commands would break them.
+                WatchFrames();
             }
         }
         finally
         {
             _visiting.Release();
+        }
+    }
+
+    /// <summary>A visit to the document the browser is in now.</summary>
+    private void Visit(bool quiet, bool update, bool tagQuiet)
+    {
+        var queries = new List<object>();
+
+        foreach (var find in _elements)
+        {
+            try
+            {
+                if (Tag(find, tagQuiet) is { } query)
+                    queries.Add(query);
+            }
+            catch (Exception) when (tagQuiet)
+            {
+                // Tried again at the next visit, and properly before the next picture.
+            }
+        }
+
+        IReadOnlyList<object>? answer;
+
+        try
+        {
+            answer = Scripts.Draw(
+                _driver,
+                BrowserScripts.Redact,
+                Apply() + """
+
+                var r = window.__cuelineRedact, unread = [];
+                arguments[0].forEach(function (q) {
+                    try {
+                        var found = [];
+                        if (q[0] === "xpath") {
+                            var hits = document.evaluate(q[1], document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+                            for (var i = 0; i < hits.snapshotLength; i++) found.push(hits.snapshotItem(i));
+                        } else {
+                            found = Array.prototype.slice.call(document.querySelectorAll(q[1]));
+                        }
+                        r.tag(found);
+                    } catch (e) { unread.push(q[1]); }
+                });
+                if (arguments[1]) r.update();
+                var keys = window.__cuelineRedactedKeys || [];
+                window.__cuelineRedactedKeys = [];
+                return [keys, unread];
+                """,
+                queries,
+                update) as IReadOnlyList<object>;
+        }
+        catch (Exception) when (quiet)
+        {
+            // A poll that fails is tried again at the next visit, and properly before the next picture.
+            return;
+        }
+        catch (UnhandledAlertException)
+        {
+            // The application is asking something. The page stands still until the story answers, its
+            // covers with it, and no picture can be taken of it meanwhile.
+            return;
+        }
+
+        if (!quiet && answer is [_, IReadOnlyList<object> { Count: > 0 } unread])
+            throw new CuelineException(
+                $"The page cannot read what a redaction looks for: {string.Join(", ", unread.Select(u => $"\"{u}\""))}. " +
+                "It would cover nothing.");
+
+        if (answer is [IEnumerable<object> keys, _])
+        {
+            lock (_places)
+            {
+                foreach (var key in keys)
+                    _places.Add(Convert.ToString(key, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
+            }
         }
     }
 }

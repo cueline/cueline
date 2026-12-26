@@ -60,10 +60,10 @@ story('HowToGetStarted', { url: '/' }, ({ camera }) => [
 Then, once per machine, ffmpeg and the voice, and the film:
 
 ```
-npx cueline install ffmpeg        # once per machine
-npx cueline install piper         # the free voice, no account
-npx cueline doctor                # what is still missing, and the command that fixes it
-npx cueline render how-to-get-started
+npx --no-install cueline install ffmpeg        # once per machine
+npx --no-install cueline install piper         # the free voice, no account
+npx --no-install cueline doctor                # what is still missing, and the command that fixes it
+npx --no-install cueline render how-to-get-started
 ```
 
 `npx cypress run` still runs the spec as an ordinary test, drawing nothing. A film is recorded in

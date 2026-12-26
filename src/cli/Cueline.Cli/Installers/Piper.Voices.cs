@@ -66,12 +66,10 @@ internal static partial class Piper
 
         output.WriteLine($"It lands in {folder}");
 
-        // The hashes of a voice Cueline does not pin come from the same Hugging Face API as the
-        // files, so they prove the download is whole, not that the repository is what it was.
+        // Its hashes are not in Cueline: Hugging Face lists them, for the one revision Cueline pins.
         if (!pinned)
             output.WriteLine(
-                "Note: this voice is not pinned in Cueline. Its hashes come from Hugging Face at the current revision, " +
-                "so they catch a broken download but trust the repository as it is today.");
+                "Note: this voice is not pinned in Cueline. Its hashes are those Hugging Face lists at the pinned revision.");
 
         if (dryRun)
             return;
@@ -83,7 +81,7 @@ internal static partial class Piper
         try
         {
             foreach (var (file, part) in parts)
-                await DownloadAsync(http, $"{VoicesRepository}/resolve/{revision}/{file.Path}", part, file.Hash, file.Algorithm, null, cancellationToken);
+                await VerifiedDownload.DownloadAsync(http, $"{VoicesRepository}/resolve/{revision}/{file.Path}", part, file.Hash, file.Algorithm, file.Size, cancellationToken);
 
             // Only when every file has arrived and matched. The model goes last: Piper's engine takes
             // a voice as installed when its .onnx and .onnx.json are both there.
@@ -127,7 +125,8 @@ internal static partial class Piper
             ? "warning: the model card names Lessac as an origin of this voice, and the Lessac dataset is licensed for research only:\n" +
               $"    {LessacLicence}\n" +
               "    Whether that binds this voice is not settled. For films you publish commercially,\n" +
-              $"    {DefaultVoice} and the cloud engines carry no such question."
+              $"    {DefaultVoice} avoids the question; a cloud voice does only on a plan that grants\n" +
+              "    you the right to use its audio, usually a paid one."
             : null;
     }
 
@@ -157,7 +156,7 @@ internal static partial class Piper
 
     /// <summary>
     /// The files of a voice and what each must hash to: pinned, for the voices Cueline suggests; from
-    /// Hugging Face's API otherwise — at one revision, read once, so the hashes and the files agree.
+    /// Hugging Face's API otherwise — at <see cref="PinnedRevision"/> too, never a branch that moves.
     /// </summary>
     internal static async Task<(string Revision, IReadOnlyList<VoiceFile> Files)> FilesAsync(
         HttpClient http, string voice, CancellationToken cancellationToken)
@@ -165,10 +164,8 @@ internal static partial class Piper
         if (Pinned.FirstOrDefault(p => p.Name == voice) is { } pinned)
             return (PinnedRevision, pinned.Files);
 
-        using var repository = await JsonAsync(http, VoicesApi, cancellationToken);
-        var revision = repository.RootElement.TryGetProperty("sha", out var sha) && sha.GetString() is { Length: 40 } s && s.All(char.IsAsciiHexDigit)
-            ? s
-            : throw new CuelineException($"{VoicesApi} did not say which revision the voices are at; nothing was downloaded.");
+        // Never the branch as it is today: the same fixed revision as the pinned voices.
+        const string revision = PinnedRevision;
 
         using var index = await JsonAsync(http, $"{VoicesRepository}/resolve/{revision}/voices.json", cancellationToken);
 
@@ -209,9 +206,11 @@ internal static partial class Piper
 
         // A large file is kept in LFS, and its LFS id is the SHA-256 of the file itself. A small one
         // is kept in git, and its id is git's SHA-1 of the file — which can be checked just the same.
+        long? size = item.TryGetProperty("size", out var bytes) && bytes.TryGetInt64(out var length) ? length : null;
+
         return item.TryGetProperty("lfs", out var lfs) && lfs.ValueKind == JsonValueKind.Object && lfs.TryGetProperty("oid", out var oid)
-            ? new VoiceFile(path, Hex(oid.GetString(), 64, path), "sha256", savedAs)
-            : new VoiceFile(path, Hex(item.GetProperty("oid").GetString(), 40, path), "git-sha1", savedAs);
+            ? new VoiceFile(path, Hex(oid.GetString(), 64, path), "sha256", savedAs, size)
+            : new VoiceFile(path, Hex(item.GetProperty("oid").GetString(), 40, path), "git-sha1", savedAs, size);
     }
 
     private static string Hex(string? value, int length, string path)

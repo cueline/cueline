@@ -8,7 +8,8 @@ namespace Cueline.Render;
 /// anything else of their own.
 /// <para>
 /// The story's own description for the language when it declares one, else the first paragraph of the
-/// narration that is in the film. Nothing is added to it: no links, no hashtags, no chapters.
+/// narration that is in the film. No links, hashtags or chapters are added to it; a narrated film's ends
+/// with the <see cref="NarrationNotice"/> sentence.
 /// </para>
 /// </summary>
 internal static class FilmDescription
@@ -22,9 +23,23 @@ internal static class FilmDescription
     /// </summary>
     /// <param name="steps">The story as the viewer reads it, its pronunciation tokens written out.</param>
     /// <param name="language">The film's language.</param>
-    public static string? Text(StepsDocument steps, string language)
+    /// <param name="narrators">Who reads the film; with any, the sentence saying it is AI follows.</param>
+    public static string? Text(StepsDocument steps, string language, IReadOnlyList<VoiceNarrator>? narrators = null)
     {
         ArgumentNullException.ThrowIfNull(steps);
+
+        var about = About(steps, language);
+
+        if (narrators is not { Count: > 0 })
+            return about;
+
+        var notice = NarrationNotice.Sentence(narrators, language);
+
+        return about is null ? notice : $"{about} {notice}";
+    }
+
+    private static string? About(StepsDocument steps, string language)
+    {
 
         if (steps.Descriptions?.GetValueOrDefault(language) is { } declared && Whitespace.Collapse(declared) is { Length: > 0 } written)
             return written;
@@ -46,6 +61,6 @@ internal static class FilmDescription
     /// Writes the file — the text and one line break, UTF-8 without a byte order mark — and returns where
     /// it landed, or <c>null</c> when there is nothing to write.
     /// </summary>
-    public static string? Write(StepsDocument steps, string language, string outputPath)
-        => Text(steps, language) is { } text ? TextFile.Write(outputPath, text + "\n") : null;
+    public static string? Write(StepsDocument steps, string language, string outputPath, IReadOnlyList<VoiceNarrator>? narrators = null)
+        => Text(steps, language, narrators) is { } text ? TextFile.Write(outputPath, text + "\n") : null;
 }

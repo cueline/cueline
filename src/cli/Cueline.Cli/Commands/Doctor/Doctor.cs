@@ -26,6 +26,9 @@ internal static partial class Doctor
     /// <summary>The command that installs the project's browser, as doctor names it.</summary>
     public const string InstallBrowsers = "cueline install browsers";
 
+    /// <summary>What to try when the browser is there and does not start.</summary>
+    public const string SandboxHint = "If you run inside an AI agent's sandbox, run cueline outside it.";
+
     /// <summary>The margin every fix is written at, under the line it fixes.</summary>
     private const string FixIndent = "                 ";
 
@@ -68,6 +71,10 @@ internal static partial class Doctor
             CheckConfiguration(found, project, output, fixes);
 
         await CheckVoicesAsync(render, root, machine, output, fixes);
+
+        var spoken = render.Languages.FirstOrDefault(l => l.Primary is "pl" or "en", render.Languages.FirstOrDefault(Language.Parse("en")));
+
+        output.WriteLine($"best free voice here: {(await VoiceAdvisor.AdviseAsync(machine, spoken)).Reason}");
         await CheckFfmpegAsync(project, machine, output, fixes);
         await CheckBrowserAsync(found, project, machine, output, fixes);
 
@@ -122,6 +129,34 @@ internal static partial class Doctor
             }
 
             output.WriteLine($"voice {language,-10} {voice.Voice} ({voice.Engine})");
+
+            if (voice.Engine == CloudEngines.Windows && CloudEngines.IsBuiltIn(voice.Engine, render))
+            {
+                await WindowsVoiceAsync(voice.Voice, machine, output, fixes);
+                continue;
+            }
+
+            if (voice.Engine == CloudEngines.CuelineVoice && CloudEngines.IsBuiltIn(voice.Engine, render))
+            {
+                var problem = await machine.CuelineVoiceProblemAsync();
+
+                if (problem is not null && CuelineVoiceStopped(problem, machine))
+                {
+                    // Not a fix: it is there, and clips already cached need no running program.
+                    output.WriteLine($"{voice.Engine,-16} WARNING — installed, not running: {CuelineVoiceEngine.StartIt}");
+                }
+                else if (problem is not null)
+                {
+                    output.WriteLine($"{voice.Engine,-16} MISSING — {problem}");
+                    fixes.Add(Fix(output, $"{CuelineVoiceEngine.StartIt} (to get the program: cueline install cueline-voice)"));
+                }
+                else
+                {
+                    output.WriteLine($"{voice.Engine,-16} running");
+                }
+
+                continue;
+            }
 
             if (CloudEngines.IsBuiltIn(voice.Engine, render))
             {
@@ -192,9 +227,52 @@ internal static partial class Doctor
         if (found is not null && NodeProject.FindIn(found) is { UsesPlaywrightTest: true } node)
             fixes.AddRange(await NodeAsync(node, project, machine, output));
         else if (found is not null && Browsers.IsSelenium(found))
+        {
             output.WriteLine(SeleniumBrowser(machine));
+
+            if (Browsers.FindChrome(machine) is null)
+                return;
+
+            var build = Browsers.Builds(found).FirstOrDefault(b => File.Exists(Path.Combine(b, "Cueline.Selenium.dll")));
+
+            if (build is null)
+                output.WriteLine("browser start    not checked — no Cueline.Selenium in the project's build yet (run dotnet build)");
+            else
+                await StartAsync(BrowserEngine.Selenium, build, machine, output, fixes);
+        }
         else if (Browser(found, machine, output) is { } browser)
+        {
             fixes.Add(browser);
+        }
+        else if (found is not null
+            && Browsers.FindInProject(machine, found) is { } driver
+            && File.Exists(Path.Combine(driver.Folder, "Cueline.Playwright.dll")))
+        {
+            await StartAsync(BrowserEngine.Playwright, driver.Folder, machine, output, fixes);
+        }
+    }
+
+    /// <summary>Starts the browser whose files were just found, since files alone do not say it runs.</summary>
+    private static async Task StartAsync(BrowserEngine engine, string folder, IMachine machine, TextWriter output, List<DoctorFix> fixes)
+    {
+        if (await machine.StartBrowserAsync(engine, folder) is not { } error)
+        {
+            output.WriteLine("browser start    OK — started and closed again");
+
+            return;
+        }
+
+        // A warning, not a failure: the first run downloads the driver, and that may take longer than the check waits.
+        if (engine == BrowserEngine.Selenium && (error == BrowserStart.TimedOut(engine) || error == BrowserStart.Unread(engine)))
+        {
+            output.WriteLine("browser start    WARNING — could not finish in time (first driver download?)");
+
+            return;
+        }
+
+        output.WriteLine($"browser start    FAILED — {error}");
+        output.WriteLine($"{FixIndent}{SandboxHint}");
+        fixes.Add(new DoctorFix(SandboxHint, null, null));
     }
 
     /// <summary>The desktop a story is recorded on, the OCR that scans it for secrets, and Windows Sandbox.</summary>
@@ -296,6 +374,9 @@ internal static partial class Doctor
 
         foreach (var each in runnable)
         {
+            if (each.Notice is not null && await each.Notice() is { } notice)
+                output.WriteLine(notice);
+
             if (!terminal.Confirm(each.Asks ?? $"Run '{each.Command}' now?", atEnd: false))
             {
                 left++;

@@ -31,10 +31,21 @@ internal static class HouseRules
 
         Recording never involves an AI: the story is ordinary code, played the same way every time.
         You pay once, while writing it. Never make the story look for selectors at render time.
+        Never edit .cueline/cache, and never fake an engine, a voice or a timeline. When a render cannot
+        run, run doctor, tell the person what it says and ask.
         Read cueline://docs/writing-stories, or use the write_story prompt, before writing a story.
         Before changing cueline.json, read cueline://schema/cueline.json: every key, what it gives and the
         values it takes, for the version of Cueline this server is. Voices: the voices tool lists any
-        engine's voices and speaks a sample of one.
+        engine's voices and speaks a sample of one. Piper is the default; cueline doctor says whether
+        Cueline Voice can be suggested; a cloud voice only when asked; never propose the windows engine.
+        Before downloading Piper or a voice, run cueline install piper without --yes: it downloads
+        nothing and names the publisher, licence, size and restrictions. Before installing Cueline Voice,
+        run cueline install cueline-voice --dry-run: it names both downloads (about 13 MB and about 7 GB),
+        their sites and licences. Tell the person, ask, and add --yes only after they said yes: it agrees
+        to everything listed. Never agree for them.
+        Pass on cautions about a voice. Whether a film says its narration is AI-generated is its
+        creator's decision ("markAiNarration" in cueline.json); the default is to mark it, and
+        disclosure can be a legal duty.
         Before making an animated HTML scene or board, read cueline://docs/agent-guide/02-scenes-and-animations
         (or use the make_scene prompt). The whole guide for agents is cueline://docs/agent-guide/readme.
         """;
@@ -58,25 +69,35 @@ internal static class HouseRules
           1) what the film should show, unless they already said (a web address, or a document);
           2) the languages (default: theirs);
           3) the colours (default: the colours of the site or document you film);
-          4) where to keep the films (default: a folder cueline-films right here);
+          4) where to keep the films (default: the Cueline folder in their Documents);
           5) for each new film, what it is about, in one sentence (default: a sentence you suggest from
              what it shows) — written beside the film for wherever they publish it.
           Put the default in the question, so "yes" or "go on" is an answer. If they say "decide
           yourself" or "do the rest", take the defaults for the questions left. Everything else keeps
           its default without asking.
-        - No project yet: create_project makes one in a folder of its own below where you started.
-          Then setup_film for the colours, logo, music, languages and voice they chose.
+        - No project yet: create_project makes one, in the Cueline folder in their Documents unless
+          they chose another. One project holds many films: a new film is a new story in it. Then setup_film for the colours, logo, music, languages and voice they chose.
         - Then offer a shared lexicon, once: one file in their profile with the words of their trade
           (company and product names, abbreviations, borrowed words), so the narrator says them the same
           way in every film and every app they make. Say it in a sentence or two with an example from
           their trade, ask, and call shared_lexicon only after a yes. Their words go in that file, not
           into one project.
-        - The voice: piper is free and needs no account, so start with it. A cloud voice (azure,
-          elevenlabs, google, openai) needs a key: call connect_voice, which opens a window on their computer
-          where they paste it. NEVER ask them to paste a key, password or token into the chat, and
-          never write one into a file or a command yourself.
+        - The voice: call suggest_voice first. Piper is the default: free, no account. When it suggests
+          Cueline Voice, say so in a sentence (installed: offer it; not installed: offer to install it)
+          and let them decide; never switch by yourself. A cloud voice (azure, elevenlabs, google,
+          openai) only when they ask for a specific voice or the best quality: call connect_voice, which
+          opens a window on their computer where they paste the key. NEVER ask them to paste a key,
+          password or token into the chat, and never write one into a file or a command yourself.
+          Never propose the windows voices. Pass on any caution a tool gives about a voice.
+        - Before create_project, unless the film is silent, ask: "Mark in the film that its narration
+          is AI-generated?" (default: yes) and give the answer as markAiNarration. They decide; tell
+          them that disclosure can be a legal duty.
         - Install what is missing (doctor says what) with the commands it names, after saying what
-          you are about to install and getting a yes.
+          you are about to install and getting a yes. For Piper and its voices run the command without
+          --yes first: it names the publisher, licence, size and restrictions, and downloads nothing.
+          For Cueline Voice run cueline install cueline-voice --dry-run first: it names both downloads
+          (about 13 MB and about 7 GB), their sites and licences, and downloads nothing.
+          Tell them, ask, and run it with --yes only after their yes. Never agree for them.
         - Write the story yourself, with their sentence as its description, render it framesOnly until
           it plays, then render the film, and finish with open_film so they see it. Say in one sentence
           where the film is.

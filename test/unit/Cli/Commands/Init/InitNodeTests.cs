@@ -168,7 +168,7 @@ public sealed class InitNodeTests : IDisposable
 
     /// <summary>
     /// Why: a TypeScript project gets cueline from npm, and npx is how it is run there; the "Next" that
-    /// init prints after npx names "npx cueline doctor" and "npx cueline render", which work, and not
+    /// init prints after npx names "npx --no-install cueline doctor" and "npx --no-install cueline render", which work, and not
     /// "cueline doctor", which is not on the PATH.
     /// </summary>
     [Fact]
@@ -184,8 +184,8 @@ public sealed class InitNodeTests : IDisposable
 
         var text = output.ToString();
 
-        Assert.Contains("  npx cueline doctor ", text);
-        Assert.Contains("  npx cueline render how-to-get-started", text);
+        Assert.Contains("  npx --no-install cueline doctor ", text);
+        Assert.Contains("  npx --no-install cueline render how-to-get-started", text);
         Assert.Contains("npx playwright install chromium", text);
         Assert.DoesNotContain("npx npx", text);
         Assert.DoesNotContain("  cueline doctor", text);

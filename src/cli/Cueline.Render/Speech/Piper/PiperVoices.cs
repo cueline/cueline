@@ -23,7 +23,10 @@ internal sealed class PiperVoices(HttpClient? http = null) : IVoiceCatalog
     /// <summary>Where the index of every Piper voice is published, at <see cref="Revision"/>.</summary>
     public const string Index = $"{Repository}/resolve/{Revision}/voices.json";
 
-    private readonly HttpClient _http = http ?? CloudHttp.Shared;
+    // The index is a public file its host serves by redirecting, and the request carries no key and no text.
+    private static readonly HttpClient Following = new() { Timeout = TimeSpan.FromSeconds(100) };
+
+    private readonly HttpClient _http = http ?? Following;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<VoiceInfo>> ListVoicesAsync(string? language, CancellationToken cancellationToken)

@@ -67,7 +67,16 @@ rm -f "$stage/$name"/*.xml "$stage/$name"/*.pdb
 [[ "$keep_ocr" == true ]] || rm -rf "$stage/$name/ocr"
 
 # The licence travels with the program, and so do the notices of what it carries (Playwright, the MCP
-# SDK, the .NET runtime); ffmpeg and the voices are not in the archive and are fetched separately.
+# SDK, Microsoft's libraries, with the full texts of their licences); ffmpeg and the voices are not in the
+# archive and are fetched separately. The .NET runtime's own LICENSE.TXT and THIRD-PARTY-NOTICES.TXT are
+# put in licenses/dotnet-runtime/ by the publish itself (Cueline.Cli.csproj, from the runtime pack it
+# used); a program without them is not packed. A Windows program also needs the .NET Library License and,
+# beside the OCR files, the Windows SDK licence.
+needed=(licenses/dotnet-runtime/LICENSE.TXT licenses/dotnet-runtime/THIRD-PARTY-NOTICES.TXT)
+[[ "$rid" != win-* ]] || needed+=(licenses/dotnet-runtime/DOTNET-LIBRARY-LICENSE.txt ocr/WINDOWS-SDK-LICENSE.txt)
+for notice in "${needed[@]}"; do
+  [[ -s "$stage/$name/$notice" ]] || { echo "publish.sh: the publish left out $notice; the program would be distributed without it." >&2; exit 1; }
+done
 cp "$repository/LICENSE" "$stage/$name/LICENSE.txt"
 cp "$repository/THIRD-PARTY-NOTICES.md" "$stage/$name/THIRD-PARTY-NOTICES.md"
 

@@ -87,6 +87,21 @@ internal static class PageRedactions
         return (settings, elements);
     }
 
+    /// <summary>How <c>redact.js</c> names, among the covered places, a frame it covered whole.</summary>
+    public const string FramePrefix = "frame:";
+
+    /// <summary>
+    /// The warning for every frame <c>redact.js</c> covered whole: one sandboxed without scripts, where
+    /// nothing inside can be covered. The same words as the TypeScript package's.
+    /// </summary>
+    /// <param name="places">The covered places, as the page named them.</param>
+    public static IReadOnlyList<string> FrameWarnings(IEnumerable<string> places)
+        => [.. places
+            .Where(p => p.StartsWith(FramePrefix, StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(p => $"the frame {p[FramePrefix.Length..]} is sandboxed without \"allow-scripts\", so nothing inside it " +
+                "could be covered: it was covered whole. Check the film before publishing it.")];
+
     /// <summary>
     /// The failure for patterns .NET read and JavaScript cannot: one the page cannot read would cover
     /// nothing, without a word.

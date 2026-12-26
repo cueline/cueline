@@ -26,7 +26,7 @@ body:
     id: version
     attributes:
       label: Cueline version
-      description: "`cueline --version` (`npx cueline --version` in a TypeScript project), or the package version in your test project."
+      description: "`cueline --version` (`npx --no-install cueline --version` in a TypeScript project), or the package version in your test project."
     validations:
       required: true
   - type: dropdown
@@ -34,9 +34,9 @@ body:
     attributes:
       label: Where
       multiple: true
-      options: [Playwright, Selenium, Windows desktop, Narrator / voices, Render / ffmpeg, MCP / agents, cueline.json, Other]
+      options: [Playwright, TypeScript, Cypress, Selenium, Windows desktop, Narrator / voices, Render / ffmpeg, MCP / agents, cueline.json, Other]
   - type: input
     id: os
     attributes:
-      label: Operating system and .NET
-      placeholder: Windows 11, .NET 10.0.1
+      label: Operating system and .NET or Node.js
+      placeholder: Windows 11, .NET 10.0.1 or Node.js 22

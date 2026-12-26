@@ -20,6 +20,7 @@ internal static class FilmManifests
     /// <param name="name">The film's name without its extension.</param>
     /// <param name="guide">What the film's guide is called, or <c>null</c> when it has none (a variant).</param>
     /// <param name="formats">The versions for feeds that were made.</param>
+    /// <param name="narrators">Who reads the film, or none.</param>
     public static string Write(
         FilmPlan plan,
         StepsDocument steps,
@@ -30,7 +31,8 @@ internal static class FilmManifests
         string folder,
         string name,
         GuideFiles? guide,
-        IReadOnlyList<SocialFormat> formats)
+        IReadOnlyList<SocialFormat> formats,
+        IReadOnlyList<VoiceNarrator>? narrators = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(steps);
@@ -58,7 +60,7 @@ internal static class FilmManifests
             steps.Order,
             variant,
             steps.Titles.GetValueOrDefault(language),
-            FilmDescription.Text(steps, language),
+            FilmDescription.Text(steps, language, narrators),
             steps.Meta is { Count: > 0 } meta ? meta : null,
             plan.DurationMs,
             film,

@@ -72,6 +72,14 @@ public sealed record SeleniumOptions : StoryOptions
         if (options.VideoDirectory is not null || options.FramesFolder is not null || RunFiles.ReportsFailure)
             chrome.UnhandledPromptBehavior = UnhandledPromptBehavior.Ignore;
 
+        // A frame of another site, or a sandboxed one, would otherwise run in a process of its own, which the
+        // scripts registered for the page do not reach: what it shows would be filmed uncovered.
+        if (options.VideoDirectory is not null || options.FramesFolder is not null || RunFiles.ReportsFailure)
+        {
+            chrome.AddArgument("--disable-site-isolation-trials");
+            chrome.AddArgument("--disable-features=IsolateOrigins,site-per-process,IsolateSandboxedIframes");
+        }
+
         // A build machine's container: Chrome refuses to start as root without it.
         if (OperatingSystem.IsLinux())
             chrome.AddArgument("--no-sandbox");

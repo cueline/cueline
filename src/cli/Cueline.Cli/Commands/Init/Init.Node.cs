@@ -56,6 +56,7 @@ internal static partial class Init
             Write(project.Folder, file.Path, file.Content!, string.Empty);
 
         AddedToNode(project, files, output);
+        Cautions(options, terminal.Out);
 
         return 0;
     }

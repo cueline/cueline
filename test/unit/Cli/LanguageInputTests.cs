@@ -103,7 +103,7 @@ public sealed class LanguageInputTests : IDisposable
     [Fact]
     public async Task Create_project_writes_the_canonical_form()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(root));
+        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(root, films: Path.Combine(root, BeginnerTools.DefaultFolder)));
 
         var made = await mcp.CallAsync("create_project", new() { ["languages"] = "DE_de, EN" });
         var wrong = await mcp.CallAsync("create_project", new() { ["languages"] = "en GB-x" });

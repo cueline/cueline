@@ -90,14 +90,13 @@ public sealed class PiperInstallTests : IDisposable
     {
         var machine = Machine(HostOs.MacOS);
         var http = new RoutedHttp();
-        var revision = new string('a', 40);
+        const string revision = Piper.PinnedRevision;
         var model = Encoding.UTF8.GetBytes("fake onnx model");
         var config = Encoding.UTF8.GetBytes("{ \"audio\": {} }");
         var card = Encoding.UTF8.GetBytes("# Model card\n\n## License\n\n[Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)\n");
         const string folder = "pl/pl_PL/bass/high";
 
         machine.Starting.Add("piper");
-        http.Serve(Piper.VoicesApi, $$"""{ "id": "rhasspy/piper-voices", "sha": "{{revision}}" }""");
         http.Serve($"{Piper.VoicesRepository}/resolve/{revision}/voices.json",
             $$"""{ "pl_PL-bass-high": { "files": { "{{folder}}/pl_PL-bass-high.onnx": {}, "{{folder}}/pl_PL-bass-high.onnx.json": {}, "{{folder}}/MODEL_CARD": {} } } }""");
         http.Serve($"{Piper.VoicesApi}/tree/{revision}/{folder}", $$"""
@@ -297,8 +296,8 @@ public sealed class PiperInstallTests : IDisposable
 
         await File.WriteAllBytesAsync(file, Encoding.ASCII.GetBytes("hello\n"), Ct);
 
-        Assert.Equal("ce013625030ba8dba906f756967f9e9ca394464a", await Piper.HashAsync(file, "git-sha1", Ct));
-        Assert.Equal("5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03", await Piper.HashAsync(file, "sha256", Ct));
+        Assert.Equal("ce013625030ba8dba906f756967f9e9ca394464a", await VerifiedDownload.HashAsync(file, "git-sha1", Ct));
+        Assert.Equal("5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03", await VerifiedDownload.HashAsync(file, "sha256", Ct));
     }
 
     /// <summary>

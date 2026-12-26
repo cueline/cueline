@@ -54,6 +54,8 @@ public static class Playback
                 // Before anything else the step does, and whether or not it runs: a cover is a promise
                 // about what the film will not show, and the step that makes the data appear is usually
                 // the very one that asks for it.
+                RedactionOrigin.Step = numbered is { } n ? $"step {n}" : $"off-camera step at position {position}";
+
                 if (step.Redactions.Count > 0)
                     await stage.RedactAsync(step.Redactions, cancellationToken);
 

@@ -3,7 +3,7 @@
 `cueline mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio, for an
 agent in your editor (Claude Code, VS Code, any MCP client). It lets the agent read the project's
 stories and page objects, render a story, and read what the render produced and why a step failed:
-which step, why, on which line and what the page looked like. **It edits no source file**: the agent
+which step, why, on which line and what the page looked like. **Without `--beginner` it edits no source file**: the agent
 edits with its own tools, and every change goes to a person for review (a branch, a pull request)
 before it makes films. The AI is paid once, while the story is written; the recording has no AI in it.
 
@@ -31,6 +31,8 @@ Any other client starts the same command. `--project <folder>` names the project
 starts the server elsewhere; `--assembly <dll>` pins the built test assembly (otherwise the newest
 build of the project's test projects is used).
 
+In a TypeScript project the command is `claude mcp add cueline -- npx --no-install cueline mcp`.
+
 **A TypeScript project** (`"test.command"` in `cueline.json`) has no assembly to name and nothing to
 build: `list_stories`, `read_story` and `lexicon_check` ask the tests (a listing run, then a describing
 run per story), `read_story` finds a story by the name it gives `story(test, 'Name', ...)` (or its
@@ -47,7 +49,7 @@ run per story), `read_story` finds a story by the name it gives `story(test, 'Na
 | `render` | builds (.NET) and runs `cueline render`; `framesOnly` is true by default; on failure returns where it stopped |
 | `read_guide` | the `guide.md` a render wrote, and the step pictures |
 | `read_report` | what the last render run through the server printed — including the `frames`, `smooth` and `WARNING:` lines — and where it stopped |
-| `doctor` | `cueline doctor`; installs nothing |
+| `doctor` | `cueline doctor`; also starts the browser once, as a render does, and says which voice could be used here; installs nothing (with Selenium, that start may download its driver) |
 | `lexicon_check` | `cueline lexicon check`; with `sentence`, `cueline lexicon show` for one sentence before any story says it (free) |
 | `voices` | `cueline voices`; `engine` lists another engine (e.g. azure) before `cueline.json` names one, `voice` + `language` speak one sample sentence (a cloud engine bills it) |
 
@@ -57,6 +59,9 @@ tool option: run `cueline render … --strict` from the shell, or read the smoot
 `read_report`.
 
 ### When a step fails
+
+Secrets in error messages and test output are shown as `[hidden]` in `failure.json`, the console and the
+tools' answers.
 
 `render` and `read_report` return where it stopped:
 
@@ -88,10 +93,10 @@ picture is the application's recorded rectangle, left out when another program's
 | URI | What it is |
 |---|---|
 | `cueline://docs/writing-stories` | the house rules of a story (C# or TypeScript, as the project is) |
-| `cueline://docs/readme` | the README and every page of `docs/` after it (or the TypeScript page in a TypeScript project) |
+| `cueline://docs/readme` | the README and every top-level page of `docs/` after it (or the TypeScript page in a TypeScript project) |
 | `cueline://schema/cueline.json` | the JSON schema of `cueline.json` |
 | `cueline://project/cueline.json` | this project's `cueline.json` |
-| `cueline://docs/agent-guide/{part}` | this guide, one part each: `readme`, `01-writing-stories`, `02-scenes-and-animations`, `03-render-and-checks`, `04-mcp` |
+| `cueline://docs/agent-guide/{part}` | this guide, one part each: `readme`, `01-writing-stories`, `02-scenes-and-animations`, `03-render-and-checks`, `04-mcp`, `05-a-film-from-pictures`, `05-a-film-from-pictures-pl` |
 
 The guide is a resource template, listed under resource templates; read a part by its full URI,
 e.g. `cueline://docs/agent-guide/02-scenes-and-animations`.
@@ -133,20 +138,24 @@ the official C# SDK, `ModelContextProtocol.Core` (Apache-2.0; see
 claude mcp add cueline -- cueline mcp --beginner
 ```
 
-Started with `--beginner`, the server also starts in a folder with no `cueline.json` (and finds the
-project `create_project` made in a folder below it when started there again), and adds six
-tools that write files, because the person on the other side has nobody to review a change and no
-way to make it by hand. They write nothing but these: no story, no page object, and outside the folder
-only the key store and a shared lexicon that did not exist yet.
+Started with `--beginner`, the server also starts in a folder with no `cueline.json` (it finds the
+project in a folder directly below it, or else in `Documents\Cueline`), and adds seven tools. Most of them
+write files, because the person on the other side has nobody to review a change and no way to make it by
+hand. They write nothing but these: the new project with its first story, `cueline.json`, a story and its
+boards made from a document, and outside the folder only the key store and a shared lexicon that did not
+exist yet.
 
 | Tool | What it does |
 |---|---|
-| `create_project` | makes a project in a folder of its own below where the server started (`cueline-films` by default): `address` (where the film starts; left out, `"url"` in `cueline.json` is written commented out, to be set later), `languages` (default `en`), `engine` (default the free `piper`). Refused when there already is one |
+| `suggest_voice` | for a `language` (default `en`): the default voice (Piper), whether Cueline Voice can be suggested (installed, or this machine can run it), every other option with why, and what to check before publishing. Changes nothing |
+| `create_project` | makes a project: `folder` (left out, the `Cueline` folder in the person's Documents; otherwise a full path or a folder below where the server started; not a network path), `address` (where the film starts; left out, `"url"` in `cueline.json` is written commented out, to be set later), `languages` (default `en`), `engine` (default the free `piper`), `markAiNarration` (the person's answer to whether the film says its narration is AI-generated; left out, it is marked). Refused when there already is one |
 | `setup_film` | writes the person's choices into `cueline.json` and keeps its comments: `name`, `logo`, `accent`, `background`, `text` (colours as `#rrggbb`), `highlight` (`dim`, `outline`, `none`), `music`, `languages`, `engine`. A logo or music file has to be inside the project |
 | `connect_voice` | `engine`: `azure`, `elevenlabs`, `google` or `openai`. Opens a page on `localhost` (a one-time address) where the person pastes the key — and, for Azure, the region; it is saved in the `cueline` user-secrets store and checked by listing the engine's voices (free). The answer names the settings saved, never their values |
 | `film_from_document` | `document` (a `.md` inside the folder), `slug`, `description` (what the film is about, one sentence the person gives, in the document's language; written into the story): `#` is the title, each `##` a board whose list items appear one by one, the paragraphs are the narration; `<name>.<lang>.md` adds a language; `<!-- scene: file.html -->` in a section shows that page instead of the board. Writes the boards to `{assets}/<slug>/` and the story to `Stories/`; returns the plan to show the person before rendering |
 | `shared_lexicon` | `file` (default `~/.cueline/lexicon.json`): makes the person's shared lexicon when there is none (an empty list of words for each language of the project) and adds it to `"lexiconFiles"` in `cueline.json`; a file that is already there is only linked, and one already listed is left alone. Refused for a file that is not `.json` or not a lexicon, with `cueline.json` left as it was |
 | `open_film` | the newest finished film (of `slug` and `language` when given), opened in the video player |
+
+Without `--beginner`, `cueline doctor` says whether Cueline Voice can be used.
 
 The server's instructions add: talk in plain words, one question at a time with a default, show no
 code; start with the free voice; never ask for a key in the chat — `connect_voice` is the only way a

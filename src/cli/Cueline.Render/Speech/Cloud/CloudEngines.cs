@@ -3,8 +3,9 @@ using Cueline.Artifacts;
 namespace Cueline.Render.Speech;
 
 /// <summary>
-/// The speech services Cueline calls by itself, over HTTPS, with nothing to install and no script to
-/// write: <c>azure</c>, <c>elevenlabs</c>, <c>google</c> and <c>openai</c>.
+/// The speech engines built into Cueline, with nothing to install and no script to write: the services it
+/// calls over HTTPS — <c>azure</c>, <c>elevenlabs</c>, <c>google</c> and <c>openai</c> — <c>windows</c>,
+/// the voices installed in Windows, and <c>cueline-voice</c>, the program on this computer.
 /// <para>
 /// <b>A project's own engine wins.</b> An entry called <c>azure</c> in <c>"engines"</c> is run as the
 /// program it names. Only a name the project did not define is taken to mean the built-in service.
@@ -24,8 +25,19 @@ internal static class CloudEngines
     /// <summary>OpenAI's text to speech.</summary>
     public const string OpenAi = "openai";
 
+    /// <summary>What a person choosing or using an OpenAI voice is told.</summary>
+    public const string OpenAiNotice =
+        "OpenAI shuts down the text-to-speech models Cueline uses (gpt-4o-mini-tts by default, tts-1, tts-1-hd) " +
+        "on 6 January 2027 — choose another voice for films you will re-render after that date.";
+
+    /// <summary>The voices installed in Windows: offline, no key.</summary>
+    public const string Windows = "windows";
+
+    /// <summary>Cueline Voice, the program on this computer: offline, no key, started by the person.</summary>
+    public const string CuelineVoice = "cueline-voice";
+
     /// <summary>Every built-in service, by the name a voice uses for it.</summary>
-    public static IReadOnlyList<string> Names { get; } = [Azure, ElevenLabs, Google, OpenAi];
+    public static IReadOnlyList<string> Names { get; } = [Azure, ElevenLabs, Google, OpenAi, Windows, CuelineVoice];
 
     /// <summary>Whether <paramref name="engine"/> names a built-in service.</summary>
     public static bool IsBuiltIn(string engine) => Names.Contains(engine, StringComparer.Ordinal);
@@ -54,7 +66,7 @@ internal static class CloudEngines
                 return known;
 
             ISpeechEngine created = IsBuiltIn(engine, config)
-                ? Create(engine, secrets, http, engine == ElevenLabs ? Dictionaries(config, http) : null)
+                ? Create(engine, secrets, http, engine == ElevenLabs ? Dictionaries(config, http) : null, config.CacheDirectory)
                 : new ProcessEngine(config.EngineFor(engine));
 
             made[engine] = created;
@@ -73,13 +85,16 @@ internal static class CloudEngines
             : null;
 
     /// <summary>A built-in service; ElevenLabs with the project's lexicon as <paramref name="dictionaries"/>, when given.</summary>
-    public static ISpeechEngine Create(string engine, SpeechSecrets secrets, HttpClient? http = null, ElevenLabsDictionaries? dictionaries = null)
+    public static ISpeechEngine Create(string engine, SpeechSecrets secrets, HttpClient? http = null, ElevenLabsDictionaries? dictionaries = null,
+        string? cacheDirectory = null)
         => engine switch
         {
             Azure => new AzureSpeechEngine(secrets, http),
             ElevenLabs => new ElevenLabsEngine(secrets, http, dictionaries: dictionaries),
             Google => new GoogleSpeechEngine(secrets, http),
             OpenAi => new OpenAiSpeechEngine(secrets, http),
+            Windows => new WindowsSpeechEngine(),
+            CuelineVoice => new CuelineVoiceEngine(http, cacheFolder: cacheDirectory),
             _ => throw new RenderException($"'{engine}' is not a built-in speech service. They are: {string.Join(", ", Names)}."),
         };
 
@@ -173,6 +188,7 @@ internal static class CloudEngines
         {
             ElevenLabs => (0.7, 1.2),
             Google or OpenAi => (0.25, 4.0),
+            CuelineVoice => (0.7, 1.3),
             _ => (0.5, 2.0),
         };
 

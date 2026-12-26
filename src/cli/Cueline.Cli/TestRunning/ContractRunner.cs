@@ -75,6 +75,14 @@ internal static class ContractRunner
     {
         ArgumentNullException.ThrowIfNull(command);
 
+        // Both are pasted into a line a shell runs, where anything else could run something else.
+        foreach (var (placeholder, value) in new[] { (StoryPlaceholder, slug), (LanguagePlaceholder, language) })
+        {
+            if (value is not null && command.Contains(placeholder, StringComparison.Ordinal) && (value.StartsWith('-') || !value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')))
+                throw new RenderException(
+                    $"'{value}' cannot be put into \"test.command\": a story's slug and a language are letters, digits, '-' and '_', not starting with '-'.");
+        }
+
         return command
             .Replace(StoryPlaceholder, slug ?? string.Empty, StringComparison.Ordinal)
             .Replace(LanguagePlaceholder, language ?? string.Empty, StringComparison.Ordinal);
@@ -212,11 +220,11 @@ internal static class ContractRunner
         var where = failure.Step is { } n
             ? $"Step {n.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
             : failure.Kind == "off-camera" ? "Off-camera work" : "The run";
-        var said = failure.Message.Split('\n', 2)[0].Trim();
+        var said = Render.Scan.SecretDetectors.Hide(failure.Message).Split('\n', 2)[0].Trim();
         var note = new System.Text.StringBuilder($" {where} failed: {failure.Exception}: {said}");
 
         if (failure.Locator is { } locator)
-            note.Append(CultureInfo.InvariantCulture, $" Waiting for: {locator}.");
+            note.Append(CultureInfo.InvariantCulture, $" Waiting for: {Render.Scan.SecretDetectors.Hide(locator)}.");
 
         if (failure.Source.Count > 0)
             note.Append(CultureInfo.InvariantCulture, $" At: {failure.Source[0]}.");
@@ -297,11 +305,14 @@ internal static class ContractRunner
         var start = StartInfo(workspace.Config.Test, workspace.Root, variables, slug, language);
 
         // A command whose own output is a document (describe --json) keeps the tests' chatter out of it.
-        start.RedirectStandardOutput = output is not null;
+        // Both streams come through here either way, so secrets are hidden before they reach the console.
+        start.RedirectStandardOutput = true;
+        start.RedirectStandardError = true;
 
         using var process = Start(start, $"\"{workspace.Config.Test.Command}\"", "the shell that runs \"test.command\" is not there.");
 
-        var copied = output is null ? Task.CompletedTask : CopyAsync(process.StandardOutput, output);
+        var copied = Task.WhenAll(
+            CopyAsync(process.StandardOutput, output ?? Console.Out), CopyAsync(process.StandardError, Console.Error));
 
         await Commands.Render.WaitAsync(process, cancel);
 
@@ -345,9 +356,18 @@ internal static class ContractRunner
         });
     }
 
-    private static async Task CopyAsync(StreamReader from, TextWriter to)
+    /// <summary>
+    /// Copies a test run's output line by line, with what looks like a secret hidden — a private key,
+    /// which spans many lines, as one marker.
+    /// </summary>
+    internal static async Task CopyAsync(StreamReader from, TextWriter to)
     {
+        var hider = new Render.Scan.SecretDetectors.LineByLine();
+
         while (await from.ReadLineAsync() is { } line)
-            await to.WriteLineAsync(line);
+        {
+            if (hider.Next(line) is { } shown)
+                await to.WriteLineAsync(shown);
+        }
     }
 }

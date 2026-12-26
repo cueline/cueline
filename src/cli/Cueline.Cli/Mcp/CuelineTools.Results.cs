@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 
 using Cueline.Artifacts;
+using Cueline.Render.Scan;
 
 using ModelContextProtocol;
 
@@ -20,7 +21,7 @@ internal sealed partial class CuelineTools
     private static string McpPath(string path) => McpProject.Shown(path);
 
     internal static CommandOutput Output(ChildResult run)
-        => new(run.ExitCode, run.TimedOut, Limited(run.Output.TrimEnd()));
+        => new(run.ExitCode, run.TimedOut, Limited(SecretDetectors.Hide(run.Output.TrimEnd())));
 
     internal static string Next(ChildResult run, IReadOnlyList<RenderFailure> failures, bool framesOnly)
     {
@@ -49,7 +50,7 @@ internal sealed partial class CuelineTools
             log,
             $"cueline {string.Join(' ', arguments)}\n" +
             $"exit code {run.ExitCode}{(run.TimedOut ? " (stopped: time limit)" : string.Empty)} · {run.Elapsed.TotalSeconds:0.0} s\n\n" +
-            run.Output);
+            SecretDetectors.Hide(run.Output));
 
         return log;
     }

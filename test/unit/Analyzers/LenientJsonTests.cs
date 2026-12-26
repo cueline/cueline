@@ -32,10 +32,22 @@ public sealed class LenientJsonTests
         Assert.Contains("a\tb", map.Keys);
     }
 
+    /// <summary>
+    /// Why: spaces are not hexadecimal digits; taken for some, a broken escape would be read as a letter.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
     [Theory]
-    [InlineData("\"a\\x\"", "'\\x' is not an escape (line 1, column 5).")]
+    [InlineData("\"a\\u 41 \"")]
+    [InlineData("\"a\\u  41\"")]
+    public void Spaces_do_not_make_up_an_escape(string json)
+        => Assert.Throws<FormatException>(() => LenientJson.Parse(json));
+
+    [Theory]
+    [InlineData("\"a\\x\"", "'\\x' is not an escape (line 1, column 4).")]
     [InlineData("\"a\\u12\"", "\\u is followed by four hexadecimal digits (line 1, column 5).")]
     [InlineData("\"a\\u12zz\"", "\\u is followed by four hexadecimal digits (line 1, column 5).")]
+    [InlineData("\"a\\u 41 \"", "\\u is followed by four hexadecimal digits (line 1, column 5).")]
+    [InlineData("\"a\\u  41\"", "\\u is followed by four hexadecimal digits (line 1, column 5).")]
     [InlineData("\"a\\u", "\\u is followed by four hexadecimal digits (line 1, column 5).")]
     [InlineData("\"a\\", "a string is not closed (line 1, column 4).")]
     [InlineData("\"a", "a string is not closed (line 1, column 3).")]
@@ -51,7 +63,7 @@ public sealed class LenientJsonTests
     {
         Assert.False(LenientJson.TryParse("\"\\q\"", out var value, out var why));
         Assert.Null(value);
-        Assert.Equal("'\\q' is not an escape (line 1, column 4).", why);
+        Assert.Equal("'\\q' is not an escape (line 1, column 3).", why);
 
         Assert.True(LenientJson.TryParse("\"\\n\"", out value, out why));
         Assert.Equal("\n", value);

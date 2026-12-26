@@ -73,7 +73,7 @@ internal sealed class DesktopStage : IDesktopStage, IDesktopLight, IDesktopPictu
         if (Volatile.Read(ref _interruption) is not { } why)
             return;
 
-        throw new FrameGuardStoppedException(why);
+        throw FrameGuardStop.Because(why);
     }
 
     /// <summary>Covers windows over what is not to be shown, or <c>null</c> on a plain test run whose picture leaves nothing.</summary>

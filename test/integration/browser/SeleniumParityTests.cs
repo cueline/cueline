@@ -318,6 +318,73 @@ public sealed class SeleniumParityTests : IDisposable
         Assert.Contains(failure.Source, s => s.Contains(nameof(SeleniumParityTests) + ".cs:", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Why: a cover added by a step must reach the frames already loaded, nested ones too, and looking for
+    /// them must leave the story in the frame it was in, or its next command would miss.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Covers_loaded_and_nested_frames_and_stays_in_the_story_s_frame()
+    {
+        const string Line = "<p id='secret' style='margin:0'>alice@example.com</p>";
+        var outer = Line + "<iframe id='inner' srcdoc=\"" + System.Net.WebUtility.HtmlEncode(Line) + "\"></iframe>";
+
+        await using var session = await OpenAsync(
+            "<iframe id=\"outer\" style=\"width:600px;height:400px\" srcdoc=\"" + System.Net.WebUtility.HtmlEncode(outer) + "\"></iframe>");
+
+        session.Driver.SwitchTo().Frame("outer");
+
+        await session.Stage.RedactAsync([Redaction.Selector("#secret")]);
+
+        Assert.Equal("outer", Run(session.Driver, "return window.frameElement.id;"));
+        Assert.Equal(1, Covers(session.Driver));
+
+        session.Driver.SwitchTo().Frame("inner");
+
+        Assert.Equal(1, Covers(session.Driver));
+    }
+
+    /// <summary>
+    /// Why: a story inside a frame may still cover something of the main page, and has to find itself in
+    /// its frame afterwards.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Covers_a_main_page_element_from_inside_a_frame_and_returns_to_the_frame()
+    {
+        await using var session = await OpenAsync(
+            Secret + "<iframe id=\"outer\" style=\"position:absolute;top:300px\" srcdoc=\"<p>inside</p>\"></iframe>");
+
+        session.Driver.SwitchTo().Frame("outer");
+
+        await session.Stage.RedactAsync([Redaction.Element(() => By.Id("secret"))]);
+
+        Assert.Equal("outer", Run(session.Driver, "return window.frameElement.id;"));
+
+        session.Driver.SwitchTo().DefaultContent();
+
+        Assert.Equal(1, Covers(session.Driver));
+    }
+
+    /// <summary>
+    /// Why: a refused pattern stops the step, and the picture of that step must still be covered.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task The_picture_of_a_step_with_a_refused_pattern_still_has_its_covers()
+    {
+        await using var session = await OpenAsync(Secret, new RedactLook(RedactLook.Box, "#ff0000", [], [], []));
+        var path = Path.Combine(Directory.CreateDirectory(root).FullName, "failure.png");
+
+        await Assert.ThrowsAnyAsync<Exception>(() => session.Stage.RedactAsync(
+            [Redaction.Element(() => By.Id("secret")), Redaction.Text("(?>nothing)")]));
+        await ((IStorySession<ISeleniumStage>)session).PhotographAsync(path);
+
+        var secret = session.Driver.FindElement(By.Id("secret"));
+
+        Assert.Equal((255, 0, 0), Pixel(session.Driver, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken), secret.Location.X + 3, secret.Location.Y + 3));
+    }
+
     private async Task<SeleniumSession> OpenAsync(string body, RedactLook? redact = null, bool watched = true)
         => await SeleniumSession.StartAsync(new SeleniumOptions
         {

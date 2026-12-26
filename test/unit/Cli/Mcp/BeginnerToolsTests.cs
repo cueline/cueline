@@ -17,6 +17,11 @@ public sealed class BeginnerToolsTests : IDisposable
 
     private readonly string folder = Path.Combine(Path.GetTempPath(), "cueline-beginner-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>Stands in for the Cueline folder in Documents: no test may touch the real one.</summary>
+    private string Films => Path.Combine(folder, BeginnerTools.DefaultFolder);
+
+    private ModelContextProtocol.Server.McpServerOptions Server() => CuelineServer.BeginnerOptions(folder, films: Films);
+
     public BeginnerToolsTests() => Directory.CreateDirectory(folder);
 
     public void Dispose()
@@ -32,7 +37,7 @@ public sealed class BeginnerToolsTests : IDisposable
     [Fact]
     public async Task Starts_without_a_project_and_says_to_make_one()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(Server());
 
         var tools = (await mcp.Client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken)).Select(t => t.Name).ToList();
         var listed = await mcp.CallAsync("list_stories", []);
@@ -60,13 +65,13 @@ public sealed class BeginnerToolsTests : IDisposable
     }
 
     /// <summary>
-    /// Why: the project is made in a folder of its own below where the person is, never above it or
-    /// elsewhere, and only once.
+    /// Why: a relative folder stays below where the person is; with none named the project is
+    /// made in the films folder, and only once.
     /// </summary>
     [Fact]
     public async Task Makes_the_project_below_the_folder_once()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(Server());
 
         var outside = await mcp.CallAsync("create_project", new() { ["folder"] = "../elsewhere" });
         var made = await mcp.CallAsync("create_project", new() { ["languages"] = "pl, en" });
@@ -87,14 +92,81 @@ public sealed class BeginnerToolsTests : IDisposable
     [Fact]
     public async Task Finds_the_project_it_made_when_started_again()
     {
-        await using (var first = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder)))
+        await using (var first = await McpHarness.StartAsync(Server()))
             await first.CallAsync("create_project", []);
 
-        await using var again = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var again = await McpHarness.StartAsync(Server());
         var made = await again.CallAsync("create_project", []);
 
         Assert.True(made.IsError);
         Assert.Contains(BeginnerTools.DefaultFolder, McpHarness.Text(made), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Why: a person may keep the films anywhere they like, so a full path is taken as it is, outside
+    /// the folder the server started in too.
+    /// </summary>
+    [Fact]
+    public async Task Makes_the_project_in_a_folder_given_in_full()
+    {
+        using var elsewhere = new TempFolder();
+        var target = Path.Combine(elsewhere, "my-films");
+
+        await using var mcp = await McpHarness.StartAsync(Server());
+        var made = await mcp.CallAsync("create_project", new() { ["folder"] = target });
+
+        Assert.False(made.IsError ?? false, McpHarness.Text(made));
+        Assert.True(File.Exists(Path.Combine(target, "cueline.json")));
+        Assert.False(Directory.Exists(Films));
+    }
+
+    /// <summary>
+    /// Why: the folder may be the person's own, with their files in it; nothing is written over, and the
+    /// agent is told what is there.
+    /// </summary>
+    [Fact]
+    public async Task Refuses_an_occupied_folder()
+    {
+        Directory.CreateDirectory(Films);
+        var mine = Path.Combine(Films, "README.md");
+        File.WriteAllText(mine, "mine");
+
+        await using var mcp = await McpHarness.StartAsync(Server());
+        var made = await mcp.CallAsync("create_project", []);
+
+        Assert.True(made.IsError);
+        Assert.Contains("README.md", McpHarness.Text(made), StringComparison.Ordinal);
+        Assert.Equal("mine", File.ReadAllText(mine));
+        Assert.False(File.Exists(Path.Combine(Films, "cueline.json")));
+    }
+
+    /// <summary>
+    /// Why: the next conversation may start anywhere; the project in the person's films folder is found
+    /// though it is neither above nor below that place.
+    /// </summary>
+    [Fact]
+    public void Finds_the_project_in_the_films_folder_from_elsewhere()
+    {
+        using var films = new TempFolder();
+        File.WriteAllText(Path.Combine(films.Created(), "cueline.json"), """{ "languages": ["en"] }""");
+
+        var holder = ProjectHolder.ForBeginner(folder, films);
+
+        Assert.Equal(films.Path, holder.Current?.Root);
+    }
+
+    /// <summary>Why: a person who starts the server inside a project means that one, not the films folder.</summary>
+    [Fact]
+    public void A_project_above_wins_over_the_films_folder()
+    {
+        using var films = new TempFolder();
+        File.WriteAllText(Path.Combine(films.Created(), "cueline.json"), """{ "languages": ["en"] }""");
+        File.WriteAllText(Path.Combine(folder, "cueline.json"), """{ "languages": ["en"] }""");
+        var inside = Directory.CreateDirectory(Path.Combine(folder, "inside")).FullName;
+
+        var holder = ProjectHolder.ForBeginner(inside, films);
+
+        Assert.Equal(folder, holder.Current?.Root);
     }
 
     /// <summary>
@@ -104,7 +176,7 @@ public sealed class BeginnerToolsTests : IDisposable
     [Fact]
     public async Task Sets_the_look_and_keeps_the_comments()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(Server());
         await mcp.CallAsync("create_project", []);
 
         var file = Path.Combine(folder, BeginnerTools.DefaultFolder, "cueline.json");
@@ -123,6 +195,19 @@ public sealed class BeginnerToolsTests : IDisposable
         Assert.Equal("#0a66ff", config["colors"]!["accent"]!.GetValue<string>());
         Assert.Equal("Mapa", config["name"]!.GetValue<string>());
         Assert.Equal("outline", ConfigEdit.Get(after, "look")!["highlight"]!.GetValue<string>());
+    }
+
+    /// <summary>Why: the windows voices are free, so the agent is not sent to connect_voice for a key.</summary>
+    [Fact]
+    public async Task Makes_a_project_read_by_the_windows_voices_without_a_key()
+    {
+        await using var mcp = await McpHarness.StartAsync(Server());
+
+        var made = await mcp.CallAsync("create_project", new() { ["engine"] = "windows", ["languages"] = "pl" });
+
+        Assert.False(made.IsError ?? false, McpHarness.Text(made));
+        Assert.Contains("Paulina", McpHarness.Text(made), StringComparison.Ordinal);
+        Assert.DoesNotContain("connect_voice", McpHarness.Text(made), StringComparison.Ordinal);
     }
 
     /// <summary>Why: a key is put in place of the old value, or added after the last one, around comments and a trailing comma.</summary>
@@ -147,6 +232,42 @@ public sealed class BeginnerToolsTests : IDisposable
         Assert.Equal("Łódź", ConfigEdit.Get(merged, "brand")!["name"]!.GetValue<string>());
         Assert.Equal("dim", ConfigEdit.Get(merged, "look")!["highlight"]!.GetValue<string>());
         Assert.Equal("center", ConfigEdit.Get(merged, "look")!["scroll"]!.GetValue<string>());
+    }
+
+    /// <summary>Why: a secret cut in half at the length limit is no longer recognised as one.</summary>
+    [Fact]
+    public async Task Connect_voice_hides_secrets_before_it_cuts_the_output()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The stand-in for cueline is a PowerShell script.");
+        var (_, config) = Project();
+        var script = Path.Combine(folder, "fake.ps1");
+        File.WriteAllText(script, "Write-Output (('x ' * 1990) + 'password=Sup3rSecretValue123')");
+        Task? person = null;
+        var tools = new BeginnerTools(
+            new ProjectHolder(folder, McpProject.Open(folder, null)),
+            new Cueline.Cli.Mcp.ChildLauncher("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script]),
+            address => person = Fill(address))
+        {
+            Store = Path.Combine(folder, "store", "secrets.json"),
+        };
+
+        var connected = await tools.ConnectVoiceAsync("azure", 30, TestContext.Current.CancellationToken);
+        await person!;
+
+        Assert.DoesNotContain("Sup3r", connected.Check!.Output, StringComparison.Ordinal);
+        Assert.Contains("x x", connected.Check.Output, StringComparison.Ordinal);
+
+        static async Task Fill(string address)
+        {
+            using var http = new HttpClient();
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["CUELINE_AZURE_SPEECH_KEY"] = "secret-key-123",
+                ["CUELINE_AZURE_SPEECH_REGION"] = "westeurope",
+            });
+
+            (await http.PostAsync(new Uri(address), form)).EnsureSuccessStatusCode();
+        }
     }
 
     /// <summary>
@@ -309,7 +430,7 @@ public sealed class BeginnerToolsTests : IDisposable
     [Fact]
     public async Task Says_what_the_shared_lexicon_is_and_to_ask_first()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(Server());
 
         var tool = (await mcp.Client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken)).Single(t => t.Name == "shared_lexicon");
 
@@ -317,6 +438,17 @@ public sealed class BeginnerToolsTests : IDisposable
         Assert.Contains("only after a yes", tool.Description, StringComparison.Ordinal);
         Assert.Contains("shared_lexicon", HouseRules.Beginner, StringComparison.Ordinal);
         Assert.Equal("~/.cueline/lexicon.json", BeginnerTools.DefaultSharedLexicon);
+    }
+
+    /// <summary>
+    /// Why: an agent must show what Cueline Voice downloads before anyone can agree to it.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void The_house_rules_show_cueline_voices_downloads_before_asking()
+    {
+        foreach (var rules in new[] { HouseRules.Instructions, HouseRules.Beginner })
+            Assert.Contains("cueline install cueline-voice --dry-run", rules, StringComparison.Ordinal);
     }
 
     private (BeginnerTools Tools, string Config) Project()

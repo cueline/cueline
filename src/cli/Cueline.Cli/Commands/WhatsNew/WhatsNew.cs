@@ -241,6 +241,12 @@ internal static class WhatsNew
             workspace.Paths.Temporary,
             brand);
 
+        // The release's film is narrated by whoever narrates the films it is cut from.
+        var narrators = new List<VoiceNarrator>();
+
+        foreach (var (_, piece) in pieces)
+            narrators.AddRange(await probe.NarratorsAsync(piece.File));
+
         var joined = new List<CompilationPiece> { new(intro, 0, introMs) };
         joined.AddRange(pieces.Select(p => p.Piece));
 
@@ -258,6 +264,7 @@ internal static class WhatsNew
         var film = await new Compilation(Cut.EncodingOptions(config, workspace.Paths.Temporary) with
         {
             Chapters = chapters,
+            Narrators = config.MarkAiNarration ?? true ? [.. narrators.Distinct()] : [],
         }).JoinAsync(joined, Path.Combine(into, $"{name}.mp4"));
 
         await File.WriteAllTextAsync(Path.Combine(into, name + FilmFile.Subtitles), Compilation.Subtitles(joined));

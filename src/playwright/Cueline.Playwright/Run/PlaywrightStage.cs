@@ -153,6 +153,12 @@ public sealed class PlaywrightStage : IPlaywrightStage
     /// <summary>How many places were covered, or <c>null</c> when nothing was asked to be.</summary>
     internal int? RedactedPlaces => _redactor?.Places;
 
+    /// <summary>The selectors the page could not read.</summary>
+    internal IReadOnlyList<Artifacts.UnreadSelector> UnreadSelectors => _redactor?.Unread ?? [];
+
+    /// <summary>What the render report has to warn about the covering.</summary>
+    internal IReadOnlyList<string> RedactionWarnings => _redactor?.Warnings ?? [];
+
     /// <summary>Stops looking for covered elements, before the page they are on is closed.</summary>
     internal Task PauseRedactionAsync() => _redactor?.StopAsync() ?? Task.CompletedTask;
 

@@ -143,4 +143,20 @@ public sealed class ContractRunnerTests
         Assert.False(Arguments.IsAssembly("looking-up-a-destination"));
         Assert.False(Arguments.IsAssembly("a-film-without-dotnet"));
     }
+    /// <summary>
+    /// Why: a test run that prints a private key would put its lines on the console and into CI logs.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task A_private_key_in_a_test_runs_output_is_one_marker()
+    {
+        const string Body = "MIIEowIBAAKCAQEAfakeKeyBodyLine";
+        var output = $"ok\n-----BEGIN {"RSA"} PRIVATE KEY-----\n{Body}\n{Body}\n-----END {"RSA"} PRIVATE KEY-----\ndone\n";
+        using var from = new StreamReader(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(output)));
+        var to = new StringWriter { NewLine = "\n" };
+
+        await ContractRunner.CopyAsync(from, to);
+
+        Assert.Equal($"ok\n{Cueline.Render.Scan.SecretDetectors.Hidden}\ndone\n", to.ToString());
+    }
 }

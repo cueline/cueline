@@ -8,6 +8,8 @@ using Cueline.Cli.Documents;
 using Cueline.Render;
 using Cueline.Render.Speech;
 
+using Cueline.Render.Scan;
+
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -20,14 +22,14 @@ namespace Cueline.Cli.Mcp;
 /// Unlike <see cref="CuelineTools"/>, these write files — the project's own scaffolding, the keys of
 /// <c>cueline.json</c> they are given, the key store and the shared lexicon — because the person on the
 /// other side has nobody to review a change and no way to make it by hand. They write nothing else: no
-/// story, no page object, nothing outside the folder the server started in but the key store and a
-/// shared lexicon that does not exist yet.
+/// story, no page object, nothing outside the project and the folder the server started in but the key
+/// store and a shared lexicon that does not exist yet.
 /// </para>
 /// </summary>
 internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline, KeyWindow.Opener open)
 {
-    /// <summary>The folder a project is made in when the agent names none.</summary>
-    internal const string DefaultFolder = "cueline-films";
+    /// <summary>The name of the folder in the person's Documents a project is made in when the agent names none.</summary>
+    internal const string DefaultFolder = "Cueline";
 
     /// <summary>
     /// Where the shared lexicon is kept when the agent names no file: in the person's profile, outside
@@ -43,23 +45,46 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
     /// <summary>Where the keys are saved: the store every Cueline project on this computer reads.</summary>
     internal string Store { get; init; } = Path.Combine(SpeechSecrets.UserSecretsRoot, SpeechSecrets.DefaultStore, SpeechSecrets.FileName);
 
+    /// <summary>The machine suggest_voice looks at.</summary>
+    internal IMachine Machine { get; init; } = new RealMachine();
+
+    [McpServerTool(Name = "suggest_voice", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description(
+        "What can read a language on this computer: the default (the free piper voice), whether Cueline Voice " +
+        "can be suggested (installed, or this machine can run it), every other option with why it is or is not " +
+        "available, and what to check before publishing. Call it before create_project or setup_film chooses " +
+        "a voice; the person decides. Changes nothing.")]
+    public Task<VoiceAdvice> SuggestVoiceAsync(
+        [Description("The language of the film, e.g. pl. Default: en.")] string language = "en")
+        => VoiceAdvisor.AdviseAsync(Machine, Language.Parse(Languages(language)[0]));
+
     [McpServerTool(Name = "create_project", Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description(
-        "Makes a new Cueline project, for a person who does not program, in a folder of its own below the folder " +
-        "the server was started in: the test project, cueline.json and a first story to start from. Every setting " +
-        "has a default (English, the free piper voice); ask the person only what the film should show and in which " +
-        "languages. Refused when there already is a project. Next: setup_film for colours and voice, offer the " +
-        "person a shared lexicon (shared_lexicon), doctor, then write the story and render it.")]
+        "Makes a new Cueline project, for a person who does not program: the test project (stories are C#), " +
+        "cueline.json and a first story to start from. Before calling, ask the person, one question per reply: " +
+        "what the film should show; where to keep the films (suggest the Cueline folder in their Documents); " +
+        "the languages of the films (default: theirs); and who narrates (call suggest_voice: the free piper voice " +
+        "is the default); and whether to mark in the film that its narration is AI-generated (default yes). " +
+        "Films are always narrated unless the person asks for silence. One project " +
+        "holds many films: a new film is a new story in the existing project, not a new project. Refused when " +
+        "there already is a project. Next: setup_film for colours and voice, offer the person a shared lexicon " +
+        "(shared_lexicon), doctor, then write the story and render it.")]
     public ProjectMade CreateProject(
-        [Description("The folder to make it in, below the server's folder. Default: cueline-films.")] string? folder = null,
+        [Description("Leave out for the Cueline folder in the person's Documents. Elsewhere: a full path, or a folder below the folder the server was started in.")] string? folder = null,
         [Description("The web address of the application the film is about, e.g. https://shop.example.com. Leave out to set it later (\"url\" in cueline.json).")] string? address = null,
         [Description("The languages of the films, separated by commas, e.g. pl or pl, en. Default: en.")] string? languages = null,
-        [Description("Who reads: piper (free, the default), azure, elevenlabs, google or openai (these need a key: connect_voice).")] string? engine = null)
+        [Description("Who reads: piper (free, the default), azure, elevenlabs, google or openai (these need a key: connect_voice), or windows (free, the voices installed in Windows), or cueline-voice (free, the Cueline Voice program on this computer).")] string? engine = null,
+        [Description("The person's answer to \"Mark in the film that its narration is AI-generated?\" (default yes). Leave out when nobody was asked or the film is silent.")] bool? markAiNarration = null)
     {
         if (holder.Current is { } existing)
             throw new McpException($"There already is a Cueline project in '{existing.Root}'. Use it; setup_film changes its settings.");
 
-        var target = Below(folder ?? DefaultFolder);
+        if (folder is not null && folder.Replace('\\', '/').StartsWith("//", StringComparison.Ordinal))
+            throw new McpException($"'{folder}' is a network path. Make the project in a folder on this computer.");
+
+        var target = folder is null ? holder.Films
+            : Path.IsPathFullyQualified(folder) ? Path.GetFullPath(folder)
+            : Below(folder);
         var spoken = Languages(languages ?? "en");
         var reader = Engine(engine ?? "piper");
         var voices = spoken.ToDictionary(l => l, l => new VoiceEntry(reader, Voice(reader, l)), StringComparer.Ordinal);
@@ -69,6 +94,7 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
             Start = InitOptions.CleanStart(address),
             Languages = spoken,
             Voices = voices,
+            MarkAiNarration = markAiNarration,
         };
 
         using var said = new StringWriter();
@@ -78,21 +104,23 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
             Directory.CreateDirectory(target);
             Init.Write(target, options, said);
         }
-        catch (Exception ex) when (ex is CuelineException or RenderException or ProjectConfigException)
+        catch (Exception ex) when (ex is CuelineException or RenderException or ProjectConfigException or IOException or UnauthorizedAccessException)
         {
             throw new McpException(ex.Message, ex);
         }
 
         var project = holder.Open(target);
 
+        var cautions = string.Concat(voices.Values.Select(v => VoiceChoices.Caution(v.Engine, v.Voice)).OfType<string>().Distinct(StringComparer.Ordinal).Select(c => " Tell the person: " + c));
+
         return new ProjectMade(
             project.Root,
             spoken,
             reader,
             voices.ToDictionary(v => v.Key, v => v.Value.Voice, StringComparer.Ordinal),
-            reader == "piper"
-                ? "Run doctor; it names what to install (the .NET SDK, the browser, 'cueline install piper' for the free voice)."
-                : $"Call connect_voice with engine '{reader}' so the person can paste the key, then run doctor.");
+            (reader is "piper" or CloudEngines.Windows or CloudEngines.CuelineVoice
+                ? "Run doctor; it names what to install (the .NET SDK, the browser, 'cueline install piper' for the free piper voice)."
+                : $"Call connect_voice with engine '{reader}' so the person can paste the key, then run doctor.") + cautions);
     }
 
     [McpServerTool(Name = "setup_film", Destructive = false, Idempotent = true, OpenWorld = false)]
@@ -110,13 +138,14 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
         [Description("How the thing a step touches is shown: dim (the rest darkens), outline (a frame) or none.")] string? highlight = null,
         [Description("A music file inside the project, played quietly under the narration.")] string? music = null,
         [Description("The languages, separated by commas, e.g. pl, en. Each gets the engine's suggested voice.")] string? languages = null,
-        [Description("Who reads: piper, azure, elevenlabs, google or openai. With languages left out, it reads the languages the project has.")] string? engine = null)
+        [Description("Who reads: piper, azure, elevenlabs, google, openai, windows or cueline-voice. With languages left out, it reads the languages the project has.")] string? engine = null)
     {
         var project = holder.Project;
         var file = Path.Combine(project.Root, ProjectConfig.FileName);
         var before = File.ReadAllText(file);
         var after = before;
         var changed = new List<string>();
+        string? note = null;
 
         if (Brand(project, name, logo, accent, background, text) is { Count: > 0 } brand)
         {
@@ -138,6 +167,11 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
             after = ConfigEdit.Set(after, "voices", voices);
             changed.Add("languages");
             changed.Add("voices");
+
+            var cautions = voices.Select(v => VoiceChoices.Caution((string)v.Value!["engine"]!, (string)v.Value!["voice"]!))
+                .OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+
+            note = cautions.Count > 0 ? string.Join(" ", cautions) : null;
         }
 
         if (changed.Count == 0)
@@ -145,7 +179,7 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
 
         Save(file, before, after);
 
-        return new FilmSetUp(file, changed);
+        return new FilmSetUp(file, changed, note);
     }
 
     [McpServerTool(Name = "shared_lexicon", Destructive = false, Idempotent = true, OpenWorld = false)]
@@ -339,7 +373,7 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
             CloudEngines.OpenAi => ("Connect the OpenAI voice",
                 ["On platform.openai.com, open 'API keys' (in the settings).", "Make a new secret key, copy it and paste it here.", "The account needs credit: speech is paid per use."],
                 [new(Secret.OpenAiKey.Name, "API key", Hidden: true)]),
-            _ => throw new McpException($"'{engine}' needs no key: piper is free and runs on this computer."),
+            _ => throw new McpException($"'{engine}' needs no key: it is free and runs on this computer."),
         };
 
         var saved = await KeyWindow.AskAsync(
@@ -357,14 +391,18 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
                 cueline, ["voices", "--engine", reader, "--lang", project.Config.Languages.FirstOrDefault() ?? "en"],
                 project.Root, CuelineTools.Quick, null, cancellationToken);
 
-            check = new CommandOutput(run.ExitCode, run.TimedOut, run.Output.Length > 4000 ? run.Output[..4000] + "\n…" : run.Output.TrimEnd());
+            // Hidden before it is cut: a secret cut in half is no longer recognised.
+            var said = SecretDetectors.Hide(run.Output.TrimEnd());
+
+            check = new CommandOutput(run.ExitCode, run.TimedOut, said.Length > 4000 ? said[..4000] + "\n…" : said);
         }
 
         return new VoiceConnected(
             reader, saved, Store,
-            check is null ? "Saved. Make a project, then the voices tool lists this engine's voices."
+            (check is null ? "Saved. Make a project, then the voices tool lists this engine's voices."
                 : check.ExitCode == 0 ? "Saved and checked: the engine answered with its voices."
-                : "Saved, but the engine refused it: read 'check', and call connect_voice again if the key or region was wrong.",
+                : "Saved, but the engine refused it: read 'check', and call connect_voice again if the key or region was wrong.")
+                + (reader == CloudEngines.OpenAi ? $" Tell the person: {CloudEngines.OpenAiNotice}" : string.Empty),
             check);
     }
 
@@ -496,7 +534,7 @@ internal sealed class BeginnerTools(ProjectHolder holder, ChildLauncher cueline,
 
         return VoiceChoices.Engines.Any(e => e.Name == engine)
             ? engine
-            : throw new McpException($"'{name}' is not a voice engine. Use piper (free), azure, elevenlabs, google or openai.");
+            : throw new McpException($"'{name}' is not a voice engine. Use piper (free), windows (free), cueline-voice (free), azure, elevenlabs, google or openai.");
     }
 
     private static string Voice(string engine, string language)

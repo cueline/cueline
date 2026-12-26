@@ -152,6 +152,24 @@ public sealed class RedactionTests : IDisposable
     }
 
     /// <summary>
+    /// Why: a selector the page cannot read covers nothing while others do, so the render report must name
+    /// each one and where it was written.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void Warns_about_each_selector_the_page_could_not_read()
+    {
+        using var said = new StringWriter();
+
+        RedactionsFile.Write(2, root, [new UnreadSelector("p[a", "step 2"), new UnreadSelector("p[b", RedactionOrigin.Project)]);
+        Cut.ReportRedactions(root, "en", said);
+
+        Assert.Contains("WARNING: redaction en: the page cannot read the selector \"p[a\" (step 2)", said.ToString());
+        Assert.Contains($"the selector \"p[b\" ({RedactionOrigin.Project})", said.ToString());
+        Assert.Contains("2 place(s) covered", said.ToString());
+    }
+
+    /// <summary>
     /// Why: anchors are what links into the guide are made of, so a step's name is checked when the story
     /// is read: kebab case, unique in the story, and never what an unnamed step's number looks like.
     /// This test must not be changed without the owner's consent.

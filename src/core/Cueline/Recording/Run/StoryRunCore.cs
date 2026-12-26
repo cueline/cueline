@@ -212,10 +212,16 @@ internal sealed class StoryRunCore
     /// <param name="takes">The takes the run was recorded in.</param>
     /// <param name="filmed">Whether anything was recorded.</param>
     /// <param name="redactedPlaces">How many places were covered, or <c>null</c> when nothing was asked to be.</param>
-    public void WriteAfter(Timeline? timeline, IReadOnlyList<Take> takes, bool filmed, int? redactedPlaces)
+    /// <param name="unread">The selectors the page could not read.</param>
+    /// <param name="missing">The desktop controls never found.</param>
+    /// <param name="warnings">What the render report has to warn about the covering.</param>
+    public void WriteAfter(
+        Timeline? timeline, IReadOnlyList<Take> takes, bool filmed, int? redactedPlaces,
+        IReadOnlyList<UnreadSelector>? unread = null, IReadOnlyList<UnreadSelector>? missing = null,
+        IReadOnlyList<string>? warnings = null)
     {
         RunFiles.WriteAfter(timeline, takes, filmed, Slug, From);
-        RunFiles.WriteRedactions(redactedPlaces, Slug, From);
+        RunFiles.WriteRedactions(redactedPlaces, Slug, From, unread, missing, warnings);
     }
 
     /// <summary>

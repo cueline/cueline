@@ -88,7 +88,7 @@ public sealed class DocumentFilmTests : IDisposable
     [Fact]
     public async Task Makes_the_boards_and_the_story_in_every_language_with_a_document()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder, films: Path.Combine(folder, BeginnerTools.DefaultFolder)));
         await mcp.CallAsync("create_project", new() { ["languages"] = "pl, en, de" });
         File.WriteAllText(Path.Combine(folder, "strategia.md"), Strategy);
         File.WriteAllText(Path.Combine(folder, "strategia.en.md"), """
@@ -142,7 +142,7 @@ public sealed class DocumentFilmTests : IDisposable
     [Fact]
     public async Task Writes_the_description_the_person_gave_into_the_story()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder, films: Path.Combine(folder, BeginnerTools.DefaultFolder)));
         await mcp.CallAsync("create_project", new() { ["languages"] = "pl, en" });
         File.WriteAllText(Path.Combine(folder, "strategia.md"), Strategy);
 
@@ -181,7 +181,7 @@ public sealed class DocumentFilmTests : IDisposable
     [Fact]
     public async Task Refuses_a_document_outside_the_folder()
     {
-        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder));
+        await using var mcp = await McpHarness.StartAsync(CuelineServer.BeginnerOptions(folder, films: Path.Combine(folder, BeginnerTools.DefaultFolder)));
         await mcp.CallAsync("create_project", []);
 
         var outside = await mcp.CallAsync("film_from_document", new() { ["document"] = "../elsewhere.md" });

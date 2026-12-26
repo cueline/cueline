@@ -46,6 +46,9 @@ internal static class Voices
 
             Console.WriteLine($"sample     {file}");
 
+            if ((engine ?? render.Voices.GetValueOrDefault(language)?.Engine) == CloudEngines.OpenAi)
+                Console.Error.WriteLine($"sample     {CloudEngines.OpenAiNotice}");
+
             foreach (var warning in warnings.Distinct(StringComparer.Ordinal))
                 Console.Error.WriteLine($"pronounce  {warning}");
 
@@ -90,13 +93,20 @@ internal static class Voices
 
             foreach (var voice in voices)
             {
-                var mark = string.Equals(voice.Id, current, StringComparison.OrdinalIgnoreCase) ? "*" : " ";
+                // cueline.json may give a Windows voice its full name, "Microsoft Paulina".
+                var used = name == CloudEngines.Windows && current is not null
+                    ? WindowsSpeechEngine.Names(current, voice)
+                    : string.Equals(voice.Id, current, StringComparison.OrdinalIgnoreCase);
+                var mark = used ? "*" : " ";
 
                 output.WriteLine($"  {mark} {voice.Id,-36} {voice.Language,-12} {voice.Description}");
             }
 
             if (name == "piper")
                 output.WriteLine("  Piper needs the voice on disk first: cueline install piper --voice <voice>");
+
+            foreach (var caution in voices.Select(v => VoiceChoices.Caution(name, v.Id)).OfType<string>().Distinct(StringComparer.Ordinal))
+                output.WriteLine($"  {caution}");
         }
 
         output.WriteLine();
@@ -188,7 +198,7 @@ internal static class Voices
 
         var made = engines ?? CloudEngines.For(render);
         var (line, spoken, engine) = Speaking.Prepare(render, text ?? Sentence(language), language, choice, made, warnings ?? []);
-        var key = SpeechKey.For(line.Canonical, spoken.Engine, spoken.CacheVoice, language);
+        var key = SpeechKey.For(line.Canonical, spoken.Engine, await engine.CacheVoiceAsync(spoken, CancellationToken.None), language);
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..8].ToLowerInvariant();
         var file = Path.Combine(folder, $"{Safe(language)}-{Safe(spoken.Engine)}-{Safe(spoken.Voice)}-{hash}.{engine.Extension}");
 

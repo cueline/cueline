@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 using Cueline.Artifacts;
 
@@ -183,6 +184,36 @@ internal sealed partial class Guide(string command = FfmpegCommands.Ffmpeg, stri
 
         return WritePages(order, steps, language, outputDirectory, html, exports ?? [], files, brand, appendixFolder);
     }
+
+    /// <summary>What stands in a page where a picture was taken out.</summary>
+    internal const string RemovedNote = "removed: possible secret";
+
+    /// <summary>
+    /// Replaces, in the guide's page, its HTML twin and its exports, every reference to a picture in
+    /// <paramref name="removed"/> with <see cref="RemovedNote"/>, so none is left pointing at a deleted file.
+    /// </summary>
+    internal static void DropPictures(string outputDirectory, GuideFiles files, IEnumerable<string> removed)
+    {
+        var frames = Path.GetFileName(files.Frames.TrimEnd('/', '\\'));
+        var references = removed
+            .Select(p => Regex.Escape($"{frames}/{Path.GetFileName(p)}"))
+            .ToList();
+
+        if (references.Count == 0)
+            return;
+
+        var any = string.Join('|', references);
+        var link = new Regex($@"!\[[^\]\n]*\]\((?:[^)\n]*/)?(?:{any})\)|<img\b[^>]*?src=""(?:[^""]*/)?(?:{any})""[^>]*>");
+
+        foreach (var page in PagesOf(outputDirectory, files))
+            File.WriteAllText(page, link.Replace(File.ReadAllText(page), $"({RemovedNote})"));
+    }
+
+    /// <summary>The guide's page, its HTML twin and its exports, those of them that are there.</summary>
+    internal static IEnumerable<string> PagesOf(string outputDirectory, GuideFiles files)
+        => new[] { files.Page, files.Html }.Concat(ExportFlavours.Select(files.Export))
+            .Select(name => Path.Combine(outputDirectory, name))
+            .Where(File.Exists);
 
     /// <summary>
     /// Where a step can be linked to, the same in guide.html and in every export:

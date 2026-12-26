@@ -95,7 +95,7 @@ public sealed class DoctorNodeTests : IDisposable
     /// <summary>
     /// Why: in a TypeScript project cueline comes from npm, installed into the project and not onto the
     /// PATH, so "cueline install ffmpeg" there is "command not found". Started by npx, doctor names every
-    /// cueline command as "npx cueline ..."; started any other way, its hints are what they always were.
+    /// cueline command as "npx --no-install cueline ..."; started any other way, its hints are what they always were.
     /// </summary>
     [Fact]
     public async Task Started_by_npx_names_its_own_commands_with_npx()
@@ -109,8 +109,8 @@ public sealed class DoctorNodeTests : IDisposable
 
         var text = npx.ToString();
 
-        Assert.Contains("run: npx cueline install ffmpeg", text);
-        Assert.Contains("'npx cueline doctor --fix'", text);
+        Assert.Contains("run: npx --no-install cueline install ffmpeg", text);
+        Assert.Contains("'npx --no-install cueline doctor --fix'", text);
         Assert.DoesNotContain("npx npx", text);
         Assert.DoesNotContain("npx cueline.json", text);
         Assert.Contains("run: npm install --save-dev @cueline/e2e", text);
@@ -120,7 +120,7 @@ public sealed class DoctorNodeTests : IDisposable
         await Doctor.RunAsync(root, new Terminal(TextReader.Null, plain, interactive: false), new FakeMachine(HostOs.Windows) { Starting = { "node" } }, fix: false);
 
         Assert.Contains("run: cueline install ffmpeg", plain.ToString());
-        Assert.DoesNotContain("npx cueline", plain.ToString());
+        Assert.DoesNotContain("npx --no-install", plain.ToString());
     }
 
     /// <summary>A Playwright Test project with Cueline added and nothing installed.</summary>

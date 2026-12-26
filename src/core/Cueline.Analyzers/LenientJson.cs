@@ -200,7 +200,13 @@ internal sealed class LenientJson
         if (escaped == 'u')
             return UnicodeEscape();
 
-        return Simple(escaped) ?? throw Error($"'\\{escaped}' is not an escape");
+        if (Simple(escaped) is { } character)
+            return character;
+
+        // Back onto the character that is wrong, so the column points at it and not past it.
+        _at--;
+
+        throw Error($"'\\{escaped}' is not an escape");
     }
 
     /// <summary>The character a one-letter escape stands for, or <c>null</c> when the letter is not one.</summary>
@@ -220,8 +226,9 @@ internal sealed class LenientJson
     /// <summary>The character of the four hexadecimal digits after <c>\u</c>, the reader moved past them.</summary>
     private char UnicodeEscape()
     {
+        // AllowHexSpecifier and not HexNumber, which would let spaces stand in for digits.
         if (_at + 4 > _text.Length
-            || !int.TryParse(_text.Substring(_at, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var code))
+            || !int.TryParse(_text.Substring(_at, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code))
             throw Error("\\u is followed by four hexadecimal digits");
 
         _at += 4;

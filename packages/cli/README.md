@@ -5,9 +5,9 @@ The `cueline` command line for a TypeScript project — `init`, `doctor`, `rende
 
 ```
 npm install --save-dev @cueline/cli @cueline/e2e
-npx cueline init
-npx cueline doctor
-npx cueline render how-to-get-started
+npx --no-install cueline init
+npx --no-install cueline doctor
+npx --no-install cueline render how-to-get-started
 ```
 
 `@cueline/cli` is a small launcher. The program itself — the same standalone `cueline` attached to each
@@ -25,6 +25,10 @@ There is no npm package for Linux or Windows on Arm (`linux-arm64`, `win32-arm64
 the standalone program, and so the npm packages, for the four platforms above only. On those machines
 `cueline` says so; use the .NET tool there (`dotnet tool install --global Cueline.Cli`, which is built for
 `linux-arm64` and `win-arm64` too).
+
+On Windows: Cueline's own code is MIT; the Microsoft components in it stay under Microsoft's terms, which
+apply to whoever uses the program. The details are in the
+platform package's `THIRD-PARTY-NOTICES.md`.
 
 Nothing is downloaded at install or at run time. Arguments, stdin, stdout and the exit code pass through
 unchanged. When npm left the platform package out (`--omit=optional`, or a `package-lock.json` made on

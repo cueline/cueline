@@ -6,12 +6,12 @@ Windows, macOS or Linux.
 ```
 npm init playwright@latest
 npm i -D @cueline/cli @cueline/e2e
-npx cueline init --start http://localhost:3000 --yes   # your application's address
+npx --no-install cueline init --start http://localhost:3000 --yes   # your application's address
 npx playwright install chromium   # the Chromium build this project's Playwright drives
-npx cueline install ffmpeg        # once per machine
-npx cueline install piper         # the free voice, no account
-npx cueline doctor                # what is still missing, and the command that fixes it
-npx cueline render how-to-get-started
+npx --no-install cueline install ffmpeg        # once per machine
+npx --no-install cueline install piper         # the free voice, no account
+npx --no-install cueline doctor                # what is still missing, and the command that fixes it
+npx --no-install cueline render how-to-get-started
 ```
 
 `npm init playwright` makes the Playwright Test project (in an existing one, skip it). `@cueline/cli` is

@@ -64,6 +64,8 @@ internal static class ChildProcess
                 output.Take(e.Data, fromStandard: false);
         };
 
+        ProgramStart.Resolve(process.StartInfo);
+
         if (!process.Start())
             throw new InvalidOperationException($"'{launcher.File}' could not be started.");
 

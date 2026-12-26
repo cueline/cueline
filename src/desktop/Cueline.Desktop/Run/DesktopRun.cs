@@ -33,7 +33,7 @@ public sealed class DesktopRun : StoryRun<DesktopOptions, IDesktopStage>
 
     private protected override bool StoppedBySession(Exception exception)
     {
-        if (exception is not FrameGuardStoppedException)
+        if (!FrameGuardStop.Is(exception))
             return false;
 
         _stoppedByGuard = true;

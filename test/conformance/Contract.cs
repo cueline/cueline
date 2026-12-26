@@ -98,6 +98,7 @@ public sealed partial class Contract
             Valid("actions.schema.json", File.ReadAllText(ActionsFile.Write(timeline, new string('a', 64), scratch)), "ActionsFile");
             Valid("stills.schema.json", File.ReadAllText(StillsFile.Write(timeline, scratch)), "StillsFile");
             Valid("redactions.schema.json", File.ReadAllText(RedactionsFile.Write(3, scratch)), "RedactionsFile");
+            Valid("redactions.schema.json", File.ReadAllText(RedactionsFile.Write(3, scratch, [new UnreadSelector("p[a", "step 2")])), "RedactionsFile with unread");
         }
         finally
         {

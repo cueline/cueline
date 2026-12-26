@@ -19,7 +19,8 @@ internal static partial class InitWizard
     /// <param name="terminal">Where the questions go and the answers come from.</param>
     /// <param name="target">The folder the project will be written into, to say so up front.</param>
     /// <param name="suggestedName">The name taken from the folder, offered as the first answer.</param>
-    public static InitOptions? Ask(Terminal terminal, string target, string suggestedName)
+    /// <param name="machine">Asked what else could read a language; nothing is suggested when left out.</param>
+    public static InitOptions? Ask(Terminal terminal, string target, string suggestedName, IMachine? machine = null)
     {
         ArgumentNullException.ThrowIfNull(terminal);
 
@@ -68,7 +69,7 @@ internal static partial class InitWizard
 
         output.WriteLine();
 
-        var filming = AskFilming(terminal, kind);
+        var filming = AskFilming(terminal, kind, machine);
 
         var options = filming with
         {
@@ -107,7 +108,7 @@ internal static partial class InitWizard
     /// </param>
     /// <param name="target">What the stories film; the answers carry it, and for the desktop the program in <see cref="InitOptions.Start"/>.</param>
     public static (InitOptions Options, bool Example) AskToAdd(
-        Terminal terminal, string exampleFiles, Action<BrowserDriver>? driverChosen, FilmTarget target = FilmTarget.Web)
+        Terminal terminal, string exampleFiles, Action<BrowserDriver>? driverChosen, FilmTarget target = FilmTarget.Web, IMachine? machine = null)
     {
         ArgumentNullException.ThrowIfNull(terminal);
 
@@ -131,7 +132,7 @@ internal static partial class InitWizard
             output.WriteLine();
         }
 
-        var filming = AskFilming(terminal, target) with { Driver = driver, Start = start };
+        var filming = AskFilming(terminal, target, machine) with { Driver = driver, Start = start };
 
         output.WriteLine();
 
@@ -188,7 +189,7 @@ internal static partial class InitWizard
     /// films go and how long the cache keeps things — asked the same way for a new project and for
     /// one Cueline is added to.
     /// </summary>
-    private static InitOptions AskFilming(Terminal terminal, FilmTarget kind)
+    private static InitOptions AskFilming(Terminal terminal, FilmTarget kind, IMachine? machine)
     {
         var output = terminal.Out;
 
@@ -205,18 +206,33 @@ internal static partial class InitWizard
         {
             output.WriteLine();
 
+            if (machine is not null
+                && VoiceAdvisor.AdviseAsync(machine, Language.Parse(language)).GetAwaiter().GetResult() is { Suggestion: not null } advice)
+                output.WriteLine($"  {advice.Reason}.");
+
             var engine = terminal.Choose($"Who reads '{language}'? (the speech engine)", VoiceChoices.Engines);
             if (VoiceChoices.KeyNote(engine) is { } key)
                 output.WriteLine($"  {engine} needs a key. Cueline reads {key}. It never goes in cueline.json.");
 
             var suggestion = VoiceChoices.Suggest(engine, Language.Parse(language));
+            if (suggestion.Length == 0 && VoiceChoices.VoiceNote(engine) is { } note)
+                output.WriteLine($"  {note}");
+
             var voice = terminal.Ask(
                 $"Voice for '{language}' ({engine})",
                 suggestion,
                 a => a.Length > 0 ? null : $"Type the name of a {engine} voice for '{language}'.");
 
+            if (VoiceChoices.Caution(engine, voice) is { } caution)
+                output.WriteLine($"  {caution}");
+
             voices[language] = new VoiceEntry(engine, voice);
         }
+
+        output.WriteLine();
+
+        // Every engine offered above synthesizes its voice, so the question always applies.
+        var markAiNarration = terminal.Confirm("Mark in the film that its narration is AI-generated?");
 
         output.WriteLine();
 
@@ -289,6 +305,7 @@ internal static partial class InitWizard
             Target = kind,
             Languages = languages,
             Voices = voices,
+            MarkAiNarration = markAiNarration,
             Highlight = highlight,
             Scroll = scroll,
             Click = click,
@@ -335,12 +352,16 @@ internal static partial class InitWizard
         };
 
         output.WriteLine($"  voices       {string.Join(", ", options.Languages.Select(l => $"{l}: {options.Voices[l].Voice} ({options.Voices[l].Engine})"))}");
+
+        if (options.MarkAiNarration is { } marked)
+            output.WriteLine($"  AI mark      {(marked ? "the film says its narration is AI-generated" : "none")}");
+
         output.WriteLine($"  look         highlight {options.Highlight.ToString().ToLowerInvariant()}{(options.Target == FilmTarget.Web ? $", scroll {options.Scroll.Name()}" : string.Empty)}, click {click}");
         output.WriteLine($"  picture      {options.Width}x{options.Height}");
         output.WriteLine($"  films go to  {options.Films ?? ProjectPaths.DefaultFilms + " at the root of the repository"}");
         output.WriteLine($"  cache        {ProjectPaths.DefaultCache}, {(options.RetentionDays == 0 ? "everything kept" : $"kept {options.RetentionDays} day(s) after last use")}");
 
-        var paid = options.Languages.Select(l => options.Voices[l].Engine).Where(e => e != "piper").Distinct(StringComparer.Ordinal).ToList();
+        var paid = options.Languages.Select(l => options.Voices[l].Engine).Where(e => e is not ("piper" or Cueline.Render.Speech.CloudEngines.Windows or Cueline.Render.Speech.CloudEngines.CuelineVoice)).Distinct(StringComparer.Ordinal).ToList();
 
         if (paid.Count > 0)
             output.WriteLine($"  note         {string.Join(", ", paid)} {(paid.Count == 1 ? "needs" : "need")} an account and a key; cueline doctor says what is missing");

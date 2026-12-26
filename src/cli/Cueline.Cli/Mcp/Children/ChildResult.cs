@@ -1,3 +1,5 @@
+using Cueline.Render.Scan;
+
 namespace Cueline.Cli.Mcp;
 
 /// <summary>What a child process did.</summary>
@@ -17,7 +19,8 @@ internal sealed record ChildResult(int ExitCode, string Output, string Standard,
     /// <summary>The last lines of the output — the part that says how it ended.</summary>
     public string Tail(int lines)
     {
-        var all = Output.TrimEnd('\n').Split('\n');
+        // Hidden before it is cut: the last lines may start in the middle of a private key.
+        var all = SecretDetectors.Hide(Output.TrimEnd('\n')).Split('\n');
 
         return string.Join('\n', all.Length <= lines ? all : all[^lines..]).TrimEnd();
     }

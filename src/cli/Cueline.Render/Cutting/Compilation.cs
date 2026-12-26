@@ -65,6 +65,7 @@ internal sealed class Compilation(CutOptions? options = null, string command = F
         var cutter = new Cutter(_options, command);
 
         arguments.AddRange(cutter.AudioEncoding());
+        arguments.AddRange(cutter.Tags());
         arguments.AddRange(cutter.Encoding(duration, outputPath));
 
         await ExternalTool.RunAsync(command, arguments, input: null, cancellationToken);

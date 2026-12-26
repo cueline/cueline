@@ -10,7 +10,7 @@
     platform, to try the npm packages from a local registry or straight from the .tgz files:
 
         npm install --save-dev artifacts/npm/cueline-cli-<version>.tgz artifacts/npm/cueline-cli-win32-x64-<version>.tgz artifacts/npm/cueline-e2e-<version>.tgz
-        npx cueline --version
+        npx --no-install cueline --version
 
     A platform package carries the standalone program in bin/: the one -Program names, or, without it, the
     one tools/standalone/publish.sh publishes for each runtime (through bash), so both are published with
@@ -161,9 +161,19 @@ try {
             $from = Join-Path $stage "program-$key"
             Invoke-Native bash @((Join-Path $repository 'tools/standalone/publish.sh'), $rid, $Version, '-', $from)
         }
-        # The licence and the notices go beside bin/, as in every package.
+        # The licence and the notices go beside bin/, as in every package; the .NET runtime's own licence and
+        # notices stay with the program, in bin/licenses/dotnet-runtime/.
         New-Item -ItemType Directory $bin | Out-Null
-        Get-ChildItem $from | Where-Object { $_.Name -notin 'LICENSE.txt', 'THIRD-PARTY-NOTICES.md' } | Copy-Item -Destination $bin -Recurse
+        # -Force: on Linux and macOS PowerShell treats .playwright as hidden and would leave it out.
+        Get-ChildItem -Force $from | Where-Object { $_.Name -notin 'LICENSE.txt', 'THIRD-PARTY-NOTICES.md' } | Copy-Item -Destination $bin -Recurse -Force
+
+        # A Windows program carries Microsoft components under Microsoft's own terms, so "MIT" alone would be wrong.
+        $license = 'MIT'
+        $terms = ''
+        if ($rid -like 'win-*') {
+            $license = 'SEE LICENSE IN THIRD-PARTY-NOTICES.md'
+            $terms = "`nCueline's own code is MIT; the Microsoft components in it stay under Microsoft's terms, which apply to whoever uses the program. See ``THIRD-PARTY-NOTICES.md``.`n"
+        }
 
         # npm installs this package only where "os" and "cpu" match; @cueline/cli finds it by name.
         $manifest = @"
@@ -171,7 +181,7 @@ try {
   "name": "$name",
   "version": "$Version",
   "description": "The standalone cueline program for $($platform.os) $($platform.cpu), installed by @cueline/cli.",
-  "license": "MIT",
+  "license": "$license",
   "repository": {
     "type": "git",
     "url": "https://github.com/cueline/cueline.git",
@@ -188,7 +198,7 @@ try {
 }
 "@
         Write-Utf8 (Join-Path $folder 'package.json') ($manifest -replace "`r`n", "`n")
-        Write-Utf8 (Join-Path $folder 'README.md') "# $name`n`nThe standalone ``cueline`` program for $($platform.os) $($platform.cpu). Install ``@cueline/cli``, which picks this package for the machine it runs on, and run ``npx cueline``.`n"
+        Write-Utf8 (Join-Path $folder 'README.md') "# $name`n`nThe standalone ``cueline`` program for $($platform.os) $($platform.cpu). Install ``@cueline/cli``, which picks this package for the machine it runs on, and run ``npx --no-install cueline``.`n$terms"
 
         # The licence travels with every package (npm packs LICENSE by itself); the program also carries others' code.
         Copy-Item (Join-Path $repository 'LICENSE') $folder

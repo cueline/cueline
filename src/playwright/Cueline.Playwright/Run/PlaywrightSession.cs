@@ -235,6 +235,10 @@ public sealed partial class PlaywrightSession : IStorySession<IPlaywrightStage>
     /// </summary>
     public int? RedactedPlaces => _stage.RedactedPlaces;
 
+    IReadOnlyList<Artifacts.UnreadSelector> IStorySession<IPlaywrightStage>.UnreadSelectors => _stage.UnreadSelectors;
+
+    IReadOnlyList<string> IStorySession<IPlaywrightStage>.RedactionWarnings => _stage.RedactionWarnings;
+
     /// <summary>
     /// Photographs a step for the written guide: the whole page, and the control the step touched on
     /// its own. What <see cref="PlayOptions.TakeStill"/> is on a frames-only run.

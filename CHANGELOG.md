@@ -1,5 +1,137 @@
 # Changelog
 
+## 2.1.0
+
+**If you cover data with `.Redact(...)` or `look.redact`, please update.** In 2.0.0 some data that was
+meant to be covered could stay visible in a film, a guide picture or `failure.png`, in some cases without
+a warning. Update, render those films again, and look through films, guides and failure pictures you have
+already published or shared. On Windows, `cueline scan <film.mp4>` helps, but it does not replace
+looking. If a password or key was visible, change it.
+
+Safer films and an easier start. Nothing in the C# API, `cueline.json` or the contract files has to
+change, but some behaviour does: see **Before you update**.
+
+### Before you update
+
+- **Scripts and CI that run `cueline install piper` need `--yes`.** Without it, and with nobody to answer,
+  nothing is downloaded and the exit code is 1.
+- **`"secretScan": { "mode": "fail" }` checks more.** It now also reads the subtitles, the description, the
+  chapters and the guide's text, on every system, and the guide's pictures on Windows. On a finding it
+  stops the render, sets the film aside and deletes the affected files beside it.
+- **Renders on Windows take a little longer**, because the finished film is read for secrets.
+- **Selenium with a driver of your own:** when a film covers data, Chrome has to run without site
+  isolation, as `SeleniumOptions.Chrome` starts it; otherwise a frame the covers cannot reach stops the
+  run. Cueline turns site isolation off only for a run `cueline render` asks for (filmed, photographed
+  or measured), not for a plain test run.
+- **Every narrated film is marked as AI-generated**, also one read by an engine of your own in
+  `"engines"`. If a person recorded the narration, set `"markAiNarration": false`.
+- **A program named without a folder is no longer found in the project folder on Windows.** Put it on
+  the `PATH` or give its path.
+
+### Added
+
+- **Cueline Voice.** The `cueline-voice` engine reads Polish and English with the voices `cv-*` of
+  [Cueline Voice](https://github.com/cueline/cueline-voice/releases/latest), a program you install and run on your own
+  computer. It needs 64-bit Windows on an Intel or AMD processor, 16 GB of memory, 11 GB of free disk
+  space and an NVIDIA graphics card with 12 GB of memory (compute capability 7.5 or higher) and driver
+  580 or newer. A film whose narration is all cached renders without it.
+  When the program is busy, Cueline waits for up to about two minutes, as its `Retry-After` says, and a missing speech model is named with what to do. Install it with
+  `cueline install cueline-voice` (or `voice`), Windows only; it names both downloads, their sites and licences first, asks before each, and `--yes` agrees to both.
+- **Windows voices.** The `windows` narrator engine speaks with the voices installed in Windows (for
+  Polish: Paulina, Adam), offline: `"engine": "windows", "voice": "Paulina"`. It is never the first
+  choice: Microsoft does not state clearly whether these voices may be used in published films, so check
+  its terms. It does not switch language inside a sentence, has no speaking styles and gives no word
+  timings. There is no engine for the macOS system voices: Apple's licence does not allow that use.
+- **`cueline doctor` starts the browser once**, the way a render does (Playwright .NET, Selenium, Node),
+  and says plainly when it cannot start, with a hint for runs inside an AI agent's sandbox. A slow first
+  Selenium driver download is a warning, not a failure.
+- **Voice advice.** `cueline init`, `cueline doctor` and `suggest_voice`, a new tool of
+  `cueline mcp --beginner`, say when Cueline Voice can be used here; Piper stays the default. Voices whose use in a published film needs a
+  check (`pl_PL-gosia-medium` and other Lessac-based Piper voices, Windows voices) say so.
+- **Terms you should know.** Cueline says that OpenAI shuts down the text-to-speech models it uses on
+  6 January 2027, and the docs say that Azure's free F0 tier is for trying voices: publishing needs the
+  paid S0 tier.
+- **A film from pictures**: a new page of the agent guide (English and Polish) shows how to make a
+  vertical film from photos with slow zooms, captions, narration, music and a closing card, with
+  `cueline render` alone.
+
+### Changed
+
+- **The secret scan is on by default, as a warning.** It reads the text in the finished film, the guide
+  pictures, the subtitles, the description, the chapters, the guide's text and `failure.png`, and warns
+  about passwords, API keys, tokens, e-mail addresses, card numbers, IBANs, PESEL and NIP. It knows more
+  shapes of keys than before. Reading pictures needs OCR, so that runs on Windows only and is skipped with
+  a note elsewhere; the text beside the film is read on any system. Turn it off in `cueline.json` with
+  `"encoding": { "secretScan": { "mode": "off" } }`; `"fail"` sets a film with a finding aside and stops
+  the render. `failure.png` only ever gives a warning.
+- **Narration is marked as AI-generated.** A narrated film's MP4 carries `ai_generated=narration` and a
+  sentence naming the narrator in its comment, and its description ends with the same in a sentence.
+  `cueline init` asks when it asks its other questions; otherwise the narration is marked.
+  `"markAiNarration": false` turns off both. It is about the narration only.
+- **Piper asks first.** Before `cueline install piper` downloads anything it names the publisher, licence,
+  size and restrictions, and asks (`--yes` accepts where nobody can answer). Every voice now comes from one
+  fixed revision. The docs say which Piper each system gets: release `2023.11.14-2` on Windows and Linux,
+  `pipx install piper-tts` on macOS.
+- **Licence texts travel with the packages:** `THIRD-PARTY-NOTICES.md`, the .NET runtime's notices, the
+  .NET Library License in Windows builds with the runtime, the Windows SDK licence in `ocr/`, and the
+  notices of bundled libraries. The npm Windows platform packages say `SEE LICENSE IN`.
+- **Releases** publish from the `release` environment, to npm through trusted publishing, with GitHub
+  Actions pinned to commits; nothing is published if a package lacks a licence file.
+- **Hints say `npx --no-install cueline`.** The unscoped npm package `cueline` belongs to another project;
+  `--no-install` makes sure npx runs the `@cueline/cli` you installed and never downloads anything else.
+  The docs say the same.
+- **MCP for people who do not program** (`cueline mcp --beginner`): before creating a project the agent
+  asks, one question at a time, where to keep the films (it suggests `Documents\Cueline`), the story
+  language and the narrator. One project holds many films. The server finds the project in
+  `Documents\Cueline` when it starts elsewhere; `create_project` accepts a full path.
+
+### Fixed
+
+- **Redaction reaches more of the page.** `.Redact(...)` covers elements inside Shadow DOM (web
+  components), and a cover added in a step reaches frames that were already loaded (Playwright, Selenium
+  and Playwright Test with `@cueline/e2e/playwright`). `failure.png` of the Playwright Test measuring run
+  is covered too. Cypress films still cannot cover data: a story that asks for it is refused.
+- **No silent gaps in redaction.** A CSS selector the page cannot read, or a desktop control that is not
+  found, now gives a warning naming it; the other covers still apply. One unreadable selector no longer
+  stops all the others from covering. On the desktop, looking for a control that is not there
+  never delays the other covers, and a control that shows up later is covered as soon as it is found.
+- **Covers stay on top and in place.** Covered data inside a modal `<dialog>`, a popover, a fullscreen
+  element or a layer drawn above the page is covered above it, not under it. Covers follow CSS `zoom` and
+  transforms of the page, appear in the same frame as an element added to the page, and a pattern finds an
+  e-mail address split by inline markup or a `<br>`. The limits that remain are in the redaction docs.
+- **Selenium covers frames from their first frame.** Frames, including ones from another site, get their
+  covers as they load, and they are checked before every shot, not only at the end. A frame the cover
+  script should reach and did not stops the run, with the reason in `failure.json` and the console.
+- **A frame where no script may run is covered whole.** In a film that covers anything, an `<iframe>`
+  sandboxed without `allow-scripts` is covered as one block from its first frame (Playwright, Selenium and
+  Playwright Test), with a warning
+  naming it. A frame sandboxed by a `Content-Security-Policy: sandbox` header instead of the attribute is
+  not recognised: cover its `<iframe>` with a selector. Patterns also read `placeholder` text and the chosen option of a `<select>`.
+- **The secret scan reads the start and the end.** Besides scene changes and one frame every 3 seconds it
+  reads the first frame after the fade-in and the last frame, so a short film is no longer read only while
+  it is black.
+- **Programs are found where they are installed.** On Windows Cueline starts `ffmpeg`, `node`, `piper`,
+  `dotnet`, `cmd`, `powershell`, `nvidia-smi` and the rest by their full path (its own folders, System32,
+  absolute `PATH` entries), never from the current or project folder.
+- **Less text leaves your machine unchecked.** Secrets in error messages and test output are hidden
+  (`[hidden]`) in `failure.json`, the console and MCP answers. A private key printed over many lines is hidden whole. The .NET side hides what the secret scan
+  finds, including card numbers, IBANs, PESEL and NIP; the npm package hides passwords, keys, tokens,
+  e-mail addresses and the user name in home folder paths, not card numbers, IBANs, PESEL or NIP. When a cloud voice is used, Cueline says
+  once per render that the narration text goes to that provider. A wrong value in
+  `GOOGLE_APPLICATION_CREDENTIALS` is no longer printed. Voice provider requests no longer follow
+  redirects.
+- **The npm package carries the Playwright driver** that title cards, captions, HTML clips and `cueline shoot`
+  need; in 2.0.0 these failed with *Driver not found*.
+- `--help` after any command only prints help (exit code 0), so `cueline install <tool> --help` downloads
+  nothing. An unknown command is an error.
+- `cueline doctor` reports a Cueline Voice that is installed but not running as a warning.
+- A story name or language that does not fit a safe shape is refused before it goes into the test
+  command.
+- A `\u` escape in a lenient JSON file must have four hexadecimal digits, and the error points at the
+  right column.
+- When the desktop frame guard stops a film, the story's test gets a `CuelineException` it can catch
+  (it was an internal type the test could not name).
+
 ## 2.0.0
 
 The first release on nuget.org and npm. It cleans up the public C# API before it is frozen, so a project on
