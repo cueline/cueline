@@ -142,7 +142,18 @@ internal static partial class LexiconTool
         output.WriteLine($"engine     {spoken.Engine} · {spoken.Voice} · {lang}");
         output.WriteLine($"screen     {new Pronunciation(render.Pronounce).Write(text)}");
         output.WriteLine($"sent       {made.Preview(line, spoken, lang)}");
-        output.WriteLine($"cache key  {SpeechKey.For(line.Canonical, spoken.Engine, spoken.CacheVoice, lang)}");
+        try
+        {
+            var cacheVoice = made.CacheVoiceAsync(spoken, CancellationToken.None).AsTask().GetAwaiter().GetResult();
+
+            output.WriteLine($"cache key  {SpeechKey.For(line.Canonical, spoken.Engine, cacheVoice, lang)}");
+        }
+        catch (RenderException ex)
+        {
+            // Cueline Voice says a voice's revision only while it runs.
+            output.WriteLine($"cache key  not known: {ex.Message}");
+        }
+
 
         // Each headword the render finds in the sentence, with the file it comes from, so a word said wrongly
         // is fixed where it is written. The render's own reading decides: tokens expanded, brackets taken out,

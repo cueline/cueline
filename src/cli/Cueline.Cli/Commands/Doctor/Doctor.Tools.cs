@@ -140,6 +140,9 @@ internal static partial class Doctor
         {
             output.WriteLine($"browser          Chromium {driver.Revision} for Playwright {driver.Version}  {Path.Combine(store, $"chromium-{driver.Revision}")}");
 
+            if (hasNode)
+                await StartAsync(BrowserEngine.Node, driver.Package, machine, output, fixes);
+
             return fixes;
         }
 

@@ -11,6 +11,7 @@ import { toJson, type JsonValue } from './json';
 import type { RunKind } from './contract';
 import type { Step } from './step';
 import { CONTRACT_VERSION } from './story';
+import { hideSecrets } from './secrets';
 
 /** Name this file always has, in the run's own folder. */
 export const FAILURE_FILE = 'failure.json';
@@ -53,7 +54,10 @@ export function failureJson(
   const cue: Record<string, JsonValue> = {};
   if (failed) for (const l of failed.step.languages) cue[l] = failed.step.cuesFor(l).join(' ');
 
-  const kept = message.length > MESSAGE_LIMIT ? message.slice(0, MESSAGE_LIMIT) + ' …' : message;
+  // Hidden before it is cut: a secret cut in half is no longer recognised.
+  const said = hideSecrets(message);
+  const kept = said.length > MESSAGE_LIMIT ? said.slice(0, MESSAGE_LIMIT) + ' …' : said;
+  const locator = locatorIn(message);
 
   return toJson({
     cueline: CONTRACT_VERSION,
@@ -66,8 +70,8 @@ export function failureJson(
     cue,
     exception: errorName(error),
     message: kept,
-    locator: locatorIn(message),
-    source: sourceOf(error),
+    locator: locator === undefined ? undefined : hideSecrets(locator),
+    source: sourceOf(error).map(hideSecrets),
     screenshot,
   });
 }

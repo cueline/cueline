@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+using Cueline.Render.Scan;
+
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -200,7 +202,13 @@ internal sealed partial class CuelineTools(ProjectHolder holder, ChildLauncher c
 
         var started = DateTime.UtcNow;
         var limit = TimeSpan.FromSeconds(Math.Clamp(timeoutSeconds, 30, MaxRenderSeconds));
-        var run = await ChildProcess.RunAsync(cueline, arguments, Project.Root, limit, line => Say(line), cancellationToken);
+        // Progress arrives a line at a time: a private key across lines is hidden whole, not line by line.
+        var hider = new SecretDetectors.LineByLine();
+        var run = await ChildProcess.RunAsync(cueline, arguments, Project.Root, limit, line =>
+        {
+            if (hider.Next(line) is { } shown)
+                Say(shown);
+        }, cancellationToken);
 
         var report = Keep(work, arguments, run);
         var failures = Failures(work).ToList();

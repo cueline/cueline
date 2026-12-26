@@ -162,10 +162,27 @@ internal sealed partial class Cutter(CutOptions? options = null, string command 
 
         // How long the end slate is, written into the film itself, so that a "What's new" film cut out
         // of this one later leaves out exactly this slate — not whatever cueline.json says by then.
-        if (plan.TrailMs is > 0 and var trail)
-            arguments.AddRange(["-metadata", $"comment={TrailTag}{trail.ToString(CultureInfo.InvariantCulture)}"]);
+        arguments.AddRange(Tags(plan.TrailMs is > 0 and var trail ? $"{TrailTag}{trail.ToString(CultureInfo.InvariantCulture)}" : null));
 
         return arguments;
+    }
+
+    /// <summary>
+    /// The film's own tags: its comment — <paramref name="trail"/> first, then the AI-narration notice — and
+    /// the notice's keyword. A film nobody narrates gets no notice.
+    /// </summary>
+    internal IReadOnlyList<string> Tags(string? trail = null)
+    {
+        if (_options.Narrators.Count == 0)
+            return trail is null ? [] : ["-metadata", $"comment={trail}"];
+
+        var notice = NarrationNotice.Comment(_options.Narrators);
+
+        return
+        [
+            "-metadata", $"comment={(trail is null ? notice : $"{trail}; {notice}")}",
+            "-metadata", $"keywords={NarrationNotice.Keyword}",
+        ];
     }
 
     /// <summary>

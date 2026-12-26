@@ -28,6 +28,19 @@ story (a test) --records--> the contract files --> cueline render --> films, sub
 3. **Render.** `cueline render` says the cues, fits the recording to the speech and writes the films.
    Narration already said costs nothing the second time.
 
+## What it does for you
+
+- **Voices.** Piper by default (free, offline); Cueline Voice, a free program for Polish and English on a
+  Windows computer with an NVIDIA card (`cueline install voice`); Azure, ElevenLabs, Google, OpenAI; Windows
+  voices (Microsoft does not say clearly whether they may be used in published films, so check its terms).
+  `cueline init`, `cueline doctor` and the MCP tool `suggest_voice` say when Cueline Voice can be used.
+- **Safer to publish.** `.Redact(...)` covers data before a frame is recorded, and the render warns about
+  what it could not cover. Every render reads the finished film for secrets (a warning by default; reading
+  pictures needs Windows).
+- **Honest narration.** A narrated film says its narration is AI-generated, in its MP4 tags and description
+  (`"markAiNarration"`).
+- **For agents.** `cueline mcp`, and `cueline mcp --beginner` for people who do not program.
+
 ## Threads
 
 Cueline has four threads. Each one plays a story as a test and hands the same files to the same
@@ -64,7 +77,7 @@ cueline init my-tutorials --start https://localhost:5001 && cd my-tutorials   # 
 dotnet build
 cueline install ffmpeg        # once per machine
 cueline install browsers      # once per Playwright version
-cueline install piper         # the free voice, no account
+cueline install piper         # the default voice: free, no account; it names its licence and asks first
 cueline doctor                # what is still missing, and the command that fixes it
 cueline render bin/Debug/net10.0/MyTutorials.dll how-to-get-started
 ```
@@ -82,9 +95,9 @@ You need Node.js. No .NET anywhere.
 ```
 npm init playwright@latest
 npm i -D @cueline/cli @cueline/e2e
-npx cueline init
-npx cueline doctor
-npx cueline render how-to-get-started
+npx --no-install cueline init
+npx --no-install cueline doctor
+npx --no-install cueline render how-to-get-started
 ```
 
 `cueline init` finds Playwright Test in `package.json` and adds Cueline beside the tests, with a
@@ -106,7 +119,7 @@ carries from others, the voices included, has licences of its own:
 
 **Disclaimer.** Cueline is provided "as is", without warranty of any kind. Check what it makes (films,
 guides, subtitles, narration) before you publish it: that it is correct, that it shows no secrets or
-personal data, and that you may use the voices and music in it. `cueline scan` helps find secrets, but
-does not replace looking.
+personal data, and that you may use the voices and music in it. Every render reads the
+finished film for secrets, and `cueline scan` reads one on demand; neither replaces looking.
 
 Contributing: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). Security: [.github/SECURITY.md](.github/SECURITY.md).

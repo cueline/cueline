@@ -65,7 +65,8 @@ internal static partial class FailureFile
 
         var failed = exception.Data[StepKey] as FailedStep;
         var shown = Unwrap(exception);
-        var message = shown.Message.Length > MessageLimit ? shown.Message[..MessageLimit] + " …" : shown.Message;
+        var said = Render.Scan.SecretDetectors.Hide(shown.Message);
+        var message = said.Length > MessageLimit ? said[..MessageLimit] + " …" : said;
 
         return new FailureDocument(
             Json.FormatVersion,
@@ -80,7 +81,7 @@ internal static partial class FailureFile
                 : failed.Step.Languages.ToDictionary(l => l, l => string.Join(" ", failed.Step.CuesFor(l)), StringComparer.Ordinal),
             shown.GetType().Name,
             message,
-            LocatorIn(exception),
+            LocatorIn(exception) is { } locator ? Render.Scan.SecretDetectors.Hide(locator) : null,
             SourceOf(exception, failed?.Step),
             screenshot);
     }

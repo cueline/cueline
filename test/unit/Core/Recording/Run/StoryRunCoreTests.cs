@@ -110,6 +110,66 @@ public sealed class StoryRunCoreTests
             Assert.Null(core.PlayOptionsFor(isEpisode: false, still).TakeStill);
     }
 
+    /// <summary>
+    /// Why: a check made as the browser closes stops the run; without failure.json the command line could not say why.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task A_failure_while_closing_is_written_down_with_its_reason()
+    {
+        using var _ = RunVariables.Record();
+        var run = new ClosingRun();
+        await run.OpenAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        // Where the run writes: found from the test's own folder, as the run finds it.
+        var file = Path.Combine(RunFiles.FailureFolderFor(run.Slug, AppContext.BaseDirectory)!, "failure.json");
+
+        try
+        {
+            await Assert.ThrowsAsync<CuelineException>(() => run.CloseAsync(TestContext.Current.CancellationToken));
+
+            var written = await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken);
+            Assert.Contains("was NOT covered", written, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    private sealed record ClosingOptions : StoryOptions;
+
+    private sealed class ClosingRun() : StoryRun<ClosingOptions, IScene>(typeof(AStory), new ClosingOptions(), _ => null!)
+    {
+        internal override string Opens => "browser";
+
+        private protected override string NotOpen => "not open";
+
+        private protected override Task<IStorySession<IScene>> StartAsync(ClosingOptions asked, CancellationToken cancellationToken)
+            => Task.FromResult<IStorySession<IScene>>(new FailsToClose());
+    }
+
+    private sealed class FailsToClose : IStorySession<IScene>
+    {
+        public IScene Stage => null!;
+
+        public IReadOnlyList<Take> Takes => [];
+
+        public bool Filmed => false;
+
+        public int? RedactedPlaces => null;
+
+        public Task<Timeline> PlayAsync(IEnumerable<Step> story, PlayOptions options, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<StepStill> TakeStillAsync(int step, IReadOnlyList<Mark> marks, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task NewTakeAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<bool> PhotographAsync(string path) => Task.FromResult(false);
+
+        public ValueTask DisposeAsync() => ValueTask.FromException(new CuelineException("The frame was NOT covered."));
+    }
+
     private sealed class AStory
     {
         private IEnumerable<Step> Story() => [Step.Do(() => Task.CompletedTask).Cue("en", "A step.")];

@@ -50,6 +50,17 @@ internal static partial class Templates
             options.Languages.Select(l => $"    {Json(l)}: {{ \"engine\": {Json(options.Voices[l].Engine)}, \"voice\": {Json(options.Voices[l].Voice)} }}")));
         text.Append("\n  },\n\n");
 
+        if (options.MarkAiNarration is { } marked)
+        {
+            text.Append(CultureInfo.InvariantCulture, $$"""
+                  // Whether a film says, in its MP4 tags and its description, that its narration is
+                  // AI-generated. Disclosure can be a legal duty, e.g. EU AI Act, article 50.
+                  "markAiNarration": {{(marked ? "true" : "false")}},
+
+
+                """);
+        }
+
         if (options.Target == FilmTarget.Web)
         {
             text.Append(options.HasStart

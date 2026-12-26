@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 using Cueline.Artifacts;
 using Cueline.Cli;
 using Cueline.Cli.Commands;
@@ -35,7 +37,16 @@ public sealed class InitWizardTests : IDisposable
         {
             var relative = Path.GetRelativePath(plain, file);
 
-            Assert.Equal(File.ReadAllText(file), File.ReadAllText(Path.Combine(asked, relative)));
+            var written = File.ReadAllText(Path.Combine(asked, relative));
+
+            // The question's answer is written down where it can be seen and changed; --yes writes nothing.
+            if (relative == "cueline.json")
+            {
+                Assert.Contains("\"markAiNarration\": true", written, StringComparison.Ordinal);
+                written = Regex.Replace(written, @"[ \t]*// Whether a film says.*?""markAiNarration"": true,\r?\n\r?\n", string.Empty, RegexOptions.Singleline);
+            }
+
+            Assert.Equal(File.ReadAllText(file), written);
         }
     }
 
@@ -60,6 +71,7 @@ public sealed class InitWizardTests : IDisposable
             "",               // en: suggested voice
             "azure",          // pl: azure
             "",               // pl: suggested voice
+            "",               // AI mark: yes
             "outline",        // highlight
             "2",              // click: none
             "1920x1080",      // size
@@ -122,7 +134,7 @@ public sealed class InitWizardTests : IDisposable
     {
         var folder = Folder("again", "retry");
         var output = new StringWriter();
-        var answers = string.Join('\n', "", "desktop", "junit", "7", "nunit", "", "en", "", "", "", "", "", "huge", "1920x1080", "", "", "y");
+        var answers = string.Join('\n', "", "desktop", "junit", "7", "nunit", "", "en", "", "", "", "", "", "", "huge", "1920x1080", "", "", "y");
 
         Init.Start(folder, null, null, null, yes: false, Keyboard(output, answers));
 
@@ -144,7 +156,7 @@ public sealed class InitWizardTests : IDisposable
     {
         var folder = Folder("no", "declined");
         var output = new StringWriter();
-        var answers = string.Concat(Enumerable.Repeat("\n", 14)) + "n\n";
+        var answers = string.Concat(Enumerable.Repeat("\n", 15)) + "n\n";
 
         var exit = Init.Start(folder, null, null, null, yes: false, Keyboard(output, answers));
 
@@ -194,6 +206,36 @@ public sealed class InitWizardTests : IDisposable
         Assert.DoesNotContain("Project name", output.ToString());
         Assert.Equal("mine", File.ReadAllText(Path.Combine(folder, "README.md")));
     }
+
+    /// <summary>
+    /// Why: ElevenLabs has no voice to suggest, so whoever types one has to be told where to find it first.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void Says_where_to_find_an_elevenlabs_voice_before_asking_for_it()
+    {
+        var folder = Folder("eleven", "voiced");
+        var output = new StringWriter();
+        var answers = string.Join('\n', "", "web", "xunit", "", "", "elevenlabs", "my-voice-id")
+            + string.Concat(Enumerable.Repeat("\n", 20));
+
+        Init.Start(folder, null, null, null, yes: false, Keyboard(output, answers));
+
+        var text = output.ToString();
+        var note = text.IndexOf("Type the voice id of a voice in your ElevenLabs", StringComparison.Ordinal);
+        var question = text.IndexOf("Voice for 'en' (elevenlabs)", StringComparison.Ordinal);
+
+        Assert.InRange(note, 0, question - 1);
+        Assert.Equal(new VoiceEntry("elevenlabs", "my-voice-id"), ProjectConfig.Load(folder).Voices["en"]);
+    }
+
+    /// <summary>
+    /// Why: a suggested default voice of ElevenLabs stops working after 31 December 2026.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void No_elevenlabs_voice_is_suggested()
+        => Assert.Empty(VoiceChoices.Suggest("elevenlabs", Language.Parse("en")));
 
     private static Terminal Keyboard(TextWriter output, string answers) => new(new StringReader(answers), output, interactive: true);
 

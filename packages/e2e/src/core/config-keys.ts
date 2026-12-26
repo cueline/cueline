@@ -65,6 +65,7 @@ export const CONFIG_KEYS: readonly ConfigKeyRow[] = [
   ['elevenlabs.dictionary', 'bool', 'value', 'film'],
   ['wordTimings', 'bool', 'value', 'film'],
   ['paragraphPauseMs', 'number', 'value', 'film'],
+  ['markAiNarration', 'bool', 'value', 'film'],
   ['cacheDirectory', 'string', 'value', 'project'],
   ['paths', 'json', 'section', 'film'],
   ['paths.films', 'string', 'value', 'film'],

@@ -102,7 +102,7 @@ internal static class Scan
     /// </summary>
     public static string Mode(string? asked)
     {
-        var mode = string.IsNullOrWhiteSpace(asked) ? Off : asked.Trim().ToLowerInvariant();
+        var mode = string.IsNullOrWhiteSpace(asked) ? Warn : asked.Trim().ToLowerInvariant();
 
         return mode is Off or Warn or Fail
             ? mode
@@ -142,7 +142,7 @@ internal static class Scan
         {
             report = await new SecretScan(reader, entry.Allow).ScanAsync(film, temporary);
         }
-        catch (RenderException ex) when (mode == Warn)
+        catch (Exception ex) when (mode == Warn && ex is not OperationCanceledException)
         {
             // The film is cut and fine; a scan that could not run is no reason to lose its subtitles and guide.
             Console.Error.WriteLine($"WARNING: the film could not be scanned for secrets: {ex.Message}");
@@ -180,5 +180,89 @@ internal static class Scan
             $"The film may show secrets, so it was set aside as '{setAside}' and there is no finished film." +
             $"{Environment.NewLine}{lines}{Environment.NewLine}" +
             "Hide them in the story (redaction), or — when one is shown on purpose — add it to \"encoding.secretScan.allow\" in cueline.json.");
+    }
+
+    /// <summary>
+    /// The scan of what is published beside a film: <paramref name="texts"/> as they are written (the
+    /// subtitles), and <paramref name="pictures"/> read with OCR (the guide's). Under <c>"warn"</c> it
+    /// says what it saw and returns nothing; under <c>"fail"</c> it returns the files that showed
+    /// something, with the report, for the caller to remove and stop.
+    /// </summary>
+    internal static async Task<(IReadOnlyList<string> Files, string Report)> BesideAsync(
+        string mode, SecretScanEntry entry, IReadOnlyList<(string File, IReadOnlyList<string> Lines)> texts,
+        IReadOnlyList<string> pictures, string? language, Func<string?, (ITextReader? Reader, string? Why)>? readers = null)
+    {
+        if (mode == Off)
+            return ([], string.Empty);
+
+        var shown = new List<string>();
+        var lines = new List<string>();
+        var reader = pictures.Count > 0 ? (readers ?? OnThisMachine)(language).Reader : null;
+        var scan = new SecretScan(reader ?? NoText.Instance, entry.Allow);
+
+        if (reader is null && pictures.Count > 0)
+        {
+            Console.Error.WriteLine(
+                $"WARNING: {pictures.Count} picture(s) not scanned: no text recognition available ({pictures[0]}" +
+                $"{(pictures.Count > 1 ? " and others" : string.Empty)})");
+        }
+
+        void Look(string file, IReadOnlyList<string> read)
+        {
+            var (findings, _) = scan.Find([(0, read)]);
+
+            if (findings.Count == 0)
+                return;
+
+            shown.Add(file);
+            lines.AddRange(findings.Select(f => $"{file}  visible {f.Kind}: {f.Masked}"));
+        }
+
+        foreach (var (file, read) in texts)
+            Look(file, read);
+
+        foreach (var picture in reader is null ? [] : pictures)
+        {
+            try
+            {
+                Look(picture, await reader!.ReadLinesAsync(picture, CancellationToken.None));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Console.Error.WriteLine($"WARNING: '{picture}' could not be scanned for secrets: {ex.Message}");
+
+                // "fail" promises that nothing unread passes.
+                if (mode == Fail)
+                {
+                    shown.Add(picture);
+                    lines.Add($"{picture}  could not be scanned");
+                }
+            }
+        }
+
+        if (lines.Count == 0)
+            return ([], string.Empty);
+
+        var report = string.Join(Environment.NewLine, lines);
+
+        if (mode == Warn)
+        {
+            Console.Error.WriteLine($"WARNING: files written beside the film may show secrets:{Environment.NewLine}{report}");
+
+            return ([], string.Empty);
+        }
+
+        return (shown, report);
+    }
+
+    /// <summary>Stands in where no picture is read: texts need no OCR, so they are scanned on any system.</summary>
+    private sealed class NoText : ITextReader
+    {
+        public static readonly NoText Instance = new();
+
+        public string Name => "none";
+
+        public Task<IReadOnlyList<string>> ReadLinesAsync(string path, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<string>>([]);
     }
 }

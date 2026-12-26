@@ -22,6 +22,8 @@ internal sealed class Narrator
     private readonly IDurationProbe _probe;
     private readonly SpeechCache _cache;
 
+    private readonly HashSet<string> _noticed = new(StringComparer.Ordinal);
+
     /// <inheritdoc cref="Narrator"/>
     public Narrator(
         RenderConfig config,
@@ -54,7 +56,13 @@ internal sealed class Narrator
         foreach (var language in spokenIn)
         {
             var choice = _config.VoiceFor(language);
+
+            // Here rather than where a clip is said: a film made from cached clips is published all the same.
+            if (choice.Engine == CloudEngines.Windows && CloudEngines.IsBuiltIn(choice.Engine, _config) && _noticed.Add(choice.Engine))
+                Console.Error.WriteLine($"speech     {WindowsSpeechEngine.PublishingNotice}");
+
             var spoken = new List<VoiceStepEntry>();
+            var narrators = new List<VoiceNarrator>();
 
             foreach (var step in steps.Steps)
             {
@@ -62,7 +70,7 @@ internal sealed class Narrator
                     continue;
 
                 var entry = await SpeakAsync(
-                    paragraphs, number, language, choice, outputDirectory, report, warnings, cancellationToken);
+                    paragraphs, number, language, choice, outputDirectory, narrators, report, warnings, cancellationToken);
 
                 spoken.Add(entry);
 
@@ -72,7 +80,7 @@ internal sealed class Narrator
                     longest[key] = entry.Ms;
             }
 
-            languages[language] = new VoiceLanguage(choice.Voice, spoken);
+            languages[language] = new VoiceLanguage(choice.Voice, spoken) { Narrators = [.. narrators.Distinct()] };
         }
 
         var document = new VoiceDocument(Json.FormatVersion, steps.Slug, languages, longest);
@@ -91,6 +99,7 @@ internal sealed class Narrator
         Language language,
         VoiceChoice choice,
         string outputDirectory,
+        List<VoiceNarrator> narrators,
         Counters report,
         List<string> warnings,
         CancellationToken cancellationToken)
@@ -102,6 +111,7 @@ internal sealed class Narrator
         for (var i = 0; i < paragraphs.Count; i++)
         {
             var (line, voice, engine) = Prepare(paragraphs[i], language, choice, warnings);
+            narrators.Add(new VoiceNarrator(voice.Engine, voice.Voice));
             CachedClip clip;
             IReadOnlyList<VoiceWord>? words;
 
@@ -189,7 +199,7 @@ internal sealed class Narrator
     private async Task<(CachedClip Clip, IReadOnlyList<VoiceWord>? Words)> FindOrSpeakAsync(
         SpokenLine line, VoiceChoice voice, ISpeechEngine engine, Language language, Counters report, CancellationToken cancellationToken)
     {
-        var key = SpeechKey.For(line.Canonical, voice.Engine, voice.CacheVoice, language);
+        var key = SpeechKey.For(line.Canonical, voice.Engine, await engine.CacheVoiceAsync(voice, cancellationToken), language);
 
         if (_cache.Find(key, engine.Extension) is { } clip)
         {
@@ -222,6 +232,8 @@ internal sealed class Narrator
 
         var temporary = Path.Combine(folder, $"cueline-{Guid.NewGuid():N}.{engine.Extension}");
 
+        NoticeCloud(choice.Engine);
+
         try
         {
             var result = await engine.SpeakAsync(
@@ -239,6 +251,27 @@ internal sealed class Narrator
         {
             if (File.Exists(temporary))
                 File.Delete(temporary);
+        }
+    }
+
+    /// <summary>Says once, before the first sentence goes out, which service the narration's text is sent to.</summary>
+    private void NoticeCloud(string engine)
+    {
+        if (CloudEngines.IsBuiltIn(engine, _config) && engine is not (CloudEngines.Windows or CloudEngines.CuelineVoice) && _noticed.Add(engine))
+        {
+            var provider = engine switch
+            {
+                CloudEngines.Azure => "Azure AI Speech",
+                CloudEngines.ElevenLabs => "ElevenLabs",
+                CloudEngines.Google => "Google Cloud Text-to-Speech",
+                _ => "OpenAI",
+            };
+
+            Console.Error.WriteLine(
+                $"speech     narration text is sent to {provider}; redaction does not cover it, so keep secrets and personal data out of it");
+
+            if (engine == CloudEngines.OpenAi)
+                Console.Error.WriteLine($"speech     {CloudEngines.OpenAiNotice}");
         }
     }
 

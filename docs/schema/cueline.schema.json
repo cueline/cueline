@@ -55,8 +55,8 @@
       ]
     },
     "engines": {
-      "description": "How to run each speech engine that is a program on the machine. The key is the engine's name, used as \"engine\" in \"voices\". Piper is defined out of the box; azure, elevenlabs and google are built in and need no entry here. An entry under a built-in name replaces the built-in engine.",
-      "markdownDescription": "How to run each speech engine that is a program on the machine. The key is the engine's name, used as `\"engine\"` in `\"voices\"`.\n\n`piper` is defined out of the box; `azure`, `elevenlabs` and `google` are built in and need no entry here. An entry under a built-in name replaces the built-in engine.",
+      "description": "How to run each speech engine that is a program on the machine. The key is the engine's name, used as \"engine\" in \"voices\". Piper is defined out of the box; azure, elevenlabs, google, openai, windows and cueline-voice are built in and need no entry here. An entry under a built-in name replaces the built-in engine.",
+      "markdownDescription": "How to run each speech engine that is a program on the machine. The key is the engine's name, used as `\"engine\"` in `\"voices\"`.\n\n`piper` is defined out of the box; `azure`, `elevenlabs`, `google`, `openai`, `windows` and `cueline-voice` are built in and need no entry here. An entry under a built-in name replaces the built-in engine.",
       "type": "object",
       "additionalProperties": {
         "$ref": "#/definitions/engine"
@@ -298,6 +298,15 @@
       "type": "integer",
       "minimum": 0,
       "default": 400
+    },
+    "markAiNarration": {
+      "description": "Whether a film says its narration is AI-generated: in its MP4 tags and in a sentence at the end of its description. It concerns the narration only, never the whole film; a silent film gets neither. The creator's choice; left out, the narration is marked. Disclosure can be a legal duty, e.g. EU AI Act, article 50.",
+      "markdownDescription": "Whether a film says its narration is AI-generated: in its MP4 tags and in a sentence at the end of its description. It concerns the narration only, never the whole film; a silent film gets neither. The creator's choice; left out, the narration is marked. Disclosure can be a legal duty, e.g. EU AI Act, article 50.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": true
     },
     "wordTimings": {
       "description": "Ask the speech service when each word is said, where it can tell — azure (through its batch synthesis API, slower than the quick call), google (SSML marks through v1beta1) and elevenlabs (with-timestamps) — and keep it beside each clip and in voice.json. Used by [[at:...]] marked words and word-by-word subtitles, which estimate the times where the service cannot tell (piper, a program). Off unless turned on; clips made before keep no timings and are not said again to get them.",
@@ -1558,14 +1567,14 @@
           "default": "fail"
         },
         "secretScan": {
-          "description": "Read the finished film for secrets with OCR (Windows only) before it is called finished: e-mail addresses, tokens and keys, passwords, card and IBAN numbers, PESEL and NIP. Off unless asked; cueline scan does the same on demand.",
-          "markdownDescription": "Read the finished film for secrets with OCR (Windows only) before it is called finished: e-mail addresses, tokens and keys, passwords, card and IBAN numbers, PESEL and NIP. Off unless asked; `cueline scan` does the same on demand. The report gives the moment, the kind and never more of what was seen than its first and last two characters.",
+          "description": "Read the finished film for secrets with OCR (Windows only) before it is called finished: e-mail addresses, tokens and keys, passwords, card and IBAN numbers, PESEL and NIP. The guide pictures, the subtitles and the picture of a failed step are read too. A warning by default; cueline scan reads a film on demand.",
+          "markdownDescription": "Read the finished film for secrets with OCR (Windows only) before it is called finished: e-mail addresses, tokens and keys, passwords, card and IBAN numbers, PESEL and NIP. The guide pictures, the subtitles and the picture of a failed step are read too. A warning by default; `cueline scan` reads a film on demand. The report gives the moment, the kind and never more of what was seen than its first and last two characters.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
             "mode": {
-              "description": "\"off\" does not look (the default), \"warn\" says what it saw and keeps the film, \"fail\" sets the film aside and stops the render.",
-              "markdownDescription": "`\"off\"` does not look (the default), `\"warn\"` says what it saw and keeps the film, `\"fail\"` sets the film aside and stops the render. Where there is no OCR (Linux, macOS) the scan is skipped with a note, never failed.",
+              "description": "\"off\" does not look, \"warn\" (the default) says what it saw and keeps the film, \"fail\" sets the film aside and stops the render.",
+              "markdownDescription": "`\"off\"` does not look, `\"warn\"` (the default) says what it saw and keeps the film, `\"fail\"` sets the film aside and stops the render. Where there is no OCR (Linux, macOS) the scan is skipped with a note, never failed.",
               "type": "string",
               "enum": [
                 "off",
@@ -1577,7 +1586,7 @@
                 "Say what was seen, with when, and keep the film.",
                 "Set the film aside and stop the render."
               ],
-              "default": "off"
+              "default": "warn"
             },
             "allow": {
               "description": "What may be seen: regular expressions, each matched against the whole of a finding, case ignored. Addresses at example.com, example.org, example.net and the .test, .example, .invalid and .localhost domains are always allowed.",
@@ -2261,8 +2270,8 @@
       "additionalProperties": false,
       "properties": {
         "engine": {
-          "description": "Who speaks: \"piper\" (free, offline), \"azure\", \"elevenlabs\", \"google\" or \"openai\" (built in; need an account and a key), or the name of an engine of your own in \"engines\".",
-          "markdownDescription": "Who speaks: `\"piper\"` (free, offline), `\"azure\"`, `\"elevenlabs\"`, `\"google\"` or `\"openai\"` (built in; need an account and a key), or the name of an engine of your own in `\"engines\"`.",
+          "description": "Who speaks: \"piper\" (free, offline), \"azure\", \"elevenlabs\", \"google\" or \"openai\" (built in; need an account and a key), \"windows\" (built in; free, offline, the voices installed in Windows), \"cueline-voice\" (built in; free, the Cueline Voice program on this computer), or the name of an engine of your own in \"engines\".",
+          "markdownDescription": "Who speaks: `\"piper\"` (free, offline), `\"azure\"`, `\"elevenlabs\"`, `\"google\"` or `\"openai\"` (built in; need an account and a key), `\"windows\"` (built in; free, offline, the voices installed in Windows), `\"cueline-voice\"` (built in; free, the Cueline Voice program on this computer), or the name of an engine of your own in `\"engines\"`.",
           "anyOf": [
             {
               "type": "string",
@@ -2271,14 +2280,18 @@
                 "azure",
                 "elevenlabs",
                 "google",
-                "openai"
+                "openai",
+                "windows",
+                "cueline-voice"
               ],
               "enumDescriptions": [
                 "Piper: free, offline, no account. The voice is the model's name or path.",
                 "Azure AI Speech: neural voices. Key in CUELINE_AZURE_SPEECH_KEY and CUELINE_AZURE_SPEECH_REGION.",
                 "ElevenLabs: very natural voices, every language. Key in CUELINE_ELEVENLABS_API_KEY.",
                 "Google Cloud Text-to-Speech. Key in CUELINE_GOOGLE_TTS_API_KEY, or a service account file in GOOGLE_APPLICATION_CREDENTIALS.",
-                "OpenAI text to speech: built-in voices that speak every language (marin, coral, ...). Key in CUELINE_OPENAI_API_KEY, or OPENAI_API_KEY."
+                "OpenAI text to speech: built-in voices that speak every language (marin, coral, ...). Key in CUELINE_OPENAI_API_KEY, or OPENAI_API_KEY.",
+                "The voices installed in Windows: free, offline, no key.",
+                "Cueline Voice, the program on this computer: free, offline, NVIDIA GPU. Voices cv-f1 to cv-o2; start it with cueline-voice.cmd."
               ]
             },
             {
@@ -2295,8 +2308,8 @@
           ]
         },
         "voice": {
-          "description": "The voice exactly as the engine names it. `cueline voices --lang <language>` lists them; `cueline voices --sample <language>` says a sentence. Piper: the model (en_US-ljspeech-high); Azure: the ShortName (en-US-AvaNeural); ElevenLabs: a voice id or a name from My Voices; Google: the voice's name (en-US-Wavenet-A); OpenAI: a built-in voice (marin).",
-          "markdownDescription": "The voice exactly as the engine names it. `cueline voices --lang <language>` lists them; `cueline voices --sample <language>` says a sentence.\n\n- piper: the model, `en_US-ljspeech-high`\n- azure: the ShortName, `en-US-AvaNeural`\n- elevenlabs: a voice id, or a name from *My Voices*\n- google: the voice's name, `en-US-Wavenet-A`\n- openai: a built-in voice, `marin`",
+          "description": "The voice exactly as the engine names it. `cueline voices --lang <language>` lists them; `cueline voices --sample <language>` says a sentence. Piper: the model (en_US-ljspeech-high); Azure: the ShortName (en-US-AvaNeural); ElevenLabs: a voice id or a name from My Voices; Google: the voice's name (en-US-Wavenet-A); OpenAI: a built-in voice (marin); cueline-voice: cv-f1 to cv-o2.",
+          "markdownDescription": "The voice exactly as the engine names it. `cueline voices --lang <language>` lists them; `cueline voices --sample <language>` says a sentence.\n\n- piper: the model, `en_US-ljspeech-high`\n- azure: the ShortName, `en-US-AvaNeural`\n- elevenlabs: a voice id, or a name from *My Voices*\n- google: the voice's name, `en-US-Wavenet-A`\n- openai: a built-in voice, `marin`\n- windows: a voice installed in Windows, `Paulina`\n- cueline-voice: `cv-f1`",
           "type": "string",
           "minLength": 1,
           "examples": [
@@ -2308,8 +2321,8 @@
           ]
         },
         "rate": {
-          "description": "How fast it is read: \"-8%\", \"+10%\", or a multiplier such as \"0.92\". Only azure (50-200%), elevenlabs (70-120%) and google (25-400%).",
-          "markdownDescription": "How fast it is read: `\"-8%\"`, `\"+10%\"`, or a multiplier such as `\"0.92\"`. Only `azure` (50–200%), `elevenlabs` (70–120%) and `google` (25–400%).",
+          "description": "How fast it is read: \"-8%\", \"+10%\", or a multiplier such as \"0.92\". Only azure (50-200%), elevenlabs (70-120%), google and openai (25-400%) windows (50-200%) and cueline-voice (70-130%).",
+          "markdownDescription": "How fast it is read: `\"-8%\"`, `\"+10%\"`, or a multiplier such as `\"0.92\"`. Only `azure` (50–200%), `elevenlabs` (70–120%), `google` and `openai` (25–400%) `windows` (50–200%) and `cueline-voice` (70–130%).",
           "type": [
             "string",
             "null"

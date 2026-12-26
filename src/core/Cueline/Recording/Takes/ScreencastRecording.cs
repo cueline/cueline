@@ -171,6 +171,8 @@ internal sealed class ScreencastRecording : IAsyncDisposable
             start.RedirectStandardError = true;
             start.CreateNoWindow = true;
 
+            ProgramStart.Resolve(start);
+
             using var process = Process.Start(start);
 
             if (process is null)

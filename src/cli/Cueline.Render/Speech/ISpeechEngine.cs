@@ -8,6 +8,17 @@ internal interface ISpeechEngine
     /// <summary>What it writes, without the dot.</summary>
     string Extension { get; }
 
+    /// <summary>
+    /// The voice as the speech cache keys it. An engine whose voices can change under the same name
+    /// adds what tells them apart.
+    /// </summary>
+    ValueTask<string> CacheVoiceAsync(VoiceChoice voice, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(voice);
+
+        return ValueTask.FromResult(voice.CacheVoice);
+    }
+
     /// <summary>Says one paragraph into a file.</summary>
     Task SpeakAsync(string text, string voice, Language language, string outputPath, CancellationToken cancellationToken);
 

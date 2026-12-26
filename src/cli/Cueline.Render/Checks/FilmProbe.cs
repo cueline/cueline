@@ -31,6 +31,10 @@ internal sealed class FilmProbe(string command = FfmpegCommands.Ffprobe) : IDura
     public async Task<int> TrailMsAsync(string path, CancellationToken cancellationToken = default)
         => ReadTrail(await ValueAsync(path, "format_tags=comment", select: null, cancellationToken));
 
+    /// <summary>Who a finished film says reads its narration, or none.</summary>
+    public async Task<IReadOnlyList<Cueline.Artifacts.VoiceNarrator>> NarratorsAsync(string path, CancellationToken cancellationToken = default)
+        => NarrationNotice.Read((await ValueAsync(path, "format_tags=comment", select: null, cancellationToken)).Trim().Trim('"'));
+
     /// <summary>Whether a film has any sound at all.</summary>
     public async Task<bool> HasAudioAsync(string path, CancellationToken cancellationToken = default)
         => !string.IsNullOrWhiteSpace(await ValueAsync(path, "stream=index", select: "a", cancellationToken));

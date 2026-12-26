@@ -5,16 +5,27 @@ namespace Cueline.Cli;
 
 /// <summary>
 /// What <c>cueline</c> does with its arguments: which command they name, and the exit code it ends
-/// with — 0 when it did what was asked, 1 for usage and for a problem in the project (said as a
+/// with — 0 when it did what was asked (help included), 1 for usage and for a problem in the project (said as a
 /// sentence), 2 for a fault in Cueline itself.
 /// </summary>
 internal static class CommandLine
 {
+    // Every name a command line may start with, the hidden one too.
+    private static readonly string[] Commands =
+    [
+        "init", "render", "stories", "describe", "index", "mcp", "whats-new", "doctor", "install", "voices", "speak", "lexicon",
+        "cut", "shoot", "poster", "scan", Installers.BrowserStart.Command, "--version", "-v",
+    ];
+
     /// <summary>Runs the command <paramref name="args"/> name and returns the exit code.</summary>
     public static async Task<int> RunAsync(string[] args)
     {
         try
         {
+            // Before anything is dispatched: someone asking how a command works must not have it run.
+            if (AskedForHelp(args))
+                return PrintHelp(args[0]);
+
             return args switch
             {
                 // Many films, one after another, each with its own result: several stories, --all, or an
@@ -29,7 +40,7 @@ internal static class CommandLine
                 ["stories", "--json"] => await JsonOutput.ToStandardAsync(json => Stories.RunContractJsonAsync(Directory.GetCurrentDirectory(), json)),
                 ["render", var assembly, var slug, .. var rest]
                     => FilmIndex.Renew(
-                        await Commands.Render.RunAsync(assembly, slug, RenderOptions.Parse(rest)), rest, Path.GetDirectoryName(Path.GetFullPath(assembly))!),
+                        await Cueline.Cli.Commands.Render.RunAsync(assembly, slug, RenderOptions.Parse(rest)), rest, Path.GetDirectoryName(Path.GetFullPath(assembly))!),
                 ["init", .. var rest] => Init.Start(
                     Arguments.Positional(rest, "--highlight", "--scroll", "--framework", "--target", "--start", "--languages",
                         "--project", "--driver", "--engine", "--voice", "--click", "--size", "--films", "--retention"),
@@ -77,7 +88,10 @@ internal static class CommandLine
                 ["poster", var film, .. var rest] => await Poster.RunAsync(film, Arguments.Option(rest, "--at")),
                 ["scan", var film, .. var rest] when !film.StartsWith('-') => await Scan.RunAsync(film, Arguments.Language(rest, "--lang")),
                 ["doctor", .. var rest] => await Doctor.RunAsync(fix: rest.Contains("--fix")),
+                // Doctor's own, not for people: see BrowserStart.
+                [Installers.BrowserStart.Command, var engine, var folder] => await Installers.BrowserStart.RunAsync(engine, folder),
                 ["--version"] or ["-v"] => Version(),
+                [var name, ..] when !Commands.Contains(name, StringComparer.Ordinal) => Unknown(name),
                 _ => Usage(),
             };
         }
@@ -112,7 +126,7 @@ internal static class CommandLine
     {
         var o = RenderOptions.Parse(rest);
 
-        return Commands.Render.RunContractAsync(
+        return Cueline.Cli.Commands.Render.RunContractAsync(
             Directory.GetCurrentDirectory(), slug, o.Language, o.Silent, o.Measure, o.FramesOnly, o.Flavours, o.Isolated, o.Formats, o.Variant, o.Strict);
     }
 
@@ -128,6 +142,58 @@ internal static class CommandLine
         Console.WriteLine(Help);
 
         return 1;
+    }
+
+    private static int Unknown(string name)
+    {
+        Console.Error.WriteLine($"cueline: unknown command '{name}'");
+
+        return Usage();
+    }
+
+    // A sentence to say ("--text", "lexicon show") may itself be "-h".
+    private static bool AskedForHelp(string[] args)
+    {
+        if (args is ["--help" or "-h", ..])
+            return true;
+
+        if (args.Length == 0 || !Commands.Contains(args[0], StringComparer.Ordinal))
+            return false;
+
+        for (var i = 1; i < args.Length; i++)
+        {
+            if (args[i] is "--help" or "-h" && args[i - 1] != "--text" && !(i == 2 && args is ["lexicon", "show", ..]))
+                return true;
+        }
+
+        return false;
+    }
+
+    // The command's own lines of the help; all of it for install and for a name it has none for.
+    private static int PrintHelp(string command)
+    {
+        var lines = Help.ReplaceLineEndings("\n").Split('\n');
+        var own = new List<string>();
+        var taking = false;
+
+        foreach (var line in lines)
+        {
+            if (line.StartsWith("  cueline ", StringComparison.Ordinal))
+                taking = line["  cueline ".Length..].Split(' ')[0] == command;
+            else if (!line.StartsWith("     ", StringComparison.Ordinal))
+                taking = false;
+
+            if (taking)
+                own.Add(line);
+        }
+
+        // The options listed apart are render's and cut's.
+        if (command is "render" or "cut")
+            own.AddRange(lines.SkipWhile(line => line != "Options").Prepend(string.Empty));
+
+        Console.WriteLine(command == "install" || own.Count == 0 ? Help : string.Join(Environment.NewLine, own));
+
+        return 0;
     }
 
     /// <summary>What <c>cueline</c> prints with no command, or one it does not know.</summary>
@@ -223,6 +289,12 @@ internal static class CommandLine
                               [--voice <name>]        ... one voice instead, e.g. pl_PL-gosia-medium
                               [--list [lang]]         ... list Piper's voices; + installed, * suggested
                               [--dry-run]             say what would be run, and run nothing
+                              [--yes] [-y]            piper: you agree to the publisher, licence, size
+                                                      and restrictions it names, so it does not ask
+              cueline install cueline-voice           download, install and start Cueline Voice (Windows, asks first)
+                                                      (or: cueline install voice)
+                              [--dry-run]             say what would be done, and do nothing
+                              [--yes] [-y]            agree to each download, so it does not ask
               cueline voices  [--lang <code>]         list the voices of each language's engine
                               [--engine <name>]       ... or of one engine: {VoiceChoices.EngineNames()}
               cueline voices  --sample <code>         say one sentence in the language's voice; prints the file

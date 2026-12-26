@@ -23,7 +23,7 @@ namespace Cueline.Cli.Installers;
 /// <para>
 /// <b>Every file is checked before it is used</b>: the programs against the SHA-256 pinned below,
 /// the default voices against SHA-256 pinned at one revision of the voice repository, and any other
-/// voice against the hashes Hugging Face's own API gives for it. Over HTTPS only. A file that does not
+/// voice against the hashes Hugging Face's own API gives for it at that revision. Over HTTPS only. A file that does not
 /// match is deleted, and nothing is installed.
 /// </para>
 /// </summary>
@@ -45,7 +45,7 @@ internal static partial class Piper
     /// <summary>The voice repository on Hugging Face.</summary>
     public const string VoicesRepository = PiperVoices.Repository;
 
-    /// <summary>The API that describes the voice repository: its current revision and each file's hash.</summary>
+    /// <summary>The API that describes the voice repository: each file's size and hash at a revision.</summary>
     public const string VoicesApi = "https://huggingface.co/api/models/rhasspy/piper-voices";
 
     /// <summary>The revision of the voice repository the pinned voices were checked at.</summary>
@@ -73,37 +73,37 @@ internal static partial class Piper
     /// The voices Cueline suggests for each language, pinned — each one whose model card names a clear,
     /// permissive licence: ljspeech — public domain (the LJ Speech dataset, trained from scratch);
     /// gosia, thorsten, davefx — CC0; siwis — CC-BY 4.0. (en_US-amy-medium, the earlier English
-    /// default, was dropped: its card says only "License: See URL".)
+    /// default, was dropped: its card says only "License: See URL".) At the pinned revision every one of
+    /// them but ljspeech was fine-tuned from the Lessac voice, which the install and the voice choices say.
     /// </summary>
     public static IReadOnlyList<PinnedVoice> Pinned { get; } =
     [
         new("en_US-ljspeech-high", "en/en_US/ljspeech/high",
             "5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a",
             "7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14",
-            "289f7421072d689a3d91f6c632f486af46f9b8b04417536104a4ea667b8a394b"),
+            "289f7421072d689a3d91f6c632f486af46f9b8b04417536104a4ea667b8a394b")
+        { Licence = "public domain", ModelSize = 114199011, ConfigSize = 4970, CardSize = 513 },
         new("pl_PL-gosia-medium", "pl/pl_PL/gosia/medium",
             "38f66464240ed74f186e6b7dc13c6e3b22e023426299f25c2b3cc9dfa9373fbc",
             "1aefb31a9d53ffe44a8163ff73ec833acb7a6253848f6bb0403d8a66f9c7510d",
-            "6b4de033dfff0da758bbe4d438fd87fbd917ab843bdd83f591fa0f32b8eb5780"),
+            "6b4de033dfff0da758bbe4d438fd87fbd917ab843bdd83f591fa0f32b8eb5780")
+        { Licence = "CC0", ModelSize = 63201294, ConfigSize = 4814, CardSize = 275 },
         new("de_DE-thorsten-medium", "de/de_DE/thorsten/medium",
             "7e64762d8e5118bb578f2eea6207e1a35a8e0c30595010b666f983fc87bb7819",
             "974adee790533adb273a1ac88f49027d2a1b8f0f2cf4905954a4791e79264e85",
-            "5196b5ab0794e6056263a1f37c18bec407b61ac187529bee29d1c366871e5c9e"),
+            "5196b5ab0794e6056263a1f37c18bec407b61ac187529bee29d1c366871e5c9e")
+        { Licence = "CC0", ModelSize = 63201294, ConfigSize = 4819, CardSize = 285 },
         new("fr_FR-siwis-medium", "fr/fr_FR/siwis/medium",
             "641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99",
             "39479916c2db192b5ac9764daddd0c744d83e023ad890c6976c0633ae4df8959",
-            "bd8b8d079d4d3d2c4cc20345889bbcd586d72f021a132f93357a763eb5232cce"),
+            "bd8b8d079d4d3d2c4cc20345889bbcd586d72f021a132f93357a763eb5232cce")
+        { Licence = "CC BY 4.0", ModelSize = 63201294, ConfigSize = 4875, CardSize = 284 },
         new("es_ES-davefx-medium", "es/es_ES/davefx/medium",
             "6658b03b1a6c316ee4c265a9896abc1393353c2d9e1bca7d66c2c442e222a917",
             "0e0dda87c732f6f38771ff274a6380d9252f327dca77aa2963d5fbdf9ec54842",
-            "420703b5d8ea239b729f13d83f31eea9bae5fcb89447de23ebc94aa8a4768f95"),
+            "420703b5d8ea239b729f13d83f31eea9bae5fcb89447de23ebc94aa8a4768f95")
+        { Licence = "CC0", ModelSize = 63201294, ConfigSize = 4817, CardSize = 276 },
     ];
-
-    /// <summary>
-    /// A client for downloads alone: a voice is sixty megabytes, and the shared client's timeout is
-    /// made for a sentence, not for that.
-    /// </summary>
-    private static readonly HttpClient Downloads = new() { Timeout = TimeSpan.FromMinutes(30) };
 
     /// <summary>The operating system as <see cref="PiperTool"/> names it.</summary>
     public static OSPlatform Platform(HostOs os) => os switch
@@ -168,7 +168,7 @@ internal static partial class Piper
         ArgumentNullException.ThrowIfNull(voices);
         ArgumentNullException.ThrowIfNull(output);
 
-        http ??= Downloads;
+        http ??= VerifiedDownload.Client;
 
         output.WriteLine(Purpose);
         output.WriteLine(Licences);
@@ -239,7 +239,7 @@ internal static partial class Piper
 
         var target = PiperTool.ReleaseFolder(home);
 
-        output.WriteLine($"Downloading Piper {PiperTool.Release} ({build.Size / 1_000_000.0:0.0} MB):");
+        output.WriteLine($"Downloading Piper {PiperTool.Release} ({VerifiedDownload.Megabytes(build.Size)}):");
         output.WriteLine($"  {build.Url}");
         output.WriteLine($"  SHA-256 must be {build.Sha256}");
         output.WriteLine($"It lands in {target}");
@@ -254,7 +254,7 @@ internal static partial class Piper
 
         try
         {
-            await DownloadAsync(http, build.Url, archive, build.Sha256, "sha256", build.Size, cancellationToken);
+            await VerifiedDownload.DownloadAsync(http, build.Url, archive, build.Sha256, "sha256", build.Size, cancellationToken);
 
             if (Directory.Exists(unpacking))
                 Directory.Delete(unpacking, recursive: true);

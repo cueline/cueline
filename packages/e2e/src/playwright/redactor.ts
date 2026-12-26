@@ -23,6 +23,22 @@ export const POLL_MS = 40;
 
 const BINDING = '__cuelineRedacted';
 
+/** How `redact.js` names, among the covered places, a frame it covered whole. */
+const FRAME = 'frame:';
+
+/**
+ * The warning for every frame `redact.js` covered whole: one sandboxed without scripts, where nothing
+ * inside can be covered. The same words as the .NET SDK's.
+ */
+export function frameWarnings(places: Iterable<string>): string[] {
+  return [...places]
+    .filter(p => p.startsWith(FRAME))
+    .sort()
+    .map(p =>
+      `the frame ${p.slice(FRAME.length)} is sandboxed without "allow-scripts", so nothing inside it could be covered: it was covered whole. Check the film before publishing it.`,
+    );
+}
+
 /** What `__cuelineRedact.configure` is told: the .NET SDK's settings, camel-cased as it sends them. */
 interface Settings {
   style: string;
@@ -36,6 +52,7 @@ export class Redactor {
   private readonly elements: (() => unknown)[] = [];
   private readonly scripts: Settings[] = [];
   private readonly places = new Set<string>();
+  private readonly unread: { selector: string; from: string }[] = [];
 
   private page: Page | undefined;
   private injected = false;
@@ -53,6 +70,16 @@ export class Redactor {
     return this.injected ? this.places.size : undefined;
   }
 
+  /** The selectors the page could not read, which therefore cover nothing, each with where it was named. */
+  get unreadSelectors(): readonly { selector: string; from: string }[] {
+    return this.unread;
+  }
+
+  /** What the render report has to warn about the covering: every frame covered whole. */
+  get warnings(): string[] {
+    return frameWarnings(this.places);
+  }
+
   /**
    * Takes a take's page, before the application is opened: on the first, covers what the project
    * covers in every film from the first frame; on a later one, everything covered on the last take.
@@ -66,7 +93,7 @@ export class Redactor {
           color: this.look.color,
           selectors: this.look.selectors,
           patterns: this.look.patterns.map(redactExpression),
-        });
+        }, 'look.redact.selectors in cueline.json');
       return;
     }
 
@@ -84,7 +111,7 @@ export class Redactor {
   }
 
   /** Covers more, from now to the end of the story. */
-  async add(redactions: readonly Redaction[]): Promise<void> {
+  async add(redactions: readonly Redaction[], from = 'a step'): Promise<void> {
     const selectors: string[] = [];
     const patterns: string[] = [];
     const areas: { x: number; y: number; width: number; height: number }[] = [];
@@ -97,7 +124,7 @@ export class Redactor {
       else areas.push({ ...redaction.area! });
     }
 
-    await this.addScript({ style: this.look.style, color: this.look.color, selectors, patterns, areas });
+    await this.addScript({ style: this.look.style, color: this.look.color, selectors, patterns, areas }, from);
 
     // Under the same turn the poll reads them by.
     await this.exclusive(async () => {
@@ -134,7 +161,8 @@ export class Redactor {
     return this.page;
   }
 
-  private async addScript(settings: Settings): Promise<void> {
+  /** `from` names who asked, for a selector the page cannot read; left out when it was warned about already. */
+  private async addScript(settings: Settings, from?: string): Promise<void> {
     await this.ensure();
 
     this.scripts.push(settings);
@@ -145,10 +173,21 @@ export class Redactor {
     // On the context, so a tab the application opens is covered too.
     await page.context().addInitScript({ content: script });
 
+    const selectors = JSON.stringify(from === undefined ? [] : settings.selectors);
     let refused: string[] = [];
+    let unread: string[] = [];
     await draw(async () => {
-      refused = await page.evaluate(`(() => { ${script} return window.__cuelineRedact ? window.__cuelineRedact.refused() : []; })()`);
+      [refused, unread] = await page.evaluate<[string[], string[]]>(
+        `(() => { ${script} const r = window.__cuelineRedact; return r ? [r.refused(), r.unread(${selectors})] : [[], []]; })()`,
+      );
     });
+
+    // The frames already on the page: the init script reaches only documents loaded from now on.
+    await this.inFrames(script);
+
+    for (const selector of unread) {
+      if (!this.unread.some(u => u.selector === selector && u.from === from)) this.unread.push({ selector, from: from! });
+    }
 
     // Checked when the story was read; a page that still cannot read one would cover nothing, without a word.
     if (refused.length > 0)
@@ -173,6 +212,23 @@ export class Redactor {
     const script = browserScript('redact.js');
     await page.context().addInitScript({ content: script });
     await draw(() => page.evaluate(script));
+    await this.inFrames(script);
+  }
+
+  /** Runs a script in every frame of the page but the main one. */
+  private async inFrames(script: string): Promise<void> {
+    const page = this.currentPage;
+
+    for (const frame of page.frames()) {
+      if (frame === page.mainFrame()) continue;
+
+      try {
+        await draw(() => frame.evaluate(script));
+      } catch (error) {
+        // Gone from the page, with whatever it showed.
+        if (!frame.isDetached()) throw error;
+      }
+    }
   }
 
   private startPolling(): void {

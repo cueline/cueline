@@ -15,6 +15,37 @@
       "description": "Distinct things covered. 0 is reported as a warning: something was asked to be covered and nothing matched.",
       "type": "integer",
       "minimum": 0
+    },
+    "unread": {
+      "description": "Selectors the page could not read, so they covered nothing; each is reported as a warning. Absent when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["selector", "from"],
+        "properties": {
+          "selector": { "type": "string" },
+          "from": { "description": "The step, or the project setting, that named it.", "type": "string" }
+        }
+      }
+    },
+    "missing": {
+      "description": "Desktop controls asked to be covered and never found, so never covered; each is reported as a warning. Absent when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["selector", "from"],
+        "properties": {
+          "selector": { "description": "What names the control.", "type": "string" },
+          "from": { "description": "The step, or the project setting, that named it.", "type": "string" }
+        }
+      }
+    },
+    "warnings": {
+      "description": "What the render report has to warn about the covering, each a sentence printed as it is: a frame sandboxed without \"allow-scripts\" that was covered whole, or a check of the frames that could not be made. Absent when there are none.",
+      "type": "array",
+      "items": { "type": "string" }
     }
   }
 }

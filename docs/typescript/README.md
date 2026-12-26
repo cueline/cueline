@@ -14,9 +14,9 @@ The same page is served at <https://cueline.maybesolutions.com/docs/typescript/>
 
 ```
 npm i -D @cueline/cli @cueline/e2e
-npx cueline init
-npx cueline doctor
-npx cueline render how-to-get-started
+npx --no-install cueline init
+npx --no-install cueline doctor
+npx --no-install cueline render how-to-get-started
 ```
 
 `@cueline/e2e` is what the stories import; `@cueline/cli` is the `cueline` command. It is a small launcher
@@ -25,12 +25,12 @@ with no dependencies of its own: the program is in one package per platform — 
 it runs on, as it does for esbuild. Nothing is downloaded when it is installed or run, so a mirror of
 npmjs.com is enough. Arguments, input, output and the exit code are the program's own. When npm
 left the platform package out (`--omit=optional`, or a `package-lock.json` made on another platform),
-`npx cueline` names the package to install. Every package of a release has Cueline's version: install
+`npx --no-install cueline` names the package to install. Every package of a release has Cueline's version: install
 `@cueline/cli` and `@cueline/e2e` of the same one.
 
 Run through npx, `cueline` names its own commands the same way: the `Next` that `init` prints and the fixes
-`doctor` names say `npx cueline doctor`, not `cueline doctor`, which is not on the PATH. Elsewhere on this
-page `cueline …` stands for `npx cueline …`.
+`doctor` names say `npx --no-install cueline doctor`, not `cueline doctor`, which is not on the PATH. Elsewhere on this
+page `cueline …` stands for `npx --no-install cueline …`.
 
 The other way, with nothing in `node_modules`: the same standalone `cueline` is attached to every
 GitHub Release, one archive per platform, to unpack anywhere on the PATH.
@@ -41,7 +41,7 @@ The packages are on npmjs.com. To try a change to `@cueline/e2e` itself, depend 
 ## Starting: `cueline init` and `cueline doctor`
 
 In an npm project on Playwright Test — `npm init playwright`, or `npm init -y` and
-`npm i -D @playwright/test @cueline/cli @cueline/e2e` — `npx cueline init` finds `@playwright/test` in `package.json` and
+`npm i -D @playwright/test @cueline/cli @cueline/e2e` — `npx --no-install cueline init` finds `@playwright/test` in `package.json` and
 adds Cueline beside the tests instead of writing a .NET project. It asks what it asks when Cueline is added
 to an existing .NET test project (languages and voices, the look, the picture, where films go, the cache,
 whether to add an example) and every question has the same flag; `--framework` and `--target desktop` are
@@ -60,8 +60,8 @@ About to add, in C:\work\shop-e2e:
 Next:
   npm install --save-dev @cueline/e2e   the stories' steps, camera and recording
   npx playwright install chromium       the Chromium build this project's Playwright drives
-  npx cueline doctor                    what this machine is still missing, and the command for each
-  npx cueline render how-to-get-started
+  npx --no-install cueline doctor       what this machine is still missing, and the command for each
+  npx --no-install cueline render how-to-get-started
 ```
 
 The first story goes in the folder `testDir` in `playwright.config` names (`tests` without one), named so its
@@ -406,7 +406,7 @@ Playwright browser, restores the speech cache, renders the stories, and uploads 
   with: { node-version: '24' }
 - uses: cueline/cueline/.github/actions/cueline@main
   with:
-    version: latest                    # a release, "latest", or "source" inside this repository
+    version: '2.1.0'                   # pin a release; also "latest" (the default), or "source" inside this repository
     working-directory: web             # where cueline.json is
     stories: adding-to-the-packing-list
     languages: en, pl                  # empty: every language of cueline.json
@@ -415,7 +415,8 @@ Playwright browser, restores the speech cache, renders the stories, and uploads 
     CUELINE_AZURE_SPEECH_REGION: ${{ vars.CUELINE_AZURE_SPEECH_REGION }}
 ```
 
-`silent: 'true'` makes the films without speech. The releases are public, so the default `token` works
+The downloaded archive is checked against the `SHA256SUMS` of the same release, and a mismatch fails the
+job. `silent: 'true'` makes the films without speech. The releases are public, so the default `token` works
 from any repository. When `cueline.json` moves the films (`paths.films`) or the
 cache (`paths.cache`, `cacheDirectory`), say so with `films-path` and `speech-cache`. It is written for
 Linux, Windows and macOS runners; it has been run on Linux.

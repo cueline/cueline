@@ -91,9 +91,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
@@ -105,7 +105,7 @@ jobs:
       - name: Sizes
         run: ls -l dist/nuget | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nuget
           path: |
@@ -131,13 +131,13 @@ jobs:
           - { os: macos-latest, rid: osx-x64 }
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
@@ -149,13 +149,13 @@ jobs:
         shell: pwsh
         run: ./tools/release/pack-npm.ps1 -Version '${{ needs.prepare.outputs.version }}' -Rids '${{ matrix.rid }}' -Program dist/unpacked -PlatformsOnly -Output dist/npm
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: program-${{ matrix.rid }}
           path: dist/program/*
           retention-days: 7
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-${{ matrix.rid }}
           path: dist/npm/*.tgz
@@ -170,9 +170,9 @@ jobs:
       CYPRESS_INSTALL_BINARY: '0'
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
@@ -186,16 +186,38 @@ jobs:
         shell: pwsh
         run: ./tools/release/pack-npm.ps1 -Version '${{ needs.prepare.outputs.version }}' -SharedOnly -Output dist/npm
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-shared
           path: dist/npm/*.tgz
           retention-days: 7
 
+  # Every package that carries others' code must carry their licences; nothing is published otherwise.
+  licences:
+    name: Licence files in the packages
+    needs: [prepare, nuget, program, npm-shared]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/release
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Check
+        shell: pwsh
+        run: ./tools/release/check-licences.ps1 -Path dist
+
   publish-nuget:
     name: Publish to nuget.org
-    needs: [prepare, nuget, program, npm-shared]
+    needs: [prepare, nuget, program, npm-shared, licences, publish-npm]
     if: needs.prepare.outputs.publish == 'true'
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -203,19 +225,19 @@ jobs:
       id-token: write
 
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: nuget
           path: dist/nuget
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
       # Trusted publishing: the OIDC token of this run for a temporary nuget.org API key (valid 1 hour).
       - name: nuget.org login
         id: login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ vars.NUGET_USER }}
 
@@ -237,8 +259,9 @@ jobs:
 
   publish-npm:
     name: Publish to npmjs.com
-    needs: [prepare, nuget, program, npm-shared]
+    needs: [prepare, nuget, program, npm-shared, licences]
     if: needs.prepare.outputs.publish == 'true'
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -246,13 +269,13 @@ jobs:
       id-token: write
 
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: npm-*
           path: dist/npm
           merge-multiple: true
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
@@ -268,12 +291,10 @@ jobs:
           fi
 
       # The platform packages first, then @cueline/cli that names them, then @cueline/e2e. Through
-      # trusted publishing, with provenance. NODE_AUTH_TOKEN is empty unless an NPM_TOKEN secret is set,
-      # which only the very first release needs: npmjs.com configures a trusted publisher on a package
-      # that exists. A version already in the registry is skipped, so a second run finishes the first.
+      # trusted publishing, with provenance: no token. A version already in the registry is skipped,
+      # so a second run finishes the first.
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
@@ -291,19 +312,20 @@ jobs:
     name: GitHub Release
     needs: [prepare, publish-nuget, publish-npm]
     if: needs.prepare.outputs.publish == 'true'
+    environment: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             CHANGELOG.md
             tools/release
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: program-*
           path: dist

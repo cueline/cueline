@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 
 using Cueline.Cli;
+using Cueline.Cli.Installers;
+using Cueline.Render.Speech;
 
 namespace Cueline.Tests;
 
@@ -49,6 +51,40 @@ internal sealed class FakeMachine(HostOs os) : IMachine
 
     public IEnumerable<string> Find(string folder, string pattern)
         => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, pattern, SearchOption.AllDirectories) : [];
+
+    /// <summary>What starting a browser says: <c>null</c> for one that starts.</summary>
+    public string? BrowserError { get; init; }
+
+    /// <summary>The browsers it was asked to start; none is started.</summary>
+    public List<(BrowserEngine Engine, string Folder)> Launched { get; } = [];
+
+    public Task<string?> StartBrowserAsync(BrowserEngine engine, string folder)
+    {
+        Launched.Add((engine, folder));
+
+        return Task.FromResult(BrowserError);
+    }
+
+    /// <summary>The voices Windows says are installed, or <c>null</c> for a machine that cannot be asked.</summary>
+    public List<VoiceInfo>? WindowsVoices { get; init; }
+
+    public Task<IReadOnlyList<VoiceInfo>?> WindowsVoicesAsync()
+        => WindowsVoicesError is { } error
+            ? Task.FromException<IReadOnlyList<VoiceInfo>?>(error)
+            : Task.FromResult<IReadOnlyList<VoiceInfo>?>(WindowsVoices);
+
+    /// <summary>What listing the Windows voices fails with, or <c>null</c> when it does not.</summary>
+    public Exception? WindowsVoicesError { get; init; }
+
+    /// <summary>Why Cueline Voice cannot be used, or <c>null</c> when it runs; nothing is asked of it.</summary>
+    public string? CuelineVoiceProblem { get; init; }
+
+    public Task<string?> CuelineVoiceProblemAsync() => Task.FromResult(CuelineVoiceProblem);
+
+    /// <summary>What Cueline Voice's requirements are checked against, or <c>null</c> for a machine that cannot be read.</summary>
+    public Cueline.Cli.VoiceHardware? Hardware { get; init; }
+
+    public Task<Cueline.Cli.VoiceHardware?> VoiceHardwareAsync() => Task.FromResult(Hardware);
 
     public Task<int> RunAsync(string program, IReadOnlyList<string> arguments)
     {

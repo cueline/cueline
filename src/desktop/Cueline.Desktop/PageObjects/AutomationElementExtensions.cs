@@ -74,6 +74,9 @@ public static class AutomationElementExtensions
     /// <summary>How long <see cref="ById"/> and <see cref="ByName"/> wait when not told: five seconds.</summary>
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>Set while redaction looks for a control: <see cref="ById"/> and <see cref="ByName"/> look once and do not wait.</summary>
+    internal static readonly AsyncLocal<bool> LookOnce = new();
+
     private static AutomationElement Find(AutomationElement parent, Condition condition, string what, TimeSpan timeout)
     {
         ArgumentNullException.ThrowIfNull(parent);
@@ -85,7 +88,7 @@ public static class AutomationElementExtensions
             if (parent.FindFirst(TreeScope.Descendants, condition) is { } found)
                 return found;
 
-            if (Environment.TickCount64 > until)
+            if (LookOnce.Value || Environment.TickCount64 > until)
                 throw new CuelineException($"No control with {what} appeared within {(long)timeout.TotalMilliseconds} ms.");
 
             Thread.Sleep(100);

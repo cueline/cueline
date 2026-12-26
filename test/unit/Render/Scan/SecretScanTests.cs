@@ -223,7 +223,7 @@ public sealed class SecretScanTests : IDisposable
 
     /// <summary>
     /// Why: the values an editor offers for "encoding.secretScan.mode" must be exactly the ones the
-    /// render accepts, and the default the schema states must be what happens without the key: off.
+    /// render accepts, and the default the schema states must be what happens without the key: warn.
     /// This test must not be changed without the owner's consent.
     /// </summary>
     [Fact]
@@ -234,8 +234,8 @@ public sealed class SecretScanTests : IDisposable
 
         Assert.Equal(["off", "warn", "fail"], offered);
         Assert.All(offered, m => Assert.Equal(m, Scan.Mode(m)));
-        Assert.Equal(Scan.Off, Scan.Mode(new ProjectConfig().Encoding.SecretScan.Mode));
-        Assert.Equal("off", mode.GetProperty("default").GetString());
+        Assert.Equal(Scan.Warn, Scan.Mode(new ProjectConfig().Encoding.SecretScan.Mode));
+        Assert.Equal("warn", mode.GetProperty("default").GetString());
         Assert.Throws<RenderException>(() => Scan.Mode("strict"));
     }
 
@@ -300,7 +300,8 @@ public sealed class SecretScanTests : IDisposable
 
         var film = Path.Combine(root, "film.mp4");
 
-        // Seven seconds of grey, then a cut to white: frames at 0, 3 and 6 by the clock, and at the cut.
+        // Seven seconds of grey, then a cut to white: frames at 0, 3 and 6 by the clock, at the cut, the first after
+        // the fade from black and the last.
         await Ffmpeg(
             ["-f", "lavfi", "-i", "color=c=gray:s=320x200:d=7:r=10", "-f", "lavfi", "-i", "color=c=white:s=320x200:d=2:r=10",
              "-filter_complex", "[0][1]concat=n=2:v=1", "-pix_fmt", "yuv420p", film]);
@@ -309,7 +310,7 @@ public sealed class SecretScanTests : IDisposable
         var report = await new SecretScan(reader).ScanAsync(film, root, Ct);
 
         Assert.Equal(reader.Read, report.FramesRead);
-        Assert.InRange(report.FramesRead, 4, 5);
+        Assert.Equal(6, report.FramesRead);
         Assert.Equal(0, report.Findings.Single().FirstMs);
         Assert.InRange(report.Findings.Single().LastMs, 7_000, 8_900);
 

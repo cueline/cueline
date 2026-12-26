@@ -136,7 +136,10 @@ class Run implements Scene {
   private readonly origin = performance.now();
   private readonly takes: Takes;
   private readonly insets = new Map<number, Uint8Array>();
-  /** Covers data on a run whose picture leaves the browser — a film or the guide's stills — whatever its tempo. */
+  /**
+   * Covers data on a run whose picture leaves the browser — a film, the guide's stills, or the
+   * failure.png of a measuring run — whatever its tempo.
+   */
   private readonly redactor: Redactor | undefined;
   /** The step the run stopped on, with its message as thrown, for failure.json. */
   private failed: { step: FailedStep; message: string } | undefined;
@@ -157,7 +160,7 @@ class Run implements Scene {
     this.scroll = settings.scroll;
     this.outline = settings.outline;
     this.camera = new Camera(() => this);
-    this.redactor = kind === 'record' || kind === 'frames' ? new Redactor(settings.redact ?? DEFAULT_REDACT) : undefined;
+    this.redactor = reportsFailure(kind) ? new Redactor(settings.redact ?? DEFAULT_REDACT) : undefined;
 
     const takes = new Takes(browser, testInfo, settings, options, language, this.mode, path.join(environment.out ?? '', 'record'), this.redactor, () => this.now());
     this.takes = takes;
@@ -238,7 +241,9 @@ class Run implements Scene {
     if (kind === 'frames') writeText(this.out, 'stills.json', stillsJson(steps));
 
     const places = this.redactor?.coveredPlaces;
-    if (places !== undefined) writeText(this.out, 'redactions.json', redactionsJson(places));
+    // A measuring run covers only for its failure.png; it reports nothing.
+    if (places !== undefined && kind !== 'measure')
+      writeText(this.out, 'redactions.json', redactionsJson(places, this.redactor!.unreadSelectors, this.redactor!.warnings));
   }
 
   private async playSteps(
@@ -256,7 +261,7 @@ class Run implements Scene {
         // Before anything else the step does, and whether or not it runs: a cover is a promise about
         // what the film will not show, and the step that makes the data appear is usually the very one
         // that asks for it.
-        if (this.redactor && step.redactions.length > 0) await this.redactor.add(step.redactions);
+        if (this.redactor && step.redactions.length > 0) await this.redactor.add(step.redactions, n === undefined ? `off-camera step at position ${i + 1}` : `step ${n}`);
 
         if (n === undefined) {
           cuts.push(await this.offCamera(step));
@@ -291,6 +296,8 @@ class Run implements Scene {
 
       if (page && !page.isClosed()) {
         try {
+          // A cover that cannot be brought up to date means no picture rather than an uncovered one.
+          await this.redactor?.refresh();
           await page.screenshot({ path: path.join(this.out, FAILURE_SCREENSHOT), timeout: 5_000 });
           screenshot = FAILURE_SCREENSHOT;
         } catch {

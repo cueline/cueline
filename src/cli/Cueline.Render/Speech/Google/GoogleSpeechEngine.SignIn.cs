@@ -94,7 +94,7 @@ internal sealed partial class GoogleSpeechEngine
             // Often the key's contents are pasted where its path belongs: then they are never quoted.
             var named = file.Contains('{', StringComparison.Ordinal) || file.Contains("PRIVATE KEY", StringComparison.Ordinal)
                 ? "what looks like a key file's contents rather than its path"
-                : $"'{file}', which does not exist";
+                : "a file that does not exist";
 
             throw new RenderException(
                 $"{Secret.GoogleCredentials.Name} names {named}. It should be the path of a service account's JSON key file.");
@@ -115,7 +115,7 @@ internal sealed partial class GoogleSpeechEngine
         {
             // The file's contents are a private key: named, never quoted.
             throw new RenderException(
-                $"'{file}' ({Secret.GoogleCredentials.Name}) is not a service account key file: it needs \"client_email\" " +
+                $"The file {Secret.GoogleCredentials.Name} names is not a service account key file: it needs \"client_email\" " +
                 "and \"private_key\". Download one from IAM → Service accounts → Keys → Add key → JSON.", ex);
         }
 

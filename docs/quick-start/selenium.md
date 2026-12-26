@@ -1,7 +1,7 @@
 # Quick start: Selenium in C#
 
 Stories on `Selenium.WebDriver`, in a new test project on xUnit v3, NUnit or MSTest, with no Playwright
-at all. You need the .NET 10 SDK and Chrome (or Edge): Selenium starts the browser on the machine, and
+at all. You need the .NET 10 SDK and Chrome (Edge needs a `SeleniumOptions.Driver` of your own): Selenium starts the browser on the machine, and
 Selenium Manager fetches its driver on the first run, so there is no browser to install.
 
 Once per machine, the `cueline` tool:

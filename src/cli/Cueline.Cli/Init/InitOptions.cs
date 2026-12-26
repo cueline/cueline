@@ -34,6 +34,12 @@ internal sealed record InitOptions
     public IReadOnlyDictionary<string, VoiceEntry> Voices { get; init; } =
         new Dictionary<string, VoiceEntry>(StringComparer.Ordinal) { ["en"] = new("piper", "en_US-ljspeech-high") };
 
+    /// <summary>
+    /// Whether films say their narration is AI-generated, as the person answered; <c>null</c> when
+    /// nobody was asked, and the setting is left out.
+    /// </summary>
+    public bool? MarkAiNarration { get; init; }
+
     /// <summary>How the thing a step is about to touch is shown.</summary>
     public Highlight Highlight { get; init; } = Highlights.Default;
 

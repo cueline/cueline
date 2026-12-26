@@ -64,7 +64,8 @@ internal sealed partial class McpProject
         var root = ProjectRoot.Find(start)
             ?? throw new CuelineException(
                 $"There is no cueline.json in '{start}' or above it. Start 'cueline mcp' in the project's folder, " +
-                "or name it: cueline mcp --project <folder>.");
+                "or name it: cueline mcp --project <folder>. For a person who does not program, start " +
+                "'cueline mcp --beginner' to create a project.");
 
         var config = ProjectConfig.Load(root);
         var project = new McpProject(root, config, ProjectPaths.For(root, config), null);

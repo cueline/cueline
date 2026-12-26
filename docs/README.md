@@ -39,8 +39,8 @@ Everything else is here, one topic a page. The same pages are in the knowledge b
 
 ## Narration
 
-- [Narration: voices and pronunciation](narration.md): voices, keys, costs, the lexicon, cue markup
-  and timing.
+- [Narration: voices and pronunciation](narration.md): voices (Piper, Cueline Voice, Windows and cloud voices), keys, costs, what to check before publishing,
+  the lexicon, cue markup and timing.
 - [Pronunciation: `say`, `ipa` and `spell`](pronunciation.md): which field to use, Polish sounds in IPA,
   which engines read phonemes, and how to hear a word before a film.
 
@@ -48,6 +48,8 @@ Everything else is here, one topic a page. The same pages are in the knowledge b
 
 - [Cueline for AI coding agents](agent-guide/README.md): writing stories, scenes that record smoothly,
   render and its checks.
+- [A film from pictures](agent-guide/05-a-film-from-pictures.md)
+  ([po polsku](agent-guide/05-a-film-from-pictures-pl.md)): a vertical promo from photos.
 - [Writing stories with an AI agent](agent-guide/04-mcp.md): `cueline mcp`, its tools, resources and
   prompts, `--beginner`, and what it will not do.
 

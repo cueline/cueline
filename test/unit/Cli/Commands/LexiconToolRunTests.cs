@@ -129,6 +129,21 @@ public sealed class LexiconToolRunTests : IDisposable
     }
 
     [Fact]
+    public void Pls_of_a_project_with_no_languages_is_in_English()
+    {
+        File.WriteAllText(
+            Path.Combine(_root, ProjectConfig.FileName), """{ "languages": [], "lexicon": { "en": { "Zorbic": "Zorbick" } } }""");
+
+        using var console = new ConsoleCapture(_root);
+        using var output = new StringWriter();
+
+        LexiconTool.Run(["pls"], output);
+
+        Assert.Contains("xml:lang=\"en\"", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("<grapheme>Zorbic</grapheme>", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Pls_with_out_writes_the_file_and_says_where()
     {
         using var console = new ConsoleCapture(_root);

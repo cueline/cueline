@@ -1,5 +1,19 @@
 # Configuration: cueline.json and its folders
 
+## Marking AI narration
+
+`"markAiNarration"` says whether a film states, in its MP4 tags and its description, that its narration is
+AI-generated. `cueline init` asks when it sets up a project (`--yes` and flags leave it out); left out, the
+narration is marked. Change it at any time; disclosure may be a legal duty, e.g. under article 50 of the EU
+AI Act. [What is written](render.md#the-ai-narration-mark-and-how-to-check-a-film).
+
+## Secret scan
+
+After every render Cueline reads the film and the files beside it for secrets.
+`"encoding": { "secretScan": { "mode": … } }` is `"warn"` by default; `"fail"` sets a film with a finding
+aside and stops the render, and `"off"` does not look.
+[What is scanned](render.md#before-publishing-scan-the-film-for-secrets).
+
 ## Where things live
 
 Everything of Cueline's sits in one folder, `.cueline`, beside `cueline.json` — the way `.github`
@@ -64,7 +78,7 @@ nine places; with `"dodge": true` it steps aside for a step whose target lies un
 All of it can be set per line, per story (`[CuelineSetting("look.watermark.position", "top-right")]`)
 and per variant, `"file"` included.
 
-(`house` is an engine of your own — a program Cueline runs. Azure, ElevenLabs, Google, OpenAI and
+(`house` is an engine of your own — a program Cueline runs. Azure, ElevenLabs, Google, OpenAI, Windows voices (`windows`), Cueline Voice (`cueline-voice`) and
 Piper need no `engines` entry; see [Voices](narration.md#voices).)
 
 - **Engines start in the project.** A script or a model named by a relative path is found relative
@@ -251,7 +265,7 @@ tool package (`schema/cueline.schema.json`). `cueline init` writes it as the fir
 ```
 
 With it, Visual Studio and VS Code suggest every key as you type, offer the values a key takes
-(`"engine"`: `piper`, `azure`, `elevenlabs`, `google`, `openai`; `"highlight"`: `dim`, `outline`, `none`;
+(`"engine"`: `piper`, `azure`, `elevenlabs`, `google`, `openai`, `windows`, `cueline-voice`; `"highlight"`: `dim`, `outline`, `none`;
 `"slateCheck"`, `"frameGuard"`, `"scroll"`, inset and watermark positions), show the default, and explain each key when
 you point at it — the explanation of `"voice"` says to run `cueline voices` for the names. A key the
 schema does not know is underlined; the schema also tells VS Code that comments and trailing commas

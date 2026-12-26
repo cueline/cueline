@@ -36,6 +36,25 @@ public sealed class EngineListTests : IDisposable
     }
 
     /// <summary>
+    /// Why: the windows voices are free and need no account, so choosing them must not ask for a key.
+    /// </summary>
+    [Fact]
+    public void The_windows_engine_is_offered_with_a_voice_and_no_key()
+    {
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(root, "Shop.Tests.csproj"), InitExistingTests.DotnetNewXunit);
+
+        var output = new StringWriter();
+        var flags = new InitFlags { DryRun = true, Engine = "windows" };
+
+        Assert.Equal(0, Init.Start(root, null, null, null, yes: false, new Terminal(new StringReader(string.Empty), output, interactive: false), flags: flags));
+
+        Assert.Contains(VoiceChoices.Engines, e => e.Name == "windows");
+        Assert.Contains("Zira (windows)", output.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("an account and a key", output.ToString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Why: adding Cueline to a project with a paid voice printed the note about keys twice, and named
     /// engines nobody chose. It is said once, for the engines chosen.
     /// </summary>

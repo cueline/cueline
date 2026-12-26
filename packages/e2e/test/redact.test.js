@@ -10,6 +10,7 @@ const { Step, Story, stepsJson, Redaction, REDACT_PRESETS } = require('../dist/i
 const { redactionsJson } = require('../dist/core/timeline.js');
 const { parseProject } = require('../dist/core/project.js');
 const { redactExpression } = require('../dist/core/redaction.js');
+const { frameWarnings } = require('../dist/playwright/redactor.js');
 
 // Why: a story names what to cover in four ways, and a mistake in any of them is refused when the
 // story is read, not halfway through a recording where the page would quietly cover nothing.
@@ -103,4 +104,16 @@ test('look.redact is read as the .NET SDK reads it', () => {
 test('redactions.json is written as the contract says', () => {
   assert.equal(redactionsJson(3), '{\n  "cueline": "0.1",\n  "places": 3\n}');
   assert.equal(redactionsJson(0), '{\n  "cueline": "0.1",\n  "places": 0\n}');
+  assert.deepEqual(JSON.parse(redactionsJson(1, [], ['covered whole'])).warnings, ['covered whole']);
+});
+
+// Why: a frame covered whole hides what the story may have meant to show; the render has to say so, in the
+// same words as the .NET SDK.
+// This test must not be changed without the owner's consent.
+test('every frame covered whole is warned about, and nothing else', () => {
+  const warnings = frameWarnings(['s:/:p', 'frame:iframe#ad on /', 'f:/:input']);
+
+  assert.deepEqual(warnings, [
+    'the frame iframe#ad on / is sandboxed without "allow-scripts", so nothing inside it could be covered: it was covered whole. Check the film before publishing it.',
+  ]);
 });

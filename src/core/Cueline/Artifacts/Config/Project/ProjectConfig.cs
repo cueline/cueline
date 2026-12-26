@@ -81,6 +81,12 @@ internal sealed record ProjectConfig
     public int ParagraphPauseMs { get; init; } = 400;
 
     /// <summary>
+    /// Whether a film says its narration is AI-generated, in its MP4 tags and its description. The
+    /// creator's choice; left out, it is marked, since disclosure can be a legal duty.
+    /// </summary>
+    public bool? MarkAiNarration { get; init; }
+
+    /// <summary>
     /// Where spoken clips are kept, relative to the project. Share it and nobody pays twice for a
     /// sentence. Left out, they are kept in <c>speech</c> under <see cref="PathsEntry.Cache"/>.
     /// </summary>

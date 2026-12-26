@@ -60,8 +60,8 @@ Read the render's output to the end; these lines say whether the film may be pub
 | Frames from the browser | `frames <lang>  take N: … longest gap … ms` | always printed | a gap well over one frame is a stall: lighten the page ([02](02-scenes-and-animations.md)) |
 | Smoothness | `smooth <lang>  no repeated frames in motion …` or `WARNING: … does not run smoothly …` | warn | `--strict` fails it; the film goes to `<film>.rejected.mp4` in the run folder |
 | Clapperboard leak | an error naming the take, or `WARNING:` | `"encoding.slateCheck": "fail"` | the film is set aside as `<film>.rejected.mp4`; `"warn"` keeps it, `"off"` does not look |
-| Secrets (OCR, Windows) | `frame mm:ss  visible …`, `found …` | `"encoding.secretScan": { "mode": "off" }` | `"warn"` reports, `"fail"` sets the film aside; `"allow"` lists regular expressions for demo values |
-| Redaction | `redacted <lang>  N place(s) covered` or `WARNING: redaction …: nothing was covered` | when covering was asked | a selector or pattern no longer matches: fix it before publishing |
+| Secrets (OCR on Windows; subtitles everywhere) | `frame mm:ss  visible …`, `found …` | `"encoding.secretScan": { "mode": "warn" }` | `"warn"` reports and keeps the film, `"fail"` sets it aside, `"off"` does not look; `"allow"` lists regular expressions for demo values |
+| Redaction | `redacted <lang>  N place(s) covered` or `WARNING: redaction …` (nothing was covered, a selector the page cannot read, a desktop control never found) | when covering was asked | what the warning names is NOT covered: fix the selector, pattern or control before publishing |
 | YouTube chapters | `WARNING: chapters <lang>: …` | when the film has chapters | YouTube wants at least three, each ten seconds; the file is written anyway |
 | Agenda | `WARNING: the agenda of step N lists nothing …` | when there is an agenda | no chapter follows it in that language |
 

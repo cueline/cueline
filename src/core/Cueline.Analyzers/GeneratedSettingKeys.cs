@@ -55,6 +55,7 @@ internal static class GeneratedSettingKeys
         new("elevenlabs.dictionary", SettingKind.Switch, SettingReach.Film),
         new("wordTimings", SettingKind.Switch, SettingReach.Film),
         new("paragraphPauseMs", SettingKind.Number, SettingReach.Film),
+        new("markAiNarration", SettingKind.Switch, SettingReach.Film),
         new("cacheDirectory", SettingKind.Text, SettingReach.Project),
         new("paths", SettingKind.Json, SettingReach.Film),
         new("paths.films", SettingKind.Text, SettingReach.Film),

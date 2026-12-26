@@ -91,9 +91,9 @@ internal static class CuelineServer
         => Options(new ProjectHolder(root, McpProject.Open(root, assembly)), cueline ?? ChildLauncher.Cueline(), beginner: false);
 
     /// <summary>The server for a person who does not program, started in <paramref name="folder"/>, which may have no project yet.</summary>
-    internal static McpServerOptions BeginnerOptions(string folder, ChildLauncher? cueline = null, KeyWindow.Opener? opener = null)
+    internal static McpServerOptions BeginnerOptions(string folder, ChildLauncher? cueline = null, KeyWindow.Opener? opener = null, string? films = null)
     {
-        return Options(ProjectHolder.ForBeginner(folder), cueline ?? ChildLauncher.Cueline(), beginner: true, opener);
+        return Options(ProjectHolder.ForBeginner(folder, films), cueline ?? ChildLauncher.Cueline(), beginner: true, opener);
     }
 
     private static McpServerOptions Options(ProjectHolder holder, ChildLauncher cueline, bool beginner, KeyWindow.Opener? opener = null)

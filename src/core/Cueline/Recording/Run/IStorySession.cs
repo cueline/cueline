@@ -19,6 +19,15 @@ internal interface IStorySession<out TStage> : IAsyncDisposable
     /// <summary>How many places were covered over the whole run, or <c>null</c> when nothing was asked to be.</summary>
     int? RedactedPlaces { get; }
 
+    /// <summary>The selectors the page could not read, which therefore covered nothing.</summary>
+    IReadOnlyList<Artifacts.UnreadSelector> UnreadSelectors => [];
+
+    /// <summary>The desktop controls asked to be covered and never found.</summary>
+    IReadOnlyList<Artifacts.UnreadSelector> MissingControls => [];
+
+    /// <summary>What the render report has to warn about the covering, each in a sentence.</summary>
+    IReadOnlyList<string> RedactionWarnings => [];
+
     /// <summary>Plays a story, with the timeline measured from the moment the recording began.</summary>
     Task<Timeline> PlayAsync(IEnumerable<Step> story, PlayOptions options, CancellationToken cancellationToken);
 

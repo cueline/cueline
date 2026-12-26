@@ -132,6 +132,14 @@
       "x-cueline-setBy": "you",
       "x-cueline-readBy": "cueline (install piper, speech)"
     },
+    "CUELINE_VOICE_DATA": {
+      "description": "The data folder of Cueline Voice, the one with its server.json, when it is not the default %LOCALAPPDATA%\\CuelineVoice.",
+      "type": "string",
+      "minLength": 1,
+      "x-cueline-kind": "path",
+      "x-cueline-setBy": "you",
+      "x-cueline-readBy": "cueline (speech)"
+    },
     "CUELINE_UTF8_OUTPUT": {
       "description": "Set to 1 by `cueline mcp` on the `cueline` it starts, so that child writes UTF-8 whatever the console's code page. Nothing else sets it.",
       "type": "string",

@@ -36,6 +36,19 @@
       "required": ["voice", "steps"],
       "properties": {
         "voice": { "description": "Whose voice it is, as the engine names it.", "type": "string" },
+        "narrators": {
+          "description": "Every engine and voice that reads in this language, named in the finished film's AI-narration notice.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["engine", "voice"],
+            "properties": {
+              "engine": { "type": "string" },
+              "voice": { "type": "string" }
+            }
+          }
+        },
         "steps": {
           "description": "Every step that says something in this language.",
           "type": "array",

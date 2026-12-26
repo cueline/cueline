@@ -1,4 +1,5 @@
 using Cueline.Artifacts;
+using Cueline.Render.Scan;
 
 namespace Cueline.Cli.Mcp;
 
@@ -40,8 +41,9 @@ internal sealed record RenderFailure(
             failure.Kind,
             failure.Cue,
             failure.Exception,
-            failure.Message,
-            failure.Locator,
+            // Hidden again: a failure.json written by another language's tests was not.
+            SecretDetectors.Hide(failure.Message),
+            failure.Locator is { } locator ? SecretDetectors.Hide(locator) : null,
             failure.Source,
             failure.Screenshot is { } picture && System.IO.File.Exists(Path.Combine(folder, picture))
                 ? Path.GetFullPath(Path.Combine(folder, picture))

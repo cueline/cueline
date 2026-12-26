@@ -22,8 +22,7 @@ cueline doctor                # what is still missing, and the command that fixe
 cueline render bin/Debug/net10.0/MyTutorials.dll how-to-get-started
 ```
 
-`cueline init` writes an xUnit v3 project on `Cueline.Playwright.XUnit`; without `--yes`, at a
-keyboard, it asks a few questions first, each with a suggestion. The story is
+`cueline init` writes an xUnit v3 project on `Cueline.Playwright.XUnit`; run with nothing but a folder, at a keyboard, it asks a few questions first, each with a suggestion. The story is
 `Stories/HowToGetStarted.cs`, the page it films `Pages/StartPage.cs`. The story begins at `"url"` in
 `cueline.json` — the address given with `--start`; without it the line is written commented out, to set
 before the first film:

@@ -5,4 +5,5 @@ namespace Cueline.Cli.Installers;
 /// <param name="Hash">The expected hash, lower-case hex.</param>
 /// <param name="Algorithm"><c>sha256</c>, or <c>git-sha1</c> for a small file Hugging Face keeps in git rather than in LFS.</param>
 /// <param name="SavedAs">The file name it is saved under in the voices folder.</param>
-internal sealed record VoiceFile(string Path, string Hash, string Algorithm, string SavedAs);
+/// <param name="Size">Its size in bytes, or <c>null</c> where the repository's listing gives none.</param>
+internal sealed record VoiceFile(string Path, string Hash, string Algorithm, string SavedAs, long? Size = null);

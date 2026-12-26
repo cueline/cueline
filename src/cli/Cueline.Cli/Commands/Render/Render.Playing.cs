@@ -2,6 +2,7 @@ using System.Diagnostics;
 
 using Cueline.Artifacts;
 using Cueline.Render;
+using Cueline.Render.Scan;
 
 namespace Cueline.Cli.Commands;
 
@@ -92,6 +93,7 @@ internal static partial class Render
 
             await PlayAsync(workspace, story, run, RunKind.Frames, cancel);
 
+            var scan = Scan.Mode(config.Encoding.SecretScan.Mode);
             var from = run is null ? folder : Path.Combine(folder, run);
             var stills = Json.Read<StillsDocument>(Path.Combine(from, StillsFile.FileName));
 
@@ -105,6 +107,31 @@ internal static partial class Render
                     Path.Combine(workspace.Paths.Assets, GuideAppendix.FolderName));
 
                 Cut.ReportRedactions(from, spoken);
+
+                var files = FilmFiles.GuideFor(config.Paths.Film, place);
+                var pictures = Path.Combine(place.Folder, files.Frames);
+                var pages = Guide.PagesOf(place.Folder, files).ToList();
+
+                // The HTML page says what the Markdown one does, and may carry its pictures inside it.
+                var (shown, found) = await Scan.BesideAsync(
+                    scan, config.Encoding.SecretScan,
+                    [.. pages.Where(p => !p.EndsWith(".html", StringComparison.OrdinalIgnoreCase)).Select(p => (p, (IReadOnlyList<string>)File.ReadAllLines(p)))],
+                    Directory.Exists(pictures) ? Directory.GetFiles(pictures, "*.png") : [], spoken);
+
+                if (shown.Count > 0)
+                {
+                    var text = shown.Intersect(pages).Any();
+
+                    foreach (var file in text ? shown.Union(pages) : shown)
+                        File.Delete(file);
+
+                    if (!text)
+                        Guide.DropPictures(place.Folder, files, shown);
+
+                    throw new RenderException(
+                        $"The guide's {(text ? "text" : "pictures")} may show secrets, so {(text ? "the guide was" : "they were")} deleted." +
+                        $"{Environment.NewLine}{found}");
+                }
 
                 Console.WriteLine(
                     $"guide {spoken,-5}  {stills.Steps.Count(s => s.File is not null)} still(s)" +
@@ -140,6 +167,34 @@ internal static partial class Render
     /// </para>
     /// </summary>
     private static async Task PlayAsync(Workspace workspace, Played story, string? language, RunKind kind, CancellationToken cancel = default)
+    {
+        try
+        {
+            await PlayStoryAsync(workspace, story, language, kind, cancel);
+        }
+        catch (RenderException)
+        {
+            await ScanFailurePictureAsync(workspace, story.Slug, language);
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Reads the picture of a failed step for secrets and says what it saw. Only a warning whatever the
+    /// mode: the run has failed already, and its own error is the one to report.
+    /// </summary>
+    private static async Task ScanFailurePictureAsync(Workspace workspace, string slug, string? language)
+    {
+        var work = workspace.ArtifactsFor(slug);
+        var picture = Path.Combine(language is null ? work : Path.Combine(work, language), FailureDocument.ScreenshotFileName);
+        var entry = workspace.Config.Encoding.SecretScan;
+
+        if (File.Exists(picture) && !string.Equals(entry.Mode?.Trim(), Scan.Off, StringComparison.OrdinalIgnoreCase))
+            await Scan.BesideAsync(Scan.Warn, entry, [], [picture], language);
+    }
+
+    private static async Task PlayStoryAsync(Workspace workspace, Played story, string? language, RunKind kind, CancellationToken cancel)
     {
         // A story written in any other language is played by its own test command.
         if (story.Found is null)
@@ -195,8 +250,8 @@ internal static partial class Render
         {
             WorkingDirectory = command.WorkingDirectory,
             UseShellExecute = false,
-            RedirectStandardOutput = command.Buffered,
-            RedirectStandardError = command.Buffered,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
         };
 
         foreach (var argument in command.Arguments)
@@ -212,7 +267,22 @@ internal static partial class Render
 
         if (!command.Buffered)
         {
+            // Shown as it comes, through here, so secrets are hidden before they reach the console.
+            var copied = Task.WhenAll(
+                ContractRunner.CopyAsync(process.StandardOutput, Console.Out),
+                ContractRunner.CopyAsync(process.StandardError, Console.Error));
+
             await WaitAsync(process, cancel);
+
+            try
+            {
+                // A server the tests left running holds the pipes open for good.
+                await copied.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+            }
+            catch (TimeoutException)
+            {
+                // What arrived is what there is.
+            }
 
             return process.ExitCode;
         }
@@ -226,8 +296,8 @@ internal static partial class Render
         // A refusal ran nothing and printed only the help of a command line nobody asked for.
         if (process.ExitCode != TestRunner.RefusedCommandLine)
         {
-            Console.Write(await output);
-            Console.Error.Write(await errors);
+            Console.Write(SecretDetectors.Hide(await output));
+            Console.Error.Write(SecretDetectors.Hide(await errors));
         }
 
         return process.ExitCode;

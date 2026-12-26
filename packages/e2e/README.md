@@ -16,7 +16,7 @@ story(test, 'AddingToThePackingList', { url: '/' }, ({ page, camera }) => [
 
 ```
 npx playwright test                              # still a test
-cueline render adding-to-the-packing-list        # a film, through "test.command" in cueline.json
+npx --no-install cueline render adding-to-the-packing-list   # a film, through "test.command" in cueline.json
 ```
 
 | Entry point | For |

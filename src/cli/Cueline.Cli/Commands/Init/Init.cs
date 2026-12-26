@@ -111,7 +111,7 @@ internal static partial class Init
         // to be full are ten answers wasted.
         Refuse(folder, ExistingIn(folder, Files(Name(folder), new InitOptions())));
 
-        var options = InitWizard.Ask(terminal, folder, Unclashing(Name(folder)));
+        var options = InitWizard.Ask(terminal, folder, Unclashing(Name(folder)), new RealMachine());
 
         return options is null ? 1 : Write(folder, options, terminal.Out);
     }
@@ -352,12 +352,22 @@ internal static partial class Init
         output.WriteLine("  cueline doctor               what this machine is still missing, and the command for each");
         output.WriteLine($"  cueline render {Templates.Output(options)}/{name}.dll how-to-get-started");
         output.WriteLine();
+
+        Cautions(options, output);
+
         output.WriteLine("'dotnet test' plays the story without filming it.");
         output.WriteLine(WhereScriptsGo);
 
         // Only to someone who was not asked: the wizard offered the choice already.
         if (options is { Name: null, Target: FilmTarget.Web, Framework: TestFramework.XUnit, Driver: BrowserDriver.Playwright })
             output.WriteLine("NUnit or MSTest instead: cueline init --framework nunit|mstest");
+    }
+
+    /// <summary>What to check before publishing a film read by the voices chosen.</summary>
+    private static void Cautions(InitOptions options, TextWriter output)
+    {
+        foreach (var caution in options.Languages.Select(l => VoiceChoices.Caution(options.Voices[l].Engine, options.Voices[l].Voice)).OfType<string>().Distinct(StringComparer.Ordinal))
+            output.WriteLine(caution);
     }
 
     /// <summary>

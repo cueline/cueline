@@ -149,6 +149,8 @@
     <ItemGroup>
       <WindowsOcrFile Include="$(WindowsOcrOutput)Cueline.Ocr.Windows.dll;$(WindowsOcrOutput)WinRT.Runtime.dll;$(WindowsOcrOutput)Microsoft.Windows.SDK.NET.dll" />
       <!-- Only Windows can use it: the tool packages and programs of other platforms go without. -->
+      <!-- The Windows SDK files travel with their licence. -->
+      <WindowsOcrFile Include="$(MSBuildThisFileDirectory)../../../licenses/WINDOWS-SDK-LICENSE.txt" />
       <None Include="@(WindowsOcrFile)" Condition="'$(RuntimeIdentifier)' == '' or $(RuntimeIdentifier.StartsWith('win-'))" Link="ocr\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" Visible="false" />
     </ItemGroup>
     <Error Condition="'$(DesignTimeBuild)' != 'true' and !Exists('$(WindowsOcrOutput)Cueline.Ocr.Windows.dll')" Text="The Windows OCR assembly was not built where it was expected: $(WindowsOcrOutput)" />
@@ -184,11 +186,62 @@
   </ItemGroup>
 
   <!--
-    Every tool package carries the Playwright driver and its Node.js, which are others' code: the
-    notices that name them and their licences travel with it, beside the README.
+    Every tool package carries the Playwright driver and its Node.js, Microsoft.Playwright, the MCP SDK
+    and Microsoft's libraries, which are others' code: the notices that name them, with the full texts of
+    their licences, travel with it, beside the README. The pointer package and every Cueline.Cli.<rid>
+    package get it.
   -->
   <ItemGroup>
     <None Include="..\..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
+
+  <!--
+    A Windows package (Cueline.Cli.win-*) carries Windows SDK files under Microsoft's own terms, so "MIT"
+    alone would be wrong: its licence is the notices file at the package's root, as the Windows npm
+    packages say "SEE LICENSE IN THIRD-PARTY-NOTICES.md". The pointer and the other platforms stay MIT.
+  -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <PackageLicenseExpression></PackageLicenseExpression>
+    <PackageLicenseFile>THIRD-PARTY-NOTICES.md</PackageLicenseFile>
+  </PropertyGroup>
+
+  <!--
+    The notices Microsoft ships inside the Microsoft.Bcl.AsyncInterfaces, Microsoft.Extensions.* and
+    System.Diagnostics.DiagnosticSource packages the tool carries, where a package has them, in
+    licenses/<package>/ of whatever is published (the tool packages and the standalone program). Found where restore put each package, so a new version needs no edit here.
+  -->
+  <Target Name="PublishTheLibraryNotices" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_CuelineLibrary Include="@(ReferenceCopyLocalPaths)"
+                       Condition="$([System.String]::Copy('%(ReferenceCopyLocalPaths.NuGetPackageId)').StartsWith('Microsoft.Extensions.')) or '%(ReferenceCopyLocalPaths.NuGetPackageId)' == 'System.Diagnostics.DiagnosticSource' or '%(ReferenceCopyLocalPaths.NuGetPackageId)' == 'Microsoft.Bcl.AsyncInterfaces'" />
+      <!-- A library sits in lib/<framework>/ of its package, the notices at the package's root. -->
+      <_CuelineLibraryNotice Include="@(_CuelineLibrary->'%(RootDir)%(Directory)../../THIRD-PARTY-NOTICES.TXT')" />
+      <!-- Not every package ships the file (Microsoft.Extensions.AI.Abstractions does not). -->
+      <ResolvedFileToPublish Include="@(_CuelineLibraryNotice)" Condition="Exists('%(_CuelineLibraryNotice.FullPath)')" RelativePath="licenses/%(_CuelineLibraryNotice.NuGetPackageId)/THIRD-PARTY-NOTICES.TXT" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+    <Error Condition="'@(_CuelineLibrary)' == ''" Text="No Microsoft library was resolved: the published program would carry them without their notices." />
+  </Target>
+
+  <!--
+    A self-contained publish (the standalone program of tools/standalone/publish.sh, which is also what
+    the npm platform packages carry) puts the .NET runtime inside the program, so the runtime's own
+    licence and third-party notices go beside it, in licenses/dotnet-runtime/. They are copied from the
+    runtime pack the publish used, never written by hand, so they always match the runtime inside.
+    A framework-dependent build (the tool packages) carries no runtime and gets neither.
+    On Windows the runtime inside a single-file program is under the .NET Library License, not MIT only
+    (dotnet/core, license-information-windows.md): its text goes there too.
+  -->
+  <Target Name="PublishTheRuntimeNotices" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(SelfContained)' == 'true' and '$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <_CuelineRuntimePack Include="@(ResolvedRuntimePack)" Condition="$([System.String]::Copy('%(ResolvedRuntimePack.Identity)').StartsWith('Microsoft.NETCore.App.Runtime.'))" />
+      <_CuelineRuntimeNotice Include="@(_CuelineRuntimePack->'%(PackageDirectory)\LICENSE.TXT');@(_CuelineRuntimePack->'%(PackageDirectory)\THIRD-PARTY-NOTICES.TXT')" />
+      <ResolvedFileToPublish Include="@(_CuelineRuntimeNotice)" RelativePath="licenses/dotnet-runtime/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+    <ItemGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+      <ResolvedFileToPublish Include="$(MSBuildThisFileDirectory)../../../licenses/DOTNET-LIBRARY-LICENSE.txt" RelativePath="licenses/dotnet-runtime/DOTNET-LIBRARY-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+    <Error Condition="'@(_CuelineRuntimePack)' == ''" Text="No .NET runtime pack was resolved for $(RuntimeIdentifier): the standalone program would carry the runtime without its licence." />
+    <Error Condition="!Exists('%(_CuelineRuntimeNotice.FullPath)')" Text="The runtime pack has no %(_CuelineRuntimeNotice.Filename)%(_CuelineRuntimeNotice.Extension): %(_CuelineRuntimeNotice.FullPath)" />
+  </Target>
 
 </Project>

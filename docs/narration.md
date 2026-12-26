@@ -2,22 +2,126 @@
 
 ## Voices
 
-Each language is read by one voice of one engine, set in `"voices"` in `cueline.json`. Five engines
+**Narration text leaves your machine with a cloud voice.** With `azure`, `elevenlabs`, `google` or
+`openai`, the narration (and, with ElevenLabs, the lexicon) is sent to that provider.
+A render that sends text to a cloud voice says so once, naming the provider. Redaction covers the
+picture only, so keep secrets and personal data out of narration, subtitles, titles and the lexicon.
+
+Each language is read by one voice of one engine, set in `"voices"` in `cueline.json`. Seven engines
 are built in and are chosen by name — no script, no `engines` entry, nothing in the file but the
 engine and the voice:
 
 | Engine | `"engine"` | Cost — as of 2026-11-07, check before you rely on it | Needs |
 |---|---|---|---|
 | Piper | `piper` | **Free**, open source, runs on your machine, no account, no network once the voice is downloaded | `cueline install piper` (or `pipx install piper-tts` and a voice on disk) |
-| Azure AI Speech | `azure` | Free tier (F0): **0.5 million characters a month** of neural voices, 20 requests a minute. Paid (S0): $15 per million characters for neural voices ([pricing][azure-price], [limits][azure-limits]) | a key and its region |
+| Azure AI Speech | `azure` | Free tier (F0): **0.5 million characters a month** of neural voices, 20 requests a minute, to try voices. Paid (S0): $15 per million characters for neural voices, and the tier for films you publish: Microsoft grants the right to use the audio only to customers of the paid tier ([terms][azure-terms], [pricing][azure-price], [limits][azure-limits]) | a key and its region |
 | ElevenLabs | `elevenlabs` | Free plan: **10,000 credits a month**, non-commercial use only, with attribution; library voices cannot be used over the API on the free plan. Starter: $6 a month, 30,000 credits ([pricing][eleven-price], [terms][eleven-billing], [voices][eleven-voices]) | an API key |
 | Google Cloud Text-to-Speech | `google` | Free every month: **4 million characters** of Standard and WaveNet voices, **1 million** each of Neural2, Chirp 3 HD and Studio. Then $4 (Standard, WaveNet), $16 (Neural2), $30 (Chirp 3 HD), $160 (Studio) per million. A billing account is required even for the free part ([pricing][google-price]) | an API key, or a service account |
 | OpenAI | `openai` | Paid, per use ([pricing][openai-price]) | an API key |
+| Windows | `windows` | **Free**, offline, no account: the voices installed in Windows | Windows; a voice added in Settings > Time & language > Speech |
+| Cueline Voice | `cueline-voice` | **Free**, offline, no account: a program on your computer | the [program](https://github.com/cueline/cueline-voice/releases/latest), running, and an NVIDIA graphics card ([below](#cueline-voice)) |
 
-A sentence is paid for once: every clip is cached by its words, engine, voice, language and settings,
-so a second render — on any machine sharing the cache — costs nothing. A film of 18 sentences is about
-500 characters per language. ElevenLabs says its default voices stop working after 31 December 2026
-([voices][eleven-voices]): choose one from your own "My Voices".
+**Which engine to pick.** `piper` is the default: free, offline and no account, on Windows, Linux and macOS
+(on macOS from the Python package, a newer version). On a machine that can run [Cueline
+Voice](#cueline-voice) (Polish and English), `cueline init`, `cueline doctor` and the tool
+`suggest_voice` of `cueline mcp --beginner` say so; it is a suggestion, and you decide. Use a cloud voice when you want a specific voice
+or the most natural narration.
+
+**Say that the narrator is synthetic.** When you publish a film, tell its viewers that the voice is
+AI-generated, whatever engine reads it: in the description, a caption or the credits. Microsoft's
+[code of conduct][ms-conduct] and OpenAI's [usage policies][openai-tts] require this for their voices, and
+article 50 of the EU AI Act sets transparency duties for AI-generated audio. Cueline also writes it into
+the film's data and the description it makes, unless you turn that off with `"markAiNarration": false`.
+You are asked when `cueline init` sets a project up; left out of `cueline.json`, the narration is marked.
+[What is written](render.md#the-ai-narration-mark-and-how-to-check-a-film).
+
+**Check before publishing:**
+
+- `pl_PL-gosia-medium`, `de_DE-thorsten-medium`, `fr_FR-siwis-medium` and `es_ES-davefx-medium`, as
+  `cueline install piper` downloads them, were fine-tuned from the Lessac voice, whose
+  [training data is licensed for research only](https://www.cstr.ed.ac.uk/projects/blizzard/2013/lessac_blizzard2013/license.html),
+  although their own datasets are CC0 or CC-BY 4.0. Their model cards at that revision say so.
+  `en_US-ljspeech-high`, the English default, was trained from scratch on public-domain recordings.
+- **Windows voices:** Microsoft does not state clearly whether they may be used in published films, so
+  check Microsoft's terms before publishing. They are never a first choice; a render that uses them says
+  this once.
+- **OpenAI voices:** OpenAI shuts down the text-to-speech models Cueline uses (gpt-4o-mini-tts by default, tts-1, tts-1-hd) on 6 January 2027; choose another voice for films you will re-render after that date.
+- **macOS system voices** (`say`): do not use them in a published film. The macOS licence (§2F, System
+  Voices) allows personal, non-commercial use only, so Cueline has no engine for them.
+
+### Piper on macOS
+
+Cueline has no ready-built Piper for macOS, so Piper comes from the Python package:
+
+1. Install pipx: `brew install pipx`
+2. Put its programs on the PATH: `pipx ensurepath`, then open a new terminal.
+3. Install Piper: `pipx install piper-tts`
+4. Download the voices your project names: `cueline install piper`. Cueline runs the `piper` it finds on
+   the PATH; there is nothing to set in `cueline.json`.
+5. Check: `cueline doctor` lists `piper` and each voice model as found.
+
+**Versions.** On Windows (x64) and Linux (x64 and arm64), `cueline install piper` downloads Piper's release
+`2023.11.14-2` (Piper 1.2.0, the last of the archived [rhasspy/piper](https://github.com/rhasspy/piper)).
+`pipx install piper-tts` installs the current package, 1.9.2 as of 2026-12-26, from
+[OHF-Voice/piper1-gpl](https://github.com/OHF-Voice/piper1-gpl) (GPL-3.0).
+
+### Windows voices
+
+The `windows` engine takes the voice's short name (`Paulina`) or full name (`Microsoft Paulina`) and a
+`rate` of 50–200%. It reads `say`, `ipa`, `spell`, dates, numbers, pauses and emphasis. It cannot switch
+language inside a sentence, has no styles or models, and reports no word times (they are estimated).
+Films rendered with it need Windows, unless every clip is already cached.
+
+`cueline init` suggests Zira for English, Paulina for Polish, Hedda for German, Hortense for French and
+Helena for Spanish; `cueline voices --engine windows` lists what this computer has.
+
+### What is paid, and once
+
+A sentence is paid for once: every clip is cached by its words, engine, voice, language and settings, so a
+second render — on any machine sharing the cache — costs nothing. A film of 18 sentences is about 500
+characters per language. ElevenLabs has announced that its default voices work until 31 December 2026 and
+stop working after that date ([voices][eleven-voices]), so `cueline init` suggests no ElevenLabs voice:
+type the voice id of one from your own "My Voices" (`cueline voices --engine elevenlabs` lists them).
+
+### Cueline Voice
+
+[Cueline Voice](https://github.com/cueline/cueline-voice/releases/latest) reads Polish and English with twelve synthetic voices on
+your own computer: `{ "engine": "cueline-voice", "voice": "cv-f1" }`. The voices are `cv-f1` to `cv-f4`, `cv-m1`
+to `cv-m4`, `cv-k1`, `cv-k2`, `cv-o1` and `cv-o2`; `cueline voices --engine cueline-voice` lists them with names.
+
+**Requirements:** 64-bit Windows on an Intel or AMD processor, 16 GB of memory, an NVIDIA graphics card with
+12 GB of video memory (compute capability 7.5 or higher, driver 580 or newer), 11 GB of free disk space during
+installation and about 8.5 GB after it.
+
+**Install it** with `cueline install cueline-voice` (or `cueline install voice`), Windows only. It checks this
+computer and, before anything is downloaded, lists both downloads, the sites they come from and their
+licences: the pinned [release](https://github.com/cueline/cueline-voice/releases) (about 13 MB, MIT, checked by
+size and SHA-256) into `%LOCALAPPDATA%\cueline\voice`, and what the program's own installer then downloads —
+about 90 MB from github.com and releases.astral.sh (uv, Python), then about 7 GB from download.pytorch.org
+(PyTorch, with NVIDIA libraries under NVIDIA's CUDA and cuDNN licences), pypi.org (Python packages) and
+huggingface.co (the VoxCPM2 speech model, Apache-2.0, and the AudioSeal watermark, MIT); the release's
+`THIRD-PARTY-NOTICES.md` lists every part. It asks before the program and asks again before the 7 GB, after
+the computer is checked; then the program is started. `--yes` agrees to both downloads and their licences in
+advance and nothing more is asked; `--dry-run` only says what would happen; with nobody to ask and no `--yes`
+nothing is downloaded. When the
+program is already installed, the command only starts it if it is not running. Cueline never installs it on its
+own. To do it by hand: download the zip, extract it and double-click `cueline-voice.cmd`.
+
+**Start the program** before you render: `cueline install cueline-voice`, or double-click `cueline-voice.cmd`,
+and keep its window open.
+`cueline doctor` says whether it runs. A film whose narration is all cached renders without it, on another
+machine or in CI too: the cache remembers each voice's last known revision, and one notice says it could not
+be checked. If you moved its data folder with `CUELINE_VOICE_DATA`, set
+the variable for Cueline too.
+
+**Settings.** `rate` of 70–130% is sent as the program's `speed`. Its `cfg`, `steps` and `seed` keep their
+defaults, so the same text gives the same audio; the audio is WAV. One paragraph holds at most 4096 characters.
+Speaking is slower than real time: about 2 seconds of work per second of speech on an RTX 5070 Ti Laptop.
+It reports no word times (they are estimated), and the lexicon reaches it as replaced text.
+
+**AI marking.** Every file the program creates carries an AI mark in its comment field and an AudioSeal
+watermark in the speech; neither can be turned off. Tell your viewers that the voice is AI-generated; in the
+European Union this can be a legal duty (AI Act, Article 50(4)).
 
 ### Hear a voice before making a film
 
@@ -58,9 +162,9 @@ Every string means one thing:
 
 | Key | Means | Engines |
 |---|---|---|
-| `engine` | `piper`, `azure`, `elevenlabs`, `google`, `openai` — or an engine of your own in `"engines"` | all |
+| `engine` | `piper`, `azure`, `elevenlabs`, `google`, `openai`, `windows`, `cueline-voice` — or an engine of your own in `"engines"` | all |
 | `voice` | the voice, exactly as `cueline voices` lists it | all |
-| `rate` | how fast: `"-8%"`, `"+10%"`, or a multiplier such as `"0.92"`. Azure takes 50–200%, Google and OpenAI 25–400%, ElevenLabs 70–120% | azure, elevenlabs, google, openai |
+| `rate` | how fast: `"-8%"`, `"+10%"`, or a multiplier such as `"0.92"`. Azure takes 50–200%, Google and OpenAI 25–400%, ElevenLabs 70–120%, Windows 50–200%, Cueline Voice 70–130% | azure, elevenlabs, google, openai, windows, cueline-voice |
 | `style` | a speaking style the voice has, such as `"cheerful"` — `cueline voices` lists each voice's styles; for OpenAI, words the model is told, such as `"warm and calm"` | azure, openai |
 | `model` | which model speaks; `eleven_multilingual_v2` when left out (`eleven_flash_v2_5` is half the price); OpenAI: `gpt-4o-mini-tts` when left out | elevenlabs, openai |
 | `cacheAs` | *(rarely)* what the speech cache calls this voice — only when moving from an engine of your own to a built-in one; see below | all |
@@ -149,8 +253,14 @@ any message.
   `pipx install piper-tts` ([OHF-Voice/piper1-gpl](https://github.com/OHF-Voice/piper1-gpl), GPL-3.0)
   and a voice fetched with `python -m piper.download_voices` keep working as before.
   `cueline install piper --list pl` (or `cueline voices --engine piper --lang pl`) lists every voice.
+  Before `cueline install piper` downloads anything it names the publisher, licence, size and
+  restrictions, and asks. Where nobody can answer (a CI job), add `--yes` to accept them.
+- **Windows** — no key. More voices: Settings > Time & language > Speech > Add voices.
+- **Cueline Voice** — no key: its token is new at every start and Cueline reads it from the program's data folder.
 - **Azure** — in the [Azure portal](https://portal.azure.com) create a **Speech** resource (or an
-  Azure AI Foundry / AI services resource), pick a region and the **Free F0** tier if offered, then open
+  Azure AI Foundry / AI services resource), pick a region and a pricing tier — **Free F0** to try voices, **Standard S0** (paid) for films you
+  publish, because Microsoft grants the right to use the audio of its prebuilt neural voices, including
+  commercially, to customers of the paid tier only ([terms][azure-terms]) — then open
   **Resource Management → Keys and Endpoint**: copy KEY 1 and the Location.
 - **ElevenLabs** — sign up at [elevenlabs.io](https://elevenlabs.io), then
   [Settings → API keys](https://elevenlabs.io/app/settings/api-keys) → create a key (you can limit it
@@ -165,6 +275,9 @@ any message.
 
 [azure-price]: https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/
 [azure-limits]: https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-services-quotas-and-limits
+[azure-terms]: https://www.microsoft.com/licensing/terms/productoffering/MicrosoftAzure/EAEAS
+[ms-conduct]: https://learn.microsoft.com/en-us/legal/ai-code-of-conduct
+[openai-tts]: https://developers.openai.com/api/docs/guides/text-to-speech
 [eleven-price]: https://elevenlabs.io/pricing
 [eleven-billing]: https://elevenlabs.io/docs/overview/administration/billing
 [eleven-voices]: https://elevenlabs.io/docs/overview/capabilities/voices
@@ -240,21 +353,21 @@ The sentence "Otwórz okno MEPS-A w Zorbicu, a potem wpisz NIP." is sent:
 
 | Engine | As |
 |---|---|
-| Azure, Google | SSML: `<phoneme alphabet="ipa" ph="ˈmɛps ˈa">MEPS-A</phoneme>`, `<sub alias="Zorbiku">Zorbicu</sub>`, `<say-as interpret-as="characters">NIP</say-as>` |
+| Azure, Google, Windows | SSML: `<phoneme alphabet="ipa" ph="ˈmɛps ˈa">MEPS-A</phoneme>`, `<sub alias="Zorbiku">Zorbicu</sub>`, `<say-as interpret-as="characters">NIP</say-as>` |
 | ElevenLabs | `Otwórz okno Meps A w Zorbiku, a potem wpisz N-I-P.` (a phoneme tag for MEPS-A with `eleven_flash_v2`) |
-| Piper, engines of your own | `Otwórz okno Meps A w Zorbiku, a potem wpisz N-I-P.` |
+| Piper, OpenAI, Cueline Voice, engines of your own | `Otwórz okno Meps A w Zorbiku, a potem wpisz N-I-P.` |
 
 What each engine does natively, from its documentation:
 
-| | Azure | Google | ElevenLabs | Piper |
-|---|---|---|---|---|
-| `say` | `<sub>` | `<sub>` | replaced text | replaced text |
-| `ipa` | `<phoneme>` | `<phoneme>` | `eleven_flash_v2` only, single words | `say` instead |
-| `spell` | `<say-as characters>` | `<say-as characters>` | `N-I-P` | `N-I-P` |
-| `lang` | multilingual voices only | not Chirp 3 HD | — | — |
-| `[[date:…]]`, `[[number:…]]` | `<say-as>` | `<say-as>` | as written | as written |
-| `[[pause:300]]` | `<break>` | `<break>` | `<break>` (not v3, v4) | left out |
-| `[[em:…]]` | three en-US voices | not Chirp 3 HD | — | — |
+| | Azure | Google | ElevenLabs | Piper | Windows |
+|---|---|---|---|---|---|
+| `say` | `<sub>` | `<sub>` | replaced text | replaced text | `<sub>` |
+| `ipa` | `<phoneme>` | `<phoneme>` | `eleven_flash_v2` only, single words | `say` instead | `<phoneme>` |
+| `spell` | `<say-as characters>` | `<say-as characters>` | `N-I-P` | `N-I-P` | `<say-as characters>` |
+| `lang` | multilingual voices only | not Chirp 3 HD | — | — | — |
+| `[[date:…]]`, `[[number:…]]` | `<say-as>` | `<say-as>` | as written | as written | `<say-as>` |
+| `[[pause:300]]` | `<break>` | `<break>` | `<break>` (not v3, v4) | left out | `<break>` |
+| `[[em:…]]` | three en-US voices | not Chirp 3 HD | — | — | `<emphasis>` |
 
 A multilingual Azure voice is one whose name has `Multilingual`, or a `:Dragon…` voice such as
 `pl-PL-Agnieszka:DragonLatestNeural`; `[[lang:en-US|pull request]]` inside a cue has the same limits as
@@ -319,7 +432,7 @@ again — and in `voice.json`:
 | Azure | the [batch synthesis API](https://learn.microsoft.com/azure/ai-services/speech-service/batch-synthesis) with `wordBoundaryEnabled`; the same SSML, voice and MP3 | real; seconds to a couple of minutes a paragraph in Azure's queue instead of the quick call. A resource that cannot make batch jobs (401, 403, 404 to the job) says it the quick way, estimated |
 | Google | a `<mark>` before every word, `v1beta1` with `enableTimePointing` | real; estimated for a paragraph whose marked SSML is over 5000 bytes (about 20 bytes a word more than the text) and for a voice that refuses the marks (asked again the ordinary way) |
 | ElevenLabs | `/with-timestamps`: each character timed, joined into words | real |
-| Piper, engines of your own | — | estimated |
+| Piper, Windows, OpenAI, Cueline Voice, engines of your own | — | estimated |
 
 Without `wordTimings`, or where an engine cannot tell, or for a clip made before timings were asked
 for, the times are **estimated** from the clip's length and the words in it (syllables, and a breath

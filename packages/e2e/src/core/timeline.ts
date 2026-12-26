@@ -117,8 +117,17 @@ export function stillsJson(steps: readonly PlayedStep[]): string {
 }
 
 /** `redactions.json`: how many distinct places a filmed or frames-only run covered, for the render report. */
-export function redactionsJson(places: number): string {
-  return toJson({ cueline: CONTRACT_VERSION, places });
+export function redactionsJson(
+  places: number,
+  unread: readonly { selector: string; from: string }[] = [],
+  warnings: readonly string[] = [],
+): string {
+  return toJson({
+    cueline: CONTRACT_VERSION,
+    places,
+    unread: unread.length > 0 ? unread.map(u => ({ selector: u.selector, from: u.from })) : undefined,
+    warnings: warnings.length > 0 ? [...warnings] : undefined,
+  });
 }
 
 /** `stories.json`, from its entries. */

@@ -265,6 +265,8 @@ internal static class InstalledFonts
 
         try
         {
+            ProgramStart.Resolve(start);
+
             using var process = Process.Start(start);
 
             if (process is null)

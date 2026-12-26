@@ -15,8 +15,12 @@ the stories, page objects and films themselves (see [MCP](../agent-guide/04-mcp.
 - **Ask before each system-wide install** — an SDK, Node.js, Chrome — and say the command first.
   Cueline's own installers (`cueline install ffmpeg`, `browsers`, `piper`) are run by Cueline, which
   says what it runs.
+- **Install Cueline Voice only when you ask.** It is an optional voice for Windows with an NVIDIA graphics
+  card: `cueline install cueline-voice` names both downloads (about 13 MB and about 7 GB), their sites and
+  licences, and asks before each ([Narration](../narration.md#cueline-voice)). `--yes` agrees to both: the
+  agent runs `--dry-run` first, shows you that text and does not add `--yes` without your consent.
 - **Never touch secrets.** The free voice, Piper, needs no key. A cloud voice (Azure, ElevenLabs,
-  Google) needs one: the agent tells you which variable to set and you set it yourself — it never
+  Google, OpenAI) needs one: the agent tells you which variable to set and you set it yourself — it never
   asks you to paste a key into the chat.
 - **Finish on proof:** `cueline doctor` with nothing missing, and the path of the first `.mp4`.
 
@@ -63,20 +67,23 @@ B. Cueline itself:
    - .NET technologies: `dotnet tool install -g Cueline.Cli` (or `dotnet tool update -g Cueline.Cli`
      when it is there), then `cueline --version`.
    - typescript-playwright: in FOLDER, `npm init -y`, then
-     `npm install --save-dev @playwright/test @cueline/cli @cueline/e2e`, then `npx cueline --version`.
+     `npm install --save-dev @playwright/test @cueline/cli @cueline/e2e`, then `npx --no-install cueline --version`.
 C. The project, with no questions asked (`--yes`):
    - dotnet-playwright: `cueline init FOLDER --yes`
    - dotnet-selenium: `cueline init FOLDER --driver selenium --yes`
    - windows-desktop: `cueline init FOLDER --target desktop --yes`
-   - typescript-playwright: in FOLDER, `npx cueline init --yes`
+   - typescript-playwright: in FOLDER, `npx --no-install cueline init --yes`
    Read what init prints under "Next" and follow it; it names the build and render commands for
    this project.
-D. What films need, in the project folder (prefix every `cueline` with `npx` for typescript-playwright):
+D. What films need, in the project folder (prefix every `cueline` with `npx --no-install` for typescript-playwright):
    - .NET technologies: `dotnet build`
    - `cueline install ffmpeg`
    - dotnet-playwright: `cueline install browsers`; typescript-playwright:
      `npx playwright install chromium`. Selenium and desktop need no browser install.
-   - `cueline install piper` (the free, offline voice; it shows each voice's licence)
+   - `cueline install piper` (the free, offline voice; on macOS first `brew install pipx`, `pipx ensurepath`,
+     a new terminal, `pipx install piper-tts`). Run it without `--yes` first: it downloads nothing and names
+     the publisher, licence, size and restrictions. Show me that text, wait for my yes, and only then run
+     `cueline install piper --yes`.
 E. `cueline doctor`. For every line marked MISSING run the fix it names under "run:", then run
    doctor again, until nothing is missing. Warnings may stay; list them for me.
 F. The first film: run the `cueline render … how-to-get-started` command init printed. Report the
@@ -88,9 +95,10 @@ any warning doctor left, and the path of the film.
 
 ## After the first film
 
-- **Your own application.** Point the story at it: `"start"` in `cueline.json` (an address, or a
-  program for desktop), then write the steps — [Getting started](../getting-started.md) walks through them.
+- **Your own application.** Point the story at it: `"url"` in `cueline.json` for a web application, or
+  `Launch` in the story's options for a desktop program, then write the steps — [Getting started](../getting-started.md) walks through them.
 - **Tests you already have.** Run `cueline init` in the folder of the existing test project instead
   of making a new one; it adds Cueline to it and shows every change first.
-- **A cloud voice.** `cueline init --engine azure` (or `elevenlabs`, `google`, `openai`) says which key it
-  reads and where to put it. Set it yourself; `cueline doctor` then checks it is there.
+- **A cloud voice.** Set `"engine"` of a language in `"voices"` of `cueline.json` to `azure` (or
+  `elevenlabs`, `google`, `openai`); `cueline doctor` then names the key it reads and where to put it. Set it
+  yourself.

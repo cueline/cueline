@@ -83,6 +83,79 @@ public sealed class CommandLineTests : IDisposable
     }
 
     /// <summary>
+    /// Why: someone asking how install works must not have a download started on them. The installer
+    /// named does not exist, so a regression fails here without downloading anything.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Theory]
+    [InlineData("install", "--help")]
+    [InlineData("install", "nonsense", "--help")]
+    [InlineData("install", "nonsense", "-h")]
+    public async Task Install_asked_for_help_prints_it_and_installs_nothing(params string[] args)
+    {
+        using var console = new ConsoleCapture();
+
+        Assert.Equal(0, await CommandLine.RunAsync(args));
+        Assert.Contains(CommandLine.Help, console.Out, StringComparison.Ordinal);
+        Assert.Empty(console.Error);
+    }
+
+    /// <summary>
+    /// Why: --help after any command says how it works and does none of it.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Theory]
+    [InlineData("init")]
+    [InlineData("render")]
+    [InlineData("stories")]
+    [InlineData("describe")]
+    [InlineData("index")]
+    [InlineData("mcp")]
+    [InlineData("whats-new")]
+    [InlineData("doctor")]
+    [InlineData("install")]
+    [InlineData("voices")]
+    [InlineData("speak")]
+    [InlineData("lexicon")]
+    [InlineData("cut")]
+    [InlineData("shoot")]
+    [InlineData("poster")]
+    [InlineData("scan")]
+    public async Task Help_after_a_command_prints_it_and_does_nothing(string command)
+    {
+        var empty = Directory.CreateDirectory(Path.Combine(_folder, "empty")).FullName;
+        using var console = new ConsoleCapture(empty);
+
+        Assert.Equal(0, await CommandLine.RunAsync([command, "--help"]));
+        Assert.Equal(0, await CommandLine.RunAsync([command, "-h"]));
+        Assert.Contains("cueline", console.Out, StringComparison.Ordinal);
+        Assert.Empty(console.Error);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(empty));
+    }
+
+    [Fact]
+    public async Task An_unknown_command_is_named_on_stderr_and_fails()
+    {
+        using var console = new ConsoleCapture();
+
+        Assert.Equal(1, await CommandLine.RunAsync(["frobnicate", "--help"]));
+        Assert.Contains("unknown command 'frobnicate'", console.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Why: a person who does not program and starts 'cueline mcp' with no project is told the switch
+    /// that makes one.
+    /// </summary>
+    [Fact]
+    public async Task Mcp_without_a_project_names_the_beginner_switch()
+    {
+        using var console = new ConsoleCapture(_folder);
+
+        Assert.Equal(1, await CommandLine.RunAsync(["mcp"]));
+        Assert.Contains("cueline mcp --beginner", console.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Why: a story's name becomes a folder under the project's work folder. One that climbs out of it
     /// is the person's mistake, said as one sentence with exit code 1 — not a crash reported as a bug.
     /// </summary>

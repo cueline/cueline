@@ -105,7 +105,7 @@ public sealed partial class DesktopSession : IStorySession<IDesktopStage>
 
         // A stopped run records nothing more: the story is told why at its next step.
         if (Interruption is { } why)
-            throw new FrameGuardStoppedException(why);
+            throw FrameGuardStop.Because(why);
 
         await OpenAsync(cancellationToken);
     }
@@ -136,6 +136,19 @@ public sealed partial class DesktopSession : IStorySession<IDesktopStage>
         }
     }
 
+    // The shell looks in the current folder before the PATH, so a bare name is found here first. What is
+    // in the working folder the options name, or nowhere on the PATH (an App Paths entry), is the shell's.
+    private static string LaunchFile(DesktopOptions options)
+    {
+        var launch = options.Launch!;
+
+        if (!ProgramStart.IsBareName(launch)
+            || (options.WorkingDirectory is { Length: > 0 } folder && File.Exists(Path.Combine(folder, launch))))
+            return launch;
+
+        return ProgramStart.Locate(launch) ?? launch;
+    }
+
     private async Task OpenAsync(CancellationToken cancellationToken)
     {
         _log.Begin();
@@ -143,7 +156,7 @@ public sealed partial class DesktopSession : IStorySession<IDesktopStage>
         try
         {
             // No process back is no failure: the shell may hand the start to an instance already running.
-            Process.Start(new ProcessStartInfo(_options.Launch!, _options.Arguments ?? string.Empty)
+            Process.Start(new ProcessStartInfo(LaunchFile(_options), _options.Arguments ?? string.Empty)
             {
                 UseShellExecute = true,
                 WorkingDirectory = StartIn(_options) ?? string.Empty,
@@ -297,8 +310,48 @@ public sealed partial class DesktopSession : IStorySession<IDesktopStage>
     /// <summary>
     /// How many of the things asked to be covered were covered, or <c>null</c> when nothing was asked
     /// to be. See <see cref="Redaction"/>.
+    /// <para>
+    /// A project that asks only for selectors or patterns, which a desktop film cannot use, counts as having
+    /// asked and covered nothing, so its report says so instead of staying silent.
+    /// </para>
     /// </summary>
-    public int? RedactedPlaces => _stage?.Redactor?.Places;
+    public int? RedactedPlaces => _stage is null
+        ? null
+        : _stage.Redactor?.Places ?? (IgnoredLookWarnings(_options.Redact).Count > 0 ? 0 : null);
+
+    IReadOnlyList<Artifacts.UnreadSelector> IStorySession<IDesktopStage>.MissingControls => _stage?.Redactor?.Missing ?? [];
+
+    IReadOnlyList<string> IStorySession<IDesktopStage>.RedactionWarnings => _stage is null ? [] : IgnoredLookWarnings(_options.Redact);
+
+    /// <summary>
+    /// What a project's <c>look.redact</c> asks for that a desktop film cannot do, each in a sentence: selectors and
+    /// patterns are read in a web page, and a desktop film covers controls by automation id only.
+    /// </summary>
+    internal static IReadOnlyList<string> IgnoredLookWarnings(RedactLook? look)
+    {
+        if (look is null)
+            return [];
+
+        List<string> warnings = [];
+
+        if (look.Selectors.Count > 0)
+        {
+            warnings.Add(
+                $"look.redact.selectors in cueline.json ({Quoted(look.Selectors)}) do not apply to desktop films, so they covered " +
+                "nothing; a desktop film covers controls named in look.redact.automationIds only. Check the film before publishing it.");
+        }
+
+        if (look.Patterns.Count > 0)
+        {
+            warnings.Add(
+                $"look.redact.patterns in cueline.json ({Quoted(look.Patterns)}) do not apply to desktop films, so they covered " +
+                "nothing; a desktop film covers controls named in look.redact.automationIds only. Check the film before publishing it.");
+        }
+
+        return warnings;
+
+        static string Quoted(IEnumerable<string> values) => string.Join(", ", values.Select(v => $"\"{v}\""));
+    }
 
     private async Task StartRedactionAsync(DesktopStage scene)
     {
@@ -307,7 +360,8 @@ public sealed partial class DesktopSession : IStorySession<IDesktopStage>
         scene.Redactor = new DesktopRedactor(() => scene.Window, () => scene.Origin, width, height, _options.Redact);
 
         if (_options.Redact is { AutomationIds.Count: > 0 } look)
-            await scene.Redactor.AddAsync([.. look.AutomationIds.Select(Redaction.AutomationId)]);
+            await scene.Redactor.AddAsync(
+                [.. look.AutomationIds.Select(Redaction.AutomationId)], from: "look.redact.automationIds in cueline.json");
     }
 
     /// <summary>How long after the card's window is closed it is taken to be off the screen: two 60 Hz refreshes.</summary>

@@ -18,6 +18,54 @@ internal static partial class Doctor
     /// <summary>The fix for a missing Piper where Cueline can install it, as doctor names it.</summary>
     public const string InstallPiper = "install Piper and its voices: cueline install piper";
 
+    // The program is a zip put anywhere; its data folder, made when it first runs, is what tells it is here.
+    private static bool CuelineVoiceStopped(string problem, IMachine machine)
+    {
+        if (!problem.StartsWith("Cueline Voice is not running", StringComparison.Ordinal))
+            return false;
+
+        var folder = CuelineVoiceEngine.DataFolder(machine.Environment);
+
+        return folder is not null && machine.FolderExists(folder);
+    }
+
+    /// <summary>The built-in <c>windows</c> engine: Windows itself, and the voice installed in it.</summary>
+    private static async Task WindowsVoiceAsync(string voice, IMachine machine, TextWriter output, List<DoctorFix> fixes)
+    {
+        if (machine.Os != HostOs.Windows)
+        {
+            output.WriteLine($"{"windows",-16} MISSING — {WindowsSpeechEngine.NeedsWindows}");
+            fixes.Add(Fix(output, "choose another engine in \"voices\" in cueline.json, or render on Windows"));
+            return;
+        }
+
+        IReadOnlyList<VoiceInfo>? installed;
+
+        try
+        {
+            installed = await machine.WindowsVoicesAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            output.WriteLine($"{"windows",-16} FAILED — the installed voices could not be listed: {ex.Message}");
+            fixes.Add(Fix(output, $"check the voices in {WindowsSpeechEngine.AddVoices}, then run cueline doctor again"));
+
+            return;
+        }
+
+        if (installed is null)
+            output.WriteLine($"{"windows",-16} WARNING — the installed voices could not be listed");
+        else if (installed.FirstOrDefault(v => WindowsSpeechEngine.Names(voice, v)) is { } found)
+            output.WriteLine($"{"windows",-16} found  {found.Id} ({found.Language})");
+        else
+        {
+            output.WriteLine(
+                $"{"windows",-16} MISSING — the voice {voice} is not installed; installed: " +
+                string.Join(", ", installed.Select(v => $"{v.Id} ({v.Language})")));
+            fixes.Add(Fix(output, $"add the voice in {WindowsSpeechEngine.AddVoices}, or name an installed one in cueline.json"));
+        }
+    }
+
     /// <summary>
     /// Piper by its bare name, and the voice it reads: the program Cueline installed or one on the
     /// PATH, and — for a voice written as a name — its model among the installed voices or in the
@@ -38,6 +86,7 @@ internal static partial class Doctor
         {
             fixes.Add(installable
                 ? Fix(output, InstallPiper, () => Piper.InstallAsync(machine, Piper.VoicesFor(render), output), "Download Piper and its voices now (checked by SHA-256)?")
+                    with { Notice = () => Piper.NoticeAsync(machine, Piper.VoicesFor(render)) }
                 : Fix(output, EngineHint("piper", "piper")));
 
             if (!installable)
@@ -59,7 +108,8 @@ internal static partial class Doctor
             if (fixes.Any(f => f.Command == InstallPiper))
                 output.WriteLine($"{FixIndent}{InstallPiper} brings it");
             else
-                fixes.Add(Fix(output, $"cueline install piper --voice {voice}", () => Piper.InstallAsync(machine, [voice], output)));
+                fixes.Add(Fix(output, $"cueline install piper --voice {voice}", () => Piper.InstallAsync(machine, [voice], output))
+                    with { Notice = () => Piper.NoticeAsync(machine, [voice]) });
         }
 
         return fixes;

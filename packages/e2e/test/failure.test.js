@@ -167,3 +167,27 @@ function fakeBrowser() {
 function fakeTestInfo() {
   return { setTimeout: () => undefined, project: { use: {} } };
 }
+
+// Why: the source lines of failure.json are sent on, and a path into a home folder names its owner.
+// This test must not be changed without the owner's consent.
+test('failure.json hides the account name in its source lines', () => {
+  const error = new Error('boom');
+  error.stack = [
+    'Error: boom',
+    '    at C:\\Users\\jkowalski\\work\\a.spec.ts:1:2',
+    '    at file:///C:/Users/jkowalski/work/b.spec.ts:3:4',
+    '    at /Users/jkowalski/work/c.spec.ts:5:6',
+    '    at file:///home/jkowalski/work/d.spec.ts:7:8',
+    '    at /home/runner/work/e.spec.ts:9:1',
+  ].join('\n');
+
+  const { source } = JSON.parse(failureJson(error, 'a-story', 'en', 'frames', undefined, 'boom', undefined));
+
+  assert.deepEqual(source, [
+    'C:\\Users\\[hidden]\\work\\a.spec.ts:1',
+    'C:/Users/[hidden]/work/b.spec.ts:3',
+    '/Users/[hidden]/work/c.spec.ts:5',
+    '/home/[hidden]/work/d.spec.ts:7',
+    '/home/runner/work/e.spec.ts:9',
+  ]);
+});

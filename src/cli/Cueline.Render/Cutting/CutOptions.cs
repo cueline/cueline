@@ -54,6 +54,9 @@ internal sealed record CutOptions
     /// <summary>A mark laid over every frame, or <c>null</c> for none.</summary>
     public WatermarkOptions? Watermark { get; init; }
 
+    /// <summary>Who reads the narration; named in the film's tags. Empty for a film nobody narrates.</summary>
+    public IReadOnlyList<Cueline.Artifacts.VoiceNarrator> Narrators { get; init; } = [];
+
     /// <summary>A card at the head of the film, or <c>null</c> for none.</summary>
     public BumperOptions? Bumper { get; init; }
 

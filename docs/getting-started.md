@@ -76,6 +76,10 @@ cueline doctor                # what is still missing, with the command that fix
 cueline render bin/Debug/net10.0/MyTutorials.dll how-to-get-started
 ```
 
+Before it downloads anything, `cueline install piper` names the publisher, licence, size and restrictions
+and asks; `--yes` accepts where nobody can answer. `cueline doctor` also starts the browser once, the way a
+render does, and says when Cueline Voice can be used on this machine.
+
 On a fresh machine, a coding agent can do all of this for you: [one prompt to paste](install/README.md)
 installs what your technology needs (.NET or Node.js, Chrome, ffmpeg, the browser, the free voice) and
 renders the first film.
@@ -86,8 +90,9 @@ The packages are on [nuget.org](https://www.nuget.org/packages?q=Cueline) and th
 
 **`cueline init` asks.** Run at a keyboard with nothing but a folder, it walks you through a few
 questions — what you film (a web application, or a Windows desktop one), the test framework, the
-address or program the story starts at, the languages and who reads each (piper, azure, elevenlabs
-or google, with a voice suggested for each), the highlight and click mark, the picture size, where
+address or program the story starts at, the languages and who reads each (piper, azure, elevenlabs,
+google, openai, windows or cueline-voice, with a voice suggested for each), whether the film says its
+narration is AI-generated, the highlight and click mark, the picture size, where
 films go and how long the cache keeps things — and writes `cueline.json` from the answers. Every
 question has a suggestion; Enter all the way down writes the same project as no questions at all.
 With flags (`--framework nunit`, `--highlight outline`, `--scroll center`, `--target desktop`,
@@ -117,7 +122,7 @@ project — the one Visual Studio's "xUnit Test Project" template or `dotnet new
 xUnit, NUnit or MSTest project — and it adds Cueline to that project instead of writing a second one.
 It says so in its first line, and asks only what the project does not already say: which library
 drives the browser (`Which library drives the browser?`, `[playwright]` or `selenium`; asked first,
-after the switch below when there is one), the languages and voices, the look, the picture size, where films go, how long the cache keeps things, and whether to add
+after the switch below when there is one), the languages and voices, whether the film says its narration is AI-generated, the look, the picture size, where films go, how long the cache keeps things, and whether to add
 an example story. Then it shows every change before making it:
 
 ```
@@ -133,8 +138,8 @@ Switch the project to xUnit v3? (Y/n):
 ...
 About to change Shop.Tests.csproj:
   ~ xunit 2.9.3 -> xunit.v3.mtp-off 4.0.4
-  + Cueline.Playwright 2.0.0
-  + Cueline.Playwright.XUnit 2.0.0
+  + Cueline.Playwright 2.1.0
+  + Cueline.Playwright.XUnit 2.1.0
   = Microsoft.Playwright 1.66.1 comes with Cueline; nothing to add
 and, beside it:
   + cueline.json
@@ -185,8 +190,9 @@ Make these changes? (Y/n):
 Every question has a flag, for CI and for scripts: `--driver playwright|selenium`, `--languages en,pl`, `--engine azure`,
 `--voice pl=pl-PL-MarekNeural` (`[language=][engine:]voice`, once per language), `--highlight`,
 `--scroll`, `--click ripple|none|#rrggbb`, `--size 1920x1080`, `--films <folder>`,
-`--retention <days>`, `--no-example`, `--no-switch`. Any of them, `--yes`, or no keyboard means no
-questions. `--dry-run` prints the plan and changes nothing — for a new project too. Afterwards
+`--retention <days>`, `--no-example`, `--no-switch`. Any of them means no
+questions about the settings; `--yes` or no keyboard also skips the confirmation before an existing
+project is changed. `--dry-run` prints the plan and changes nothing — for a new project too. Afterwards
 `cueline doctor` names only what the machine still lacks (ffmpeg, a browser, a voice).
 
 ## What the installers do
@@ -220,7 +226,7 @@ So nothing is run on trust:
   `~/Library/Application Support/cueline/piper`, or `CUELINE_PIPER_HOME`). **Every file is checked
   before it is used:** the program against a SHA-256 pinned in Cueline (the release publishes none),
   the voices Cueline suggests against SHA-256 pinned at one revision of the voice repository, any
-  other voice against the hashes Hugging Face's API gives (they catch a broken download, but come from
+  other voice against the size and hashes Hugging Face's API lists for that same revision (they come from
   the same place as the files, so `--dry-run` and the install say such a voice is not pinned); over HTTPS only, and a file that does not
   match is deleted with nothing installed. Each voice's licence is read from its model card, shown,
   and the card is kept beside the model; a voice whose card names Lessac, a dataset licensed for
@@ -230,7 +236,12 @@ So nothing is run on trust:
   release's programs lack their libraries, so it says to `pipx install piper-tts` and still
   downloads the voices. Licences: [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
-All three take `--dry-run`: say what would be run, and run nothing. `cueline doctor` names the fix
+- `cueline install cueline-voice` (or `voice`, Windows only) — downloads and starts Cueline Voice, naming
+  both downloads (about 13 MB and about 7 GB), their sites and licences first and asking before each;
+  `--yes` agrees to both in advance. Only if you want it ([Narration](narration.md#cueline-voice)).
+
+All three, and `cueline install cueline-voice` (Windows), take `--dry-run`: say what would be run, and run
+nothing. `cueline doctor` names the fix
 under every failed check — `run: cueline install ffmpeg`, `run: cueline install browsers`,
 `run: install Piper and its voices: cueline install piper`, `run: cueline install piper --voice …`
 for a voice not downloaded yet — and `cueline doctor --fix` runs those installers for you, each
@@ -258,6 +269,11 @@ Out, under `artifacts/films`: `<story>-<language>.mp4`, subtitles (`.vtt`, and `
 step-by-step guide and a still picture of every step — from one run, for every language. Add
 `--formats vertical,square` and the same run also writes a vertical and a square version for social media
 ([Vertical and square versions](social-formats.md#vertical-and-square-versions-for-social-media)).
+
+Every render also reads the finished film, its guide pictures and subtitles for secrets and warns about
+them (reading pictures runs on Windows only); see
+[the secrets scan](render.md#before-publishing-scan-the-film-for-secrets). A narrated film says its
+narration is AI-generated; `"markAiNarration": false` turns that off.
 
 A film with chapters also gets `<story>-<language>.chapters.txt`: its chapters as YouTube wants them
 in a description (`00:00 Intro`, `00:42 Installation`, …), ready to paste. YouTube shows chapters only

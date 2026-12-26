@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 
+using Cueline.Artifacts;
+
 namespace Cueline.Desktop;
 
 /// <summary>
@@ -35,10 +37,16 @@ internal sealed partial class DesktopRedactor : IDisposable
     private readonly int _colour;
     private readonly List<Redaction> _asked = [];
     private readonly HashSet<int> _seen = [];
+    private readonly List<string> _from = [];
+
+    // Where each control's block is, and which controls were not there when last looked for; under _gate.
+    private readonly Dictionary<int, (int X, int Y, int Width, int Height)> _bounds = [];
+    private readonly HashSet<int> _missing = [];
     private readonly object _gate = new();
     private readonly CancellationTokenSource _stopping = new();
 
     private readonly object _placing = new();
+    private readonly object _seeking = new();
     private readonly ManualResetEventSlim _started = new();
 
     private (int X, int Y, int Width, int Height)[] _blocks = [];
@@ -48,6 +56,7 @@ internal sealed partial class DesktopRedactor : IDisposable
     private volatile bool _failed;
     private Thread? _painter;
     private Task? _poll;
+    private Task? _seek;
 
     /// <summary>Covers in the given colour, over a picture of this size at the stage's origin.</summary>
     public DesktopRedactor(Func<AutomationElement> window, Func<(int X, int Y)> origin, int width, int height, RedactLook? look)
@@ -72,8 +81,25 @@ internal sealed partial class DesktopRedactor : IDisposable
         }
     }
 
+    /// <summary>The controls asked to be covered and never found, each with where it was named.</summary>
+    public IReadOnlyList<UnreadSelector> Missing
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _asked
+                    .Select((asked, i) => (asked, i))
+                    .Where(a => a.asked.Kind != RedactionKind.Area && !_seen.Contains(a.i))
+                    .Select(a => new UnreadSelector(
+                        a.asked.Kind == RedactionKind.AutomationId ? $"with automation id '{a.asked.Value}'" : "named by .Redact(() => ...)",
+                        _from[a.i]))];
+            }
+        }
+    }
+
     /// <summary>Covers more, from now to the end of the story.</summary>
-    public Task AddAsync(IReadOnlyList<Redaction> redactions, CancellationToken cancellationToken = default)
+    public Task AddAsync(IReadOnlyList<Redaction> redactions, CancellationToken cancellationToken = default, string? from = null)
     {
         ArgumentNullException.ThrowIfNull(redactions);
         cancellationToken.ThrowIfCancellationRequested();
@@ -87,7 +113,10 @@ internal sealed partial class DesktopRedactor : IDisposable
         }
 
         lock (_gate)
+        {
             _asked.AddRange(redactions);
+            _from.AddRange(redactions.Select(_ => from ?? RedactionOrigin.Step));
+        }
 
         if (_painter is null)
         {
@@ -99,7 +128,8 @@ internal sealed partial class DesktopRedactor : IDisposable
                 throw new CuelineException("The window that covers redacted controls could not be made.");
 
             // The poll outlives this call: it ends with the redactor (_stopping), not with this call's token.
-            _poll = Task.Run(PollAsync, CancellationToken.None);
+            _poll = Task.Run(() => PollAsync(seeking: false), CancellationToken.None);
+            _seek = Task.Run(() => PollAsync(seeking: true), CancellationToken.None);
         }
 
         return RefreshAsync(cancellationToken);
@@ -112,7 +142,7 @@ internal sealed partial class DesktopRedactor : IDisposable
     /// </summary>
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        var wanted = Place(quiet: false);
+        var wanted = Place(quiet: false, seeking: false);
         var waited = System.Diagnostics.Stopwatch.StartNew();
 
         while (_painted < wanted && !_failed && waited.ElapsedMilliseconds < 1000)
@@ -130,6 +160,7 @@ internal sealed partial class DesktopRedactor : IDisposable
         try
         {
             _poll?.Wait(TimeSpan.FromSeconds(2));
+            _seek?.Wait(TimeSpan.FromSeconds(2));
         }
         catch (AggregateException)
         {
@@ -166,7 +197,7 @@ internal sealed partial class DesktopRedactor : IDisposable
             (int)Math.Ceiling(r.Height) + (2 * Pad));
     }
 
-    private async Task PollAsync()
+    private async Task PollAsync(bool seeking)
     {
         while (!_stopping.IsCancellationRequested)
         {
@@ -181,7 +212,7 @@ internal sealed partial class DesktopRedactor : IDisposable
 
             try
             {
-                Place(quiet: true);
+                Place(quiet: true, seeking);
             }
             catch (Exception)
             {
@@ -191,51 +222,72 @@ internal sealed partial class DesktopRedactor : IDisposable
     }
 
     /// <summary>
-    /// Finds everything covered and hands the blocks to the window, one pass at a time so an older,
-    /// slower pass never overwrites a newer one. Returns the version the window has to show.
+    /// Finds what is covered and hands each block to the window as soon as it is found. Returns the
+    /// version the window has to show.
+    /// <para>
+    /// Two polls: one keeps the blocks on the controls that were there, the other looks for the missing
+    /// ones. Looking for what is not there walks the whole window, which on a large one takes longer
+    /// than several frames, and must not hold up the blocks already drawn. A refresh looks for everything.
+    /// </para>
     /// </summary>
-    private int Place(bool quiet)
+    private int Place(bool quiet, bool seeking)
     {
-        lock (_placing)
+        // One pass of a kind at a time, so an older, slower pass never overwrites a newer one.
+        lock (seeking ? _seeking : _placing)
         {
-            Redaction[] now;
+            (Redaction What, int Index)[] now;
 
             lock (_gate)
-                now = [.. _asked];
+                now = [.. _asked.Select((what, i) => (what, i)).Where(a => !quiet || _missing.Contains(a.i) == seeking)];
 
-            var corner = _origin();
-            var placed = new List<(int, int, int, int)>();
-            var found = new List<int>();
-
-            for (var i = 0; i < now.Length; i++)
+            foreach (var (what, i) in now)
             {
+                if (_stopping.IsCancellationRequested)
+                    break;
+
+                (int, int, int, int)? bounds = null;
+                var corner = _origin();
+
                 try
                 {
-                    if (Bounds(Find(now[i]), corner, now[i].Area) is { } bounds)
-                    {
-                        placed.Add(bounds);
-                        found.Add(i);
-                    }
+                    bounds = Bounds(Find(what), corner, what.Area);
                 }
                 catch (Exception e) when (e is ElementNotAvailableException or InvalidOperationException or COMException
                     || (quiet && e is not OutOfMemoryException))
                 {
                     // The window is between takes, or the control went away: no block until it is back.
                 }
+
+                lock (_gate)
+                {
+                    if (bounds is { } found)
+                    {
+                        _bounds[i] = found;
+                        _missing.Remove(i);
+
+                        // Counted as covered only when the window that draws the block exists.
+                        if (!_failed)
+                            _seen.Add(i);
+                    }
+                    else if (!seeking)
+                    {
+                        // The seeking poll never takes a block away: a refresh may have just found the control.
+                        _bounds.Remove(i);
+                        _missing.Add(i);
+                    }
+                    else
+                    {
+                        continue;
+                    }
+
+                    _blocks = [.. _bounds.Values];
+                    _at = corner;
+                    _version++;
+                }
             }
 
             lock (_gate)
-            {
-                _blocks = [.. placed];
-                _at = corner;
-                _version++;
-
-                // Counted as covered only when the window that draws the block exists.
-                if (!_failed)
-                    _seen.UnionWith(found);
-
                 return _version;
-            }
         }
     }
 
@@ -252,7 +304,26 @@ internal sealed partial class DesktopRedactor : IDisposable
                     new PropertyCondition(AutomationElement.AutomationIdProperty, what.Value))?.Current.BoundingRectangle;
 
             default:
-                return what.Find!() is AutomationElement element
+                object? found;
+
+                // ById and ByName look once here instead of waiting: a wait would leave every cover undrawn.
+                AutomationElementExtensions.LookOnce.Value = true;
+
+                try
+                {
+                    found = what.Find!();
+                }
+                catch (CuelineException)
+                {
+                    // Not there: no block now, looked for again later; if never found, said in the report (Missing).
+                    return null;
+                }
+                finally
+                {
+                    AutomationElementExtensions.LookOnce.Value = false;
+                }
+
+                return found is AutomationElement element
                     ? element.Current.BoundingRectangle
                     : throw new CuelineException("A redaction in a desktop story has to find an AutomationElement.");
         }
