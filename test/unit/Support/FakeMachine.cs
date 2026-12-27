@@ -31,6 +31,16 @@ internal sealed class FakeMachine(HostOs os) : IMachine
 
     public IReadOnlyList<string>? Fonts() => InstalledFonts;
 
+    /// <summary>Whether reading the fonts is refused, as in an assistant's sandbox.</summary>
+    public bool FontReadRefused { get; init; }
+
+    public bool FontsBlocked() => FontReadRefused;
+
+    /// <summary>What the machine says about Windows Sandbox, or <c>null</c> for one that is not Windows.</summary>
+    public Cueline.Cli.Sandbox.SandboxReadiness? SandboxState { get; init; }
+
+    public Task<Cueline.Cli.Sandbox.SandboxReadiness?> SandboxAsync() => Task.FromResult(SandboxState);
+
     /// <summary>The font files the machine says hold the fonts asked for, or <c>null</c> for a machine that cannot be asked.</summary>
     public List<FontFile>? FontFileList { get; init; }
 

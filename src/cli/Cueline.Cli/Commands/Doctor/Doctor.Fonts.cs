@@ -46,8 +46,10 @@ internal static partial class Doctor
     /// Checked on this machine also for <c>--isolated</c>: the cut, which draws and photographs the
     /// cards, runs here.
     /// </summary>
-    private static List<DoctorFix> Fonts(IReadOnlyList<string> required, IMachine machine, TextWriter output)
+    private static List<DoctorFix> Fonts(IReadOnlyList<string> required, IMachine machine, TextWriter output, out bool blocked)
     {
+        blocked = false;
+
         var wanted = required.Where(f => !string.IsNullOrWhiteSpace(f)).Select(f => f.Trim()).ToList();
 
         if (wanted.Count == 0)
@@ -57,7 +59,10 @@ internal static partial class Doctor
 
         if (missing is null)
         {
-            output.WriteLine($"fonts            not checked — this machine cannot say which fonts it has ({string.Join(", ", wanted)} required)");
+            blocked = machine.FontsBlocked();
+            output.WriteLine(blocked
+                ? $"fonts            {ReadBlocked} ({string.Join(", ", wanted)} required)"
+                : $"fonts            not checked — this machine cannot say which fonts it has ({string.Join(", ", wanted)} required)");
 
             return [];
         }

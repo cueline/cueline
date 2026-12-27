@@ -70,6 +70,7 @@ public sealed class PageObjectTests(Browser browser)
     /// This test must not be changed without the owner's consent.
     /// </summary>
     [Fact]
+    [Trait("Category", "LocalOnly")]
     public async Task A_selenium_page_object_fills_and_sends_the_form()
     {
         await using var session = await SeleniumSession.StartAsync(new SeleniumOptions

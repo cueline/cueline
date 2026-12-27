@@ -11,8 +11,10 @@ reported privately: [security policy](../.github/SECURITY.md).
 
 ## Building and testing
 
-CI (`.github/workflows/ci.yml`, Linux, on every pull request and push to `main`) runs the fast suite.
-Run the same in the repository root before a pull request, and put the result in it:
+CI (`.github/workflows/ci.yml`, on every pull request and push to `main`) runs the fast suite on Linux,
+the unit tests on Windows (where the 18 Windows-only ones run instead of skipping), and the browser tests
+with the Playwright and Selenium adapters on Windows. Run the fast suite in the repository root before a
+pull request, and put the result in it:
 
 ```
 dotnet build Cueline.slnx -c Release -warnaserror
@@ -21,11 +23,23 @@ dotnet test Cueline.Ci.slnf -c Release --filter "Category!=Ui"
 
 and `npm ci && npm run build && npm test` in `packages/e2e` and `npm test` in `packages/cli`.
 `Cueline.Ci.slnf` holds every library under `src/`, the unit tests and the conformance cases — no
-browser, network, desktop or speech. The build must have zero warnings; the Windows-only projects
-(`Cueline.Desktop`, the Windows OCR of `cueline scan`) build on Linux through `EnableWindowsTargeting`.
+browser, network, desktop or speech. CI installs ffmpeg and Playwright's Chromium, so the tests on real
+encoded video and on photographed pages run there; without them on your machine they are skipped, not
+failed. The build must have zero warnings; the
+Windows-only projects (`Cueline.Desktop`, the Windows OCR of `cueline scan`) build on Linux through `EnableWindowsTargeting`.
 
-The heavy checks are not in CI: browser and desktop tests (`test/integration`), the adapters
-(`test/adapters`), the Atlas stories the conformance cases come from (`test/fixtures/atlas`,
+`test/integration/browser` and the six Playwright and Selenium projects in `test/adapters` run in CI with
+a skip, or a project with no test run, counted as a failure. A test marked `[Trait("Category", "LocalOnly")]`
+passes on a developer's machine but not on GitHub's runners: CI leaves it out, your local run and the
+command above still run it. Mark a test so only when it cannot be made to fail on your machine, and keep it
+running there. A release (`.github/workflows/release.yml`)
+runs all of `ci.yml` on the tagged commit, plus the real Piper download (`CUELINE_NETWORK_TESTS=1`) and the
+xUnit template test against the packages of that run (`PACKED_CUELINE_FEED`), and publishes nothing if
+one fails. `.github/workflows/key-window-stress.yml` runs the key window test 200 times on Linux when a
+pull request touches the window or its test.
+
+The other heavy checks are not in CI: desktop tests (`test/integration/desktop` and the desktop adapters),
+the Atlas stories the conformance cases come from (`test/fixtures/atlas`,
 `test/fixtures/atlas-selenium`, headless on the local reference site in `test/site`, no network), render,
 speech and scaffolds. Run the
 one your change touches by hand, with `dotnet test <project> -c Release`. Desktop tests move the real
@@ -63,7 +77,16 @@ A tag `v<version>` on `main` releases that version through `.github/workflows/re
 
 1. Write the section `## <version>` of `CHANGELOG.md`: it becomes the notes of the GitHub Release
    (`tools/release/notes.sh`).
-2. Tag and push: `git tag v2.1.0 && git push origin v2.1.0`. A version with `-` (`2.1.0-preview.1`) is
+2. Run every test on your machine, `LocalOnly` included, since CI leaves those out:
+
+   ```
+   dotnet test Cueline.Ci.slnf -c Release --filter "Category!=Ui"
+   dotnet test test/integration/browser -c Release
+   ```
+
+   and each of the six browser adapters in `test/adapters` (`playwright-*` and `selenium-*`) with
+   `dotnet test <project> -c Release`.
+3. Tag and push: `git tag v2.1.0 && git push origin v2.1.0`. A version with `-` (`2.1.0-preview.1`) is
    a pre-release.
 
 The workflow then:
@@ -78,6 +101,9 @@ The workflow then:
   `@cueline/cli` and `@cueline/e2e`;
 - checks that every package carries the licence files it needs (`tools/release/check-licences.ps1`), and
   publishes nothing if one is missing;
+- installs this run's `@cueline/cli` and its linux-x64 package in an empty folder on a fresh Linux
+  runner, gets the browser with `cueline install browsers` and takes a picture of a page with
+  `cueline shoot`, and publishes nothing if that fails (in a dry run too);
 - publishes, in this order, each step a job of its own that waits for the one before it:
   1. the npm packages to npmjs.com, platform packages first (a pre-release under the `next` tag);
   2. the NuGet packages to nuget.org, the tool's platform packages first;

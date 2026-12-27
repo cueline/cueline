@@ -299,6 +299,8 @@ photographed here: on Windows the font registry (installed for every user, `HKLM
 `HKCU`) and your own fonts folder, on Linux `fc-list` (or the font folders when there is none), on
 macOS the font folders. A family is found when an installed name begins with it, in any case and
 ignoring spaces and hyphens: `"Inter"` is found in `Inter Bold (TrueType)` and in `InterVariable.ttf`.
+Where reading Windows settings is blocked (an AI assistant's sandbox), doctor and render warn that the
+fonts were not checked, and go on.
 Doctor also names every mistake in `"lines"` and `"variants"` at once (`setting  PROBLEM — …`).
 
 **`cueline render` runs the checks that would stop the film itself, before a word is said or a frame

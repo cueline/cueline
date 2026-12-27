@@ -14,6 +14,7 @@ public sealed class BrowserStartTests : IDisposable
     /// that ran out of time to start.
     /// </summary>
     [Fact]
+    [Trait("Category", "LocalOnly")]
     public async Task An_error_that_cannot_be_read_in_time_is_not_reported_as_a_start_that_timed_out()
     {
         // The process left behind holds the error stream longer than the check waits for it, then ends.

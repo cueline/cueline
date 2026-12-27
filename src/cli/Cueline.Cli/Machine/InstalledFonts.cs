@@ -158,7 +158,7 @@ internal static class InstalledFonts
 
     /// <summary>
     /// The files on this machine that hold <paramref name="families"/>, or <c>null</c> where that
-    /// cannot be asked (any system but Windows). See <see cref="FilesFor"/>.
+    /// cannot be asked (any system but Windows, or the font registry may not be read). See <see cref="FilesFor"/>.
     /// </summary>
     internal static IReadOnlyList<FontFile>? FilesOfThisMachine(IReadOnlyList<string> families)
     {
@@ -171,7 +171,9 @@ internal static class InstalledFonts
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint };
         var loose = Directory.Exists(userFonts) ? Directory.EnumerateFiles(userFonts, "*", options).ToList() : [];
 
-        return FilesFor(families, RegisteredFiles(), windowsFonts, loose);
+        return SystemRead.TryRead(RegisteredFiles, out var registered)
+            ? FilesFor(families, registered, windowsFonts, loose)
+            : null;
     }
 
     /// <summary>Every entry of the Windows font registry, for all users and for this one, with the file it names.</summary>
@@ -208,7 +210,10 @@ internal static class InstalledFonts
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
             // Installed for everyone (HKLM) or for this user only (HKCU, files in the user's own folder).
-            return [.. Registered(), .. InFolders([Path.Combine(local, "Microsoft", "Windows", "Fonts")])];
+            // Unreadable is "cannot be asked": the user's folder alone would report installed fonts as missing.
+            return SystemRead.TryRead(Registered, out var registered)
+                ? [.. registered, .. InFolders([Path.Combine(local, "Microsoft", "Windows", "Fonts")])]
+                : null;
         }
 
         if (OperatingSystem.IsMacOS())
@@ -217,6 +222,9 @@ internal static class InstalledFonts
         return FontConfig() ?? InFolders(
             ["/usr/share/fonts", "/usr/local/share/fonts", Path.Combine(home, ".local", "share", "fonts"), Path.Combine(home, ".fonts")]);
     }
+
+    /// <summary>Whether this machine refuses to let its font registry be read.</summary>
+    internal static bool RegistryBlocked() => OperatingSystem.IsWindows() && !SystemRead.TryRead(Registered, out _);
 
     /// <summary>Every face in the Windows font registry, for all users and for this one.</summary>
     [SupportedOSPlatform("windows")]

@@ -10,6 +10,9 @@ namespace Cueline.Cli.Sandbox;
 /// <param name="Classic">Where <c>WindowsSandbox.exe</c> is, or <c>null</c>.</param>
 internal sealed record SandboxReadiness(string? Edition, SandboxFeature Feature, bool? Virtualization, string? Wsb, string? Classic)
 {
+    /// <summary>Whether reading the edition from the registry was refused, as a sandbox does.</summary>
+    public bool EditionBlocked { get; init; }
+
     /// <summary>
     /// Whether the edition runs Windows Sandbox: Pro, Enterprise and Education (and their variants) do,
     /// Home (<c>Core…</c>) does not; anything else is unknown.

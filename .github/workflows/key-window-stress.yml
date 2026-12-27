@@ -1,0 +1,63 @@
+name: key window stress
+
+# The window that takes a key from the person (src/cli/Cueline.Cli/Mcp/Results/KeyWindow.cs) once lost
+# the request of the test that fills it on Linux, now and then, and failed a run. One pass proves little
+# about a race, so this runs that one test 200 times in a row on Linux and stops at the first failure.
+# It runs on a pull request that touches the window, its test or this file, and by hand.
+on:
+  pull_request:
+    paths:
+      - src/cli/Cueline.Cli/Mcp/Results/KeyWindow.cs
+      - test/unit/Cli/Mcp/BeginnerToolsTests.cs
+      - .github/workflows/key-window-stress.yml
+  workflow_dispatch:
+
+concurrency:
+  group: key-window-stress-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  stress:
+    name: The key window test 200 times
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build test/unit/Cueline.Tests.Unit.csproj --configuration Release -warnaserror
+
+      # Built once; the xUnit v3 test project is a program of its own, so each pass starts it straight
+      # for the one method, with no test host and no rebuild. A pass counts only if that one test ran and
+      # passed: a skip fails it (-failSkips), and a summary of anything but one passed test fails it too.
+      - name: Run it 200 times
+        env:
+          TEST: Cueline.Tests.BeginnerToolsTests.Saves_the_key_from_the_window_and_never_returns_it
+        run: |
+          set -uo pipefail
+          runs=200
+          passed=0
+          for ((i = 1; i <= runs; i++)); do
+            out="$(dotnet test/unit/bin/Release/net10.0/Cueline.Tests.Unit.dll -noLogo -noColor -failSkips -method "$TEST" 2>&1)"
+            code=$?
+            if [[ $code -ne 0 ]] || ! grep -q 'Total: 1, Errors: 0, Failed: 0, Skipped: 0' <<< "$out"; then
+              echo "$out"
+              echo "::error::Run $i of $runs failed (exit $code)."
+              echo "$passed/$runs passed" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            passed=$((passed + 1))
+          done
+          echo "$passed/$runs passed" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -28,9 +28,9 @@
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <!-- Every Release build of a library or the tool is deterministic, on a build server or not: the paths
          in its symbols are the repository's, never the machine's that built it. Tests keep their real
-         paths, which their failure messages point at. -->
-    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
-    <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release' and $(MSBuildProjectFullPath.StartsWith('$(MSBuildThisFileDirectory)src'))">true</ContinuousIntegrationBuild>
+         paths, which their failure messages point at — on a build server too, where a mapped /_/ path
+         is a file nobody can open and, on Windows, one written with the other slash. -->
+    <ContinuousIntegrationBuild Condition="('$(Configuration)' == 'Release' or '$(GITHUB_ACTIONS)' == 'true') and $(MSBuildProjectFullPath.StartsWith('$(MSBuildThisFileDirectory)src'))">true</ContinuousIntegrationBuild>
     <!-- Each package names what it films with: only the Playwright packages (and the tool, which carries Playwright) say playwright. -->
     <PackageTags>documentation;video;tutorial;tts;e2e-testing</PackageTags>
     <PackageTags Condition="$(MSBuildProjectName.StartsWith('Cueline.Playwright')) or '$(MSBuildProjectName)' == 'Cueline.Cli'">playwright;$(PackageTags)</PackageTags>

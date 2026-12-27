@@ -195,7 +195,10 @@ internal sealed partial class Cutter(CutOptions? options = null, string command 
     internal const int SampleRate = 48000;
 
     /// <summary>How a film's sound is written: AAC, mono, at <see cref="SampleRate"/>.</summary>
-    internal string[] AudioEncoding() => ["-c:a", "aac", "-ar", Number(SampleRate), "-ac", "1", "-b:a", _options.AudioBitrate];
+    // twoloop on purpose: ffmpeg 9.1 changed the default AAC coder from twoloop to nmr, which never ends on
+    // mono 192k when sound follows silence. Earlier versions used twoloop, so the audio of 9.0 and older is
+    // byte-identical.
+    internal string[] AudioEncoding() => ["-c:a", "aac", "-aac_coder", "twoloop", "-ar", Number(SampleRate), "-ac", "1", "-b:a", _options.AudioBitrate];
 
     /// <summary>The limiter after narration and music are mixed. See <see cref="Filters"/>.</summary>
     internal const string Limiter = "alimiter=limit=0.944:attack=5:release=50:level=0:latency=1";

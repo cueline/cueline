@@ -213,6 +213,38 @@ public sealed class SandboxFoldersFontsTests : IDisposable
     }
 
     /// <summary>
+    /// Why: fonts whose files may not be read must not stop an isolated run: none is installed, and one
+    /// warning says the read was refused, probably by an assistant's sandbox.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void A_refused_font_read_installs_none_and_warns_once_of_the_sandbox()
+    {
+        var warnings = new List<string>();
+
+        Assert.Empty(Isolated.Fonts(["Inter"], new FakeMachine(HostOs.Windows) { FontReadRefused = true }, warnings));
+
+        var warning = Assert.Single(warnings);
+        Assert.Contains("was blocked", warning, StringComparison.Ordinal);
+        Assert.Contains("sandbox", warning, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Why: an isolated run whose font read was refused has to say what doctor says, in the same words:
+    /// what blocked it and that the owner is to be asked to run Cueline outside the sandbox.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void The_warning_about_blocked_fonts_carries_the_advice_doctor_gives()
+    {
+        var warnings = new List<string>();
+
+        Isolated.Fonts(["Inter"], new FakeMachine(HostOs.Windows) { FontReadRefused = true }, warnings);
+
+        Assert.Contains(Doctor.BlockedHint, Assert.Single(warnings), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// Why: a desktop application is often set up by registry settings rather than an installer. A
     /// .reg file is a fourth kind of installer, imported with reg import and taking no arguments;
     /// arguments given to one are refused on the host, not silently dropped.

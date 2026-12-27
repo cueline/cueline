@@ -23,4 +23,17 @@ internal sealed record DesktopReadiness(
     IReadOnlyList<string> Recorders,
     IReadOnlyList<string> Notifiers,
     bool? GameBarRecording,
-    IReadOnlyList<DisplayInfo> Displays);
+    IReadOnlyList<DisplayInfo> Displays)
+{
+    /// <summary>Whether asking about Do Not Disturb was refused, as a sandbox does.</summary>
+    public bool DoNotDisturbBlocked { get; init; }
+
+    /// <summary>Whether reading the notification switch was refused.</summary>
+    public bool NotificationsBlocked { get; init; }
+
+    /// <summary>Whether listing running programs was refused, so <see cref="Recorders"/> and <see cref="Notifiers"/> say nothing.</summary>
+    public bool ProgramsBlocked { get; init; }
+
+    /// <summary>Whether reading the Game Bar setting was refused.</summary>
+    public bool GameBarBlocked { get; init; }
+}

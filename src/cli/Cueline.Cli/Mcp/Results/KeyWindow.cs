@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Channels;
 
 namespace Cueline.Cli.Mcp;
 
@@ -24,6 +25,12 @@ namespace Cueline.Cli.Mcp;
 /// The page answers only on <c>localhost</c>, only under a path that carries a random token made for
 /// this one window, and only until it is sent once or the time runs out.
 /// </para>
+/// <para>
+/// Why a small server of its own and not <c>HttpListener</c>: outside Windows the managed
+/// <c>HttpListener</c> now and then never hands over a sent form, so the window waited until the time
+/// ran out and the key was lost. The page needs only a GET and one form, each answered once on a
+/// connection that is then closed, which a few lines over a <see cref="TcpListener"/> do reliably.
+/// </para>
 /// </summary>
 internal static class KeyWindow
 {
@@ -35,6 +42,24 @@ internal static class KeyWindow
 
     /// <summary>What the page says when a form is heavier than <see cref="FormLimit"/>.</summary>
     private const string TooLargeError = "What was sent is longer than any key; nothing was saved.";
+
+    /// <summary>The most a request's first line and headers together may weigh.</summary>
+    private const int HeadLimit = 16 * 1024;
+
+    /// <summary>The most read and thrown away after an answer, so the answer is not cut off.</summary>
+    private const int DrainLimit = 1024 * 1024;
+
+    /// <summary>The most connections read at once.</summary>
+    private const int ReadingLimit = 32;
+
+    /// <summary>How long one connection may take to send its request: a stalled one is closed.</summary>
+    private static readonly TimeSpan ReadLimit = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long writing one answer may take.</summary>
+    private static readonly TimeSpan WriteLimit = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long a connection is kept after its answer, for the browser to finish sending.</summary>
+    private static readonly TimeSpan LingerLimit = TimeSpan.FromSeconds(5);
 
     /// <summary>Opens an address for the person: their browser, or a test's own client.</summary>
     public delegate void Opener(string address);
@@ -69,82 +94,119 @@ internal static class KeyWindow
         ArgumentNullException.ThrowIfNull(open);
 
         var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        var prefix = $"http://localhost:{FreePort()}/{token}/";
+        var listeners = Listen();
+        var port = ((IPEndPoint)listeners[0].LocalEndpoint).Port;
+        var prefix = $"http://localhost:{port}/{token}/";
 
-        using var listener = new HttpListener();
-        listener.Prefixes.Add(prefix);
-        listener.Start();
+        // Only a request addressed to localhost is answered: a page elsewhere that points a name of its
+        // own at this computer (DNS rebinding) sends that name, not localhost.
+        var host = $"localhost:{port}";
 
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         waiting.CancelAfter(timeout);
 
-        open(prefix);
+        // Connections are read side by side, so a browser's idle spare connection never holds up the
+        // one that carries the form; their requests are then answered one at a time, in the order read.
+        var requests = Channel.CreateUnbounded<Request>();
+        using var stop = new CancellationTokenSource();
+        var accepting = listeners.Select(l => AcceptAsync(l, requests.Writer, stop.Token)).ToArray();
 
-        string? error = null;
-
-        while (true)
+        try
         {
-            HttpListenerContext context;
+            open(prefix);
 
-            try
+            string? error = null;
+
+            while (true)
             {
-                context = await listener.GetContextAsync().WaitAsync(waiting.Token);
-            }
-            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-            {
-                return [];
-            }
+                Request request;
 
-            using var response = context.Response;
-            var path = context.Request.Url?.AbsolutePath ?? string.Empty;
-
-            if (!string.Equals(path.TrimEnd('/'), "/" + token, StringComparison.Ordinal))
-            {
-                response.StatusCode = 404;
-                continue;
-            }
-
-            if (context.Request.HttpMethod == "POST")
-            {
-                // Never cut to size and saved: a key missing its end would be stored as if it were whole.
-                // A form sent in chunks says no length up front, so it is also measured as it is read.
-                var sent = context.Request.ContentLength64 > FormLimit
-                    ? null
-                    : await ReadFormAsync(context.Request, waiting.Token);
-
-                if (sent is null)
+                try
                 {
-                    error = TooLargeError;
-                    response.StatusCode = TooLarge;
-                    await WriteAsync(response, Page(title, help, fields, done: false, error), waiting.Token);
+                    request = await requests.Reader.ReadAsync(waiting.Token);
+                }
+                catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+                {
+                    return [];
+                }
 
+                if (!string.Equals(request.Host, host, StringComparison.OrdinalIgnoreCase))
+                {
+                    await RespondAsync(request, (int)HttpStatusCode.BadRequest, html: null);
                     continue;
                 }
 
-                var values = fields.ToDictionary(f => f.Name, f => sent.GetValueOrDefault(f.Name)?.Trim() ?? string.Empty, StringComparer.Ordinal);
-
-                if (sent.Count == 0 || values.Values.Any(string.IsNullOrEmpty))
+                if (!string.Equals(request.Path.TrimEnd('/'), "/" + token, StringComparison.Ordinal))
                 {
-                    error = "Every field has to be filled in.";
+                    await RespondAsync(request, (int)HttpStatusCode.NotFound, html: null);
+                    continue;
                 }
-                else
-                {
-                    Save(store, values);
 
-                    try
+                if (request.Method == "POST")
+                {
+                    // Never cut to size and saved: a key missing its end would be stored as if it were whole.
+                    // A form sent in chunks says no length up front, so it is also measured as it is read.
+                    if (request.Form is not { } sent)
                     {
-                        await WriteAsync(response, Page(title, help, fields, done: true, error: null), waiting.Token);
+                        error = TooLargeError;
+                        await RespondAsync(request, TooLarge, Page(title, help, fields, done: false, error));
+
+                        continue;
                     }
-                    catch (Exception ex) when (ex is HttpListenerException or IOException or OperationCanceledException)
+
+                    var values = fields.ToDictionary(f => f.Name, f => sent.GetValueOrDefault(f.Name)?.Trim() ?? string.Empty, StringComparer.Ordinal);
+
+                    if (sent.Count == 0 || values.Values.Any(string.IsNullOrEmpty))
                     {
+                        error = "Every field has to be filled in.";
+                    }
+                    else
+                    {
+                        try
+                        {
+                            Save(store, values);
+                        }
+                        catch (Exception ex)
+                        {
+                            // The browser is told before the caller is, or the page would load for ever.
+                            // The reason is chosen here: an exception's message may quote the store, keys and all.
+                            var reason = ex switch
+                            {
+                                JsonException => "the secrets file is not valid JSON",
+                                UnauthorizedAccessException => "access to the secrets file was denied",
+                                IOException => "the secrets file could not be read or written",
+                                _ => "unexpected error",
+                            };
+
+                            await RespondAsync(request, (int)HttpStatusCode.InternalServerError,
+                                "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>" +
+                                $"<p>The key could not be saved: {reason}. Close this page and check the terminal.</p></body></html>");
+
+                            throw;
+                        }
+
                         // The keys are saved; a tab closed before it was told so changes nothing.
+                        await RespondAsync(request, (int)HttpStatusCode.OK, Page(title, help, fields, done: true, error: null));
+
+                        return [.. values.Keys];
                     }
-
-                    return [.. values.Keys];
                 }
-            }
 
-            await WriteAsync(response, Page(title, help, fields, done: false, error), waiting.Token);
+                await RespondAsync(request, (int)HttpStatusCode.OK, Page(title, help, fields, done: false, error));
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+
+            foreach (var listener in listeners)
+                listener.Dispose();
+
+            await Task.WhenAll(accepting);
+            requests.Writer.TryComplete();
+
+            while (requests.Reader.TryRead(out var left))
+                left.Dispose();
         }
     }
 
@@ -190,20 +252,231 @@ internal static class KeyWindow
         }
     }
 
-    /// <summary>The fields of a sent form, or <c>null</c> when it is heavier than <see cref="FormLimit"/>.</summary>
-    private static async Task<Dictionary<string, string>?> ReadFormAsync(HttpListenerRequest request, CancellationToken cancellation)
+    /// <summary>One request read from a connection, which stays open for its answer.</summary>
+    /// <param name="Client">The connection.</param>
+    /// <param name="Method">The request's method, e.g. <c>GET</c>.</param>
+    /// <param name="Path">The path asked for, without the query.</param>
+    /// <param name="Host">The <c>Host</c> header, or <c>null</c> when there is none.</param>
+    /// <param name="Form">The fields sent, or <c>null</c> when they weigh more than <see cref="FormLimit"/>.</param>
+    private sealed record Request(TcpClient Client, string Method, string Path, string? Host, Dictionary<string, string>? Form) : IDisposable
     {
-        // One more than the limit: reading it means there was more than a form may hold.
-        var buffer = new char[FormLimit + 1];
-        using var reader = new StreamReader(request.InputStream, Encoding.UTF8);
-        var read = await reader.ReadBlockAsync(buffer.AsMemory(), cancellation);
+        public void Dispose() => Client.Dispose();
+    }
 
-        if (read > FormLimit)
-            return null;
+    /// <summary>
+    /// Listens on the loopback, IPv4 and, where the system has it, IPv6 on the same port: a browser
+    /// may try <c>localhost</c> as either, and must never find another program on the other one.
+    /// </summary>
+    private static TcpListener[] Listen()
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            var v4 = Start(IPAddress.Loopback, 0);
 
+            if (!Socket.OSSupportsIPv6)
+                return [v4];
+
+            try
+            {
+                return [v4, Start(IPAddress.IPv6Loopback, ((IPEndPoint)v4.LocalEndpoint).Port)];
+            }
+            catch (SocketException ex) when (ex.SocketErrorCode is SocketError.AddressFamilyNotSupported or SocketError.AddressNotAvailable)
+            {
+                // No IPv6 loopback on this system: browsers then use IPv4 alone.
+                return [v4];
+            }
+            catch (SocketException ex) when (ex.SocketErrorCode == SocketError.AddressAlreadyInUse && attempt < 10)
+            {
+                // Another program has this port on IPv6: it must never get the page's address, so
+                // another port is tried rather than IPv4 alone.
+                v4.Dispose();
+            }
+            catch
+            {
+                v4.Dispose();
+                throw;
+            }
+        }
+
+        static TcpListener Start(IPAddress address, int port)
+        {
+            var listener = new TcpListener(address, port);
+
+            try
+            {
+                // On Windows another program could otherwise bind the same port and take requests.
+                if (OperatingSystem.IsWindows())
+                    listener.ExclusiveAddressUse = true;
+
+                listener.Start();
+
+                return listener;
+            }
+            catch
+            {
+                listener.Dispose();
+                throw;
+            }
+        }
+    }
+
+    /// <summary>Takes connections until <paramref name="stop"/>, reading each one's request on its own.</summary>
+    private static async Task AcceptAsync(TcpListener listener, ChannelWriter<Request> requests, CancellationToken stop)
+    {
+        var reading = new List<Task>();
+
+        // Only so many connections are read at once: more wait until one is done.
+        using var room = new SemaphoreSlim(ReadingLimit);
+
+        while (true)
+        {
+            TcpClient client;
+
+            try
+            {
+                await room.WaitAsync(stop);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            try
+            {
+                client = await listener.AcceptTcpClientAsync(stop);
+            }
+            catch (SocketException) when (!stop.IsCancellationRequested)
+            {
+                room.Release();
+
+                // A failure that repeats must not spin.
+                try
+                {
+                    await Task.Delay(100, stop);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+
+                continue;
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
+            {
+                break;
+            }
+
+            reading.RemoveAll(t => t.IsCompleted);
+            reading.Add(ReadAsync(client, requests, room, stop));
+        }
+
+        await Task.WhenAll(reading);
+    }
+
+    /// <summary>
+    /// Reads one request and hands it over; a connection that stalls or speaks nonsense is closed.
+    /// Never throws: one connection's failure is never another's.
+    /// </summary>
+    private static async Task ReadAsync(TcpClient client, ChannelWriter<Request> requests, SemaphoreSlim room, CancellationToken stop)
+    {
+        var handed = false;
+
+        try
+        {
+            using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop);
+            limit.CancelAfter(ReadLimit);
+
+            handed = requests.TryWrite(await ReadRequestAsync(client, limit.Token));
+        }
+#pragma warning disable CA1031 // Whatever went wrong, it ends this connection only.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            // Nothing to answer: the connection is closed below.
+        }
+        finally
+        {
+            room.Release();
+        }
+
+        if (!handed)
+            client.Dispose();
+    }
+
+    /// <summary>Reads a request's first line, headers and body (by its length, or in chunks).</summary>
+    /// <exception cref="IOException">The connection ended early, or what came is not HTTP/1.x.</exception>
+    private static async Task<Request> ReadRequestAsync(TcpClient client, CancellationToken cancellation)
+    {
+        var reader = new Reader(client.GetStream());
+        var head = new List<string>();
+
+        for (var weight = 0; ;)
+        {
+            var line = await reader.ReadLineAsync(HeadLimit - weight, cancellation);
+            weight += line.Length + 2;
+
+            if (line.Length > 0)
+                head.Add(line);
+            else if (head.Count > 0)
+                break;
+        }
+
+        var first = head[0].Split(' ');
+
+        if (first.Length != 3 || !first[2].StartsWith("HTTP/1.", StringComparison.Ordinal))
+            throw new IOException("Not an HTTP/1.x request.");
+
+        var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var line in head.Skip(1))
+        {
+            var at = line.IndexOf(':', StringComparison.Ordinal);
+
+            // A header said twice could be read one way here and another way by whatever sent it.
+            if (at <= 0 || !headers.TryAdd(line[..at].Trim(), line[(at + 1)..].Trim()))
+                throw new IOException("A header is malformed or repeated.");
+        }
+
+        byte[]? body;
+
+        if (headers.TryGetValue("Transfer-Encoding", out var encoding))
+        {
+            if (!encoding.Equals("chunked", StringComparison.OrdinalIgnoreCase) || headers.ContainsKey("Content-Length"))
+                throw new IOException("Only a body in chunks or of a stated length is read.");
+
+            body = await reader.ReadChunkedAsync(FormLimit, cancellation);
+        }
+        else if (headers.TryGetValue("Content-Length", out var length))
+        {
+            if (!long.TryParse(length, NumberStyles.None, CultureInfo.InvariantCulture, out var count))
+                throw new IOException("The length is not a number.");
+
+            if (count > DrainLimit)
+            {
+                body = null;
+            }
+            else
+            {
+                // A body too heavy is still read and thrown away, so the browser has finished sending
+                // when it is answered.
+                body = await reader.ReadExactlyAsync((int)count, cancellation);
+                body = count > FormLimit ? null : body;
+            }
+        }
+        else
+        {
+            body = [];
+        }
+
+        return new Request(client, first[0], first[1].Split('?', 2)[0], headers.GetValueOrDefault("Host"), body is null ? null : ParseForm(body));
+    }
+
+    /// <summary>The fields of a form sent as <c>application/x-www-form-urlencoded</c>.</summary>
+    private static Dictionary<string, string> ParseForm(byte[] body)
+    {
         var form = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var pair in new string(buffer, 0, read).Split('&', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var pair in Encoding.UTF8.GetString(body).Split('&', StringSplitOptions.RemoveEmptyEntries))
         {
             var at = pair.IndexOf('=', StringComparison.Ordinal);
 
@@ -214,14 +487,165 @@ internal static class KeyWindow
         return form;
     }
 
-    private static async Task WriteAsync(HttpListenerResponse response, string html, CancellationToken cancellation)
+    /// <summary>
+    /// Answers <paramref name="request"/> and closes its connection. Never throws: a browser gone before
+    /// it is answered changes nothing here.
+    /// </summary>
+    private static async Task RespondAsync(Request request, int status, string? html)
     {
-        var bytes = Encoding.UTF8.GetBytes(html);
+        var body = html is null ? [] : Encoding.UTF8.GetBytes(html);
+        var reason = status switch
+        {
+            200 => "OK",
+            400 => "Bad Request",
+            404 => "Not Found",
+            500 => "Internal Server Error",
+            _ => "Content Too Large",
+        };
 
-        response.ContentType = "text/html; charset=utf-8";
-        response.Headers["Cache-Control"] = "no-store";
-        response.ContentLength64 = bytes.Length;
-        await response.OutputStream.WriteAsync(bytes, cancellation);
+        var head = string.Create(CultureInfo.InvariantCulture,
+            $"HTTP/1.1 {status} {reason}\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\n" +
+            $"Content-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+
+        try
+        {
+            using var limit = new CancellationTokenSource(WriteLimit);
+            var stream = request.Client.GetStream();
+
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(head), limit.Token);
+            await stream.WriteAsync(body, limit.Token);
+            request.Client.Client.Shutdown(SocketShutdown.Send);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            request.Dispose();
+
+            return;
+        }
+
+        // Closing at once while the browser still sends (a form too large to read) would reset the
+        // connection and lose the answer: what is left is read and thrown away first, in the background.
+        _ = LingerAsync(request);
+    }
+
+    /// <summary>Reads and throws away what the browser still sends, for a while, then closes.</summary>
+    private static async Task LingerAsync(Request request)
+    {
+        using (request)
+        {
+            try
+            {
+                using var limit = new CancellationTokenSource(LingerLimit);
+                var stream = request.Client.GetStream();
+                var sink = new byte[4096];
+
+                for (var drained = 0; drained < DrainLimit;)
+                {
+                    var read = await stream.ReadAsync(sink, limit.Token);
+
+                    if (read == 0)
+                        break;
+
+                    drained += read;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+            {
+                // Closed either way.
+            }
+        }
+    }
+
+    /// <summary>Reads a connection's bytes as lines and blocks, through a buffer of its own.</summary>
+    private sealed class Reader(Stream stream)
+    {
+        private readonly byte[] _buffer = new byte[4096];
+        private int _at;
+        private int _end;
+
+        /// <summary>A line ended by LF (a CR before it dropped), read as Latin-1.</summary>
+        public async Task<string> ReadLineAsync(int limit, CancellationToken cancellation)
+        {
+            var line = new StringBuilder();
+
+            while (true)
+            {
+                if (_at == _end)
+                {
+                    _at = 0;
+                    _end = await stream.ReadAsync(_buffer, cancellation);
+
+                    if (_end == 0)
+                        throw new EndOfStreamException();
+                }
+
+                var next = _buffer[_at++];
+
+                if (next == '\n')
+                    return line.Length > 0 && line[^1] == '\r' ? line.ToString(0, line.Length - 1) : line.ToString();
+
+                if (line.Length >= limit)
+                    throw new IOException("A line is too long.");
+
+                line.Append((char)next);
+            }
+        }
+
+        /// <summary>Exactly <paramref name="count"/> bytes.</summary>
+        public async Task<byte[]> ReadExactlyAsync(int count, CancellationToken cancellation)
+        {
+            var bytes = new byte[count];
+            var buffered = Math.Min(count, _end - _at);
+
+            Array.Copy(_buffer, _at, bytes, 0, buffered);
+            _at += buffered;
+            await stream.ReadExactlyAsync(bytes.AsMemory(buffered), cancellation);
+
+            return bytes;
+        }
+
+        /// <summary>
+        /// A body sent in chunks, or <c>null</c> when it weighs more than <paramref name="limit"/>. Such a
+        /// body is still read to its end (up to <see cref="DrainLimit"/>) and thrown away, so the browser
+        /// has finished sending when it is answered.
+        /// </summary>
+        public async Task<byte[]?> ReadChunkedAsync(int limit, CancellationToken cancellation)
+        {
+            using var body = new MemoryStream();
+            var total = 0L;
+
+            while (true)
+            {
+                var size = (await ReadLineAsync(256, cancellation)).Split(';', 2)[0].Trim();
+
+                if (!long.TryParse(size, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var count) || count < 0)
+                    throw new IOException("A chunk's size is not a number.");
+
+                if (count == 0)
+                {
+                    while ((await ReadLineAsync(HeadLimit, cancellation)).Length > 0)
+                    {
+                        // Trailers are not used.
+                    }
+
+                    return total > limit ? null : body.ToArray();
+                }
+
+                // Compared before adding, so no size, however large, can overflow the count.
+                if (count > DrainLimit - total)
+                    return null;
+
+                total += count;
+
+                var chunk = await ReadExactlyAsync((int)count, cancellation);
+
+                if (total <= limit)
+                    body.Write(chunk);
+
+                if ((await ReadLineAsync(1, cancellation)).Length != 0)
+                    throw new IOException("A chunk is longer than it said.");
+            }
+        }
     }
 
     /// <summary>The page: the form, or the word that it is saved.</summary>
@@ -267,13 +691,5 @@ internal static class KeyWindow
             </style></head>
             <body><h1>{{E(title)}}</h1>{{body}}</body></html>
             """;
-    }
-
-    private static int FreePort()
-    {
-        using var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-
-        return ((IPEndPoint)probe.LocalEndpoint).Port;
     }
 }

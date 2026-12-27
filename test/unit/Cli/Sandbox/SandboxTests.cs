@@ -415,6 +415,35 @@ public sealed class SandboxTests : IDisposable
     }
 
     /// <summary>
+    /// Why: when the running programs cannot be read, "none open" is not known. A run that took it as
+    /// such could empty the staging folder a live Sandbox is writing to, so the refusal has to come
+    /// through the launcher and the check as it is, with what to do about it, and nothing may be
+    /// launched or touched.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Programs_that_cannot_be_read_stop_the_run_and_leave_the_staging_folder_alone()
+    {
+        var refusal = new RenderException($"Cannot tell whether a Windows Sandbox is open already. {Doctor.BlockedHint}");
+        var processes = new FakeProcesses { Refusal = refusal };
+        var classic = new ClassicLauncher(processes, @"C:\Windows\System32\WindowsSandbox.exe");
+        var staging = Staging();
+        var live = Path.Combine(staging, SandboxStaging.Log);
+        File.WriteAllText(live, "still recording");
+        var clock = new FakeClock();
+        using var output = new StringWriter();
+        var session = new SandboxSession(classic, Timeouts(), output, clock.Now, clock.Delay);
+
+        Assert.Same(refusal, await Assert.ThrowsAsync<RenderException>(() => classic.AnyRunningAsync()));
+        Assert.Same(refusal, await Assert.ThrowsAsync<RenderException>(() => SandboxSession.RefuseIfOpenAsync(classic)));
+        Assert.Same(refusal, await Assert.ThrowsAsync<RenderException>(() => session.RunAsync(Configuration(), @"C:\x\cueline.wsb", staging)));
+
+        Assert.Empty(processes.Started);
+        Assert.Equal([live], Directory.GetFileSystemEntries(staging));
+        Assert.Equal("still recording", File.ReadAllText(live));
+    }
+
+    /// <summary>
     /// Why: with wsb, the Sandbox is started from the configuration on one line, its desktop is opened
     /// (exec needs that session, and the story is recorded on it), the bootstrap runs in the signed-in
     /// session, and the same Sandbox is stopped by its id. A start that gives no id is an error with
@@ -505,6 +534,23 @@ public sealed class SandboxTests : IDisposable
         Assert.Contains(ready, l => l.StartsWith("wsb", StringComparison.Ordinal) && l.Contains(@"C:\wsb.exe", StringComparison.Ordinal));
 
         Assert.Equal(["isolated         not checked — recording in Windows Sandbox needs Windows"], Doctor.BeforeIsolatedRecording(null, "none"));
+    }
+
+    /// <summary>
+    /// Why: an edition that could not be read is said to be unknown for that reason, whether or not the
+    /// project asks for isolation — never read as Windows Home, nor as an edition without Sandbox.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Theory]
+    [InlineData("sandbox")]
+    [InlineData("none")]
+    public void A_refused_edition_read_is_warned_of_with_or_without_isolation(string isolation)
+    {
+        var refused = new SandboxReadiness(null, SandboxFeature.Unknown, null, null, null) { EditionBlocked = true };
+
+        var lines = Doctor.BeforeIsolatedRecording(refused, isolation);
+
+        Assert.Contains($"edition          {Doctor.ReadBlocked}", lines);
     }
 
     /// <summary>
@@ -838,6 +884,8 @@ public sealed class SandboxTests : IDisposable
 
         public void Start(string program, IReadOnlyList<string> arguments) => Started.Add((program, arguments));
 
-        public bool IsRunning(string processName) => Running.Contains(processName);
+        public RenderException? Refusal { get; init; }
+
+        public bool IsRunning(string processName) => Refusal is null ? Running.Contains(processName) : throw Refusal;
     }
 }

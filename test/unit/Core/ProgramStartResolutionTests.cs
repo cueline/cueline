@@ -32,7 +32,8 @@ public sealed class ProgramStartResolutionTests : IDisposable
         {
             var found = ProgramStart.Locate(name);
 
-            Assert.False(found?.StartsWith(planted, StringComparison.OrdinalIgnoreCase), found);
+            // Not found at all is as good as found elsewhere: a machine without ffmpeg has none to find.
+            Assert.False(found is not null && found.StartsWith(planted, StringComparison.OrdinalIgnoreCase), found);
         }
 
         Assert.Null(ProgramStart.Locate("cueline-planted-5c1e"));

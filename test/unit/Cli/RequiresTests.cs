@@ -164,6 +164,115 @@ public sealed class RequiresTests : IDisposable
         Assert.Empty(await Precheck.BlockersAsync(workspace, bare, film with { FramesOnly = true }));
     }
 
+    /// <summary>
+    /// Why: in an AI assistant's sandbox the registry may not be read. Doctor then says the fonts are
+    /// unknown — not missing — goes on with every later section, and gives the advice once.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Doctor_warns_of_fonts_it_was_refused_and_goes_on()
+    {
+        Project("""{ "languages": ["en"], "voices": { "en": { "engine": "piper", "voice": "en.onnx" } }, "requires": { "fonts": ["Inter"] } }""");
+        var output = new StringWriter();
+
+        await Doctor.RunAsync(root, new Cli.Terminal(TextReader.Null, output, interactive: false), Refused(), fix: false);
+
+        var text = output.ToString();
+        var lines = text.ReplaceLineEndings("\n").Split('\n');
+
+        Assert.Contains($"fonts            {Doctor.ReadBlocked} (Inter required)", lines);
+        Assert.DoesNotContain("MISSING", text, StringComparison.Ordinal);
+        Assert.Contains(lines, l => l.StartsWith("films ", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.StartsWith("desktop ", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.StartsWith("isolated ", StringComparison.Ordinal));
+        Assert.Single(lines, l => l.Contains(Doctor.BlockedHint, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Why: with every Windows setting refused nothing is known to be missing: each refused check is a
+    /// warning, the advice is said once however many there were, and the exit code stays 0.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Doctor_with_everything_refused_warns_of_each_once_and_exits_with_success()
+    {
+        Project("""{ "languages": ["en"], "voices": { "en": { "engine": "piper", "voice": "en.onnx" } }, "requires": { "fonts": ["Inter"] } }""");
+        var machine = new FakeMachine(HostOs.Windows)
+        {
+            Starting = { "ffmpeg", "ffprobe", "piper" },
+            FontReadRefused = true,
+            DesktopState = new DesktopReadiness(null, null, [], [], null, [])
+            {
+                DoNotDisturbBlocked = true,
+                NotificationsBlocked = true,
+                ProgramsBlocked = true,
+                GameBarBlocked = true,
+            },
+            SandboxState = new Cli.Sandbox.SandboxReadiness(null, Cli.Sandbox.SandboxFeature.Unknown, null, null, null) { EditionBlocked = true },
+        };
+        var output = new StringWriter();
+
+        var exit = await Doctor.RunAsync(root, new Cli.Terminal(TextReader.Null, output, interactive: false), machine, fix: false);
+        var lines = output.ToString().ReplaceLineEndings("\n").Split('\n');
+
+        Assert.Equal(0, exit);
+
+        foreach (var check in new[] { "fonts ", "do not disturb ", "notifications ", "recorders ", "game bar ", "edition " })
+            Assert.Contains("WARNING", Assert.Single(lines, l => l.StartsWith(check, StringComparison.Ordinal)), StringComparison.Ordinal);
+
+        Assert.Single(lines, l => l.Contains(Doctor.BlockedHint, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Why: the advice about a sandbox is for a refused read only. A machine that simply cannot say which
+    /// fonts it has keeps "not checked", and no one is told to leave a sandbox.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Doctor_gives_no_sandbox_advice_when_nothing_was_refused()
+    {
+        Project("""{ "languages": ["en"], "voices": { "en": { "engine": "piper", "voice": "en.onnx" } }, "requires": { "fonts": ["Inter"] } }""");
+        var output = new StringWriter();
+
+        await Doctor.RunAsync(root, new Cli.Terminal(TextReader.Null, output, interactive: false), Ready(fonts: null), fix: false);
+
+        var text = output.ToString();
+
+        Assert.Contains("fonts            not checked", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Doctor.BlockedHint, text, StringComparison.Ordinal);
+        Assert.DoesNotContain("was blocked", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Why: a refused font read must not stop a render — it goes on and says the fonts were not checked.
+    /// A project that requires no font hears nothing of it.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task Render_goes_on_with_a_warning_when_reading_fonts_was_refused()
+    {
+        var film = new Precheck.Run(FramesOnly: false, Silent: true, Language: null, Socials: false);
+
+        Project("""{ "languages": ["en"], "voices": { "en": { "engine": "piper", "voice": "en.onnx" } }, "test": { "command": "echo played" }, "requires": { "fonts": ["Inter"] } }""");
+        var required = new StringWriter();
+
+        await Precheck.EnsureAsync(Workspace.ForProject(root), Refused(), film, required);
+
+        Assert.Contains("\"requires.fonts\" not checked", required.ToString(), StringComparison.Ordinal);
+        Assert.Contains(Doctor.BlockedHint, required.ToString(), StringComparison.Ordinal);
+
+        Project("""{ "languages": ["en"], "voices": { "en": { "engine": "piper", "voice": "en.onnx" } }, "test": { "command": "echo played" } }""");
+        var none = new StringWriter();
+
+        await Precheck.EnsureAsync(Workspace.ForProject(root), Refused(), film, none);
+
+        Assert.Empty(none.ToString());
+    }
+
+    /// <summary>A machine with ffmpeg and ffprobe that may not read which fonts it has.</summary>
+    private static FakeMachine Refused()
+        => new(HostOs.Windows) { Starting = { "ffmpeg", "ffprobe", "piper" }, FontReadRefused = true };
+
     /// <summary>A machine with ffmpeg and ffprobe, and the fonts given (<c>null</c>: it cannot be asked).</summary>
     private static FakeMachine Ready(List<string>? fonts)
         => new(HostOs.Windows) { Starting = { "ffmpeg", "ffprobe", "piper" }, InstalledFonts = fonts };

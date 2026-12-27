@@ -1,18 +1,27 @@
 name: ci
 
 # Every pull request and every push to main: the whole solution builds with no warnings, the unit and
-# conformance tests pass, and so do the tests of the two npm packages and the links of docs/. Linux
-# only: the Windows projects (Cueline.Desktop, the Windows OCR of cueline scan) build here too, through
-# EnableWindowsTargeting in their own project files. Tests that need a browser, a desktop or ffmpeg
-# (Category=Ui and the integration projects) are run by hand; docs/CONTRIBUTING.md says how.
+# conformance tests pass on Linux and the unit tests on Windows, the browser tests and the Playwright and
+# Selenium adapters pass against real browsers, and so do the tests of the two npm packages and the
+# links of docs/. The Windows projects (Cueline.Desktop, the Windows OCR of cueline scan) build on Linux
+# too, through EnableWindowsTargeting in their own project files. ffmpeg and Playwright's Chromium are
+# installed, so the unit tests on real encoded video and on photographed pages run instead of being
+# skipped. What still needs a person is the desktop: test/integration/desktop and the desktop adapters
+# move the real mouse and are run by hand; docs/CONTRIBUTING.md says how.
+#
+# release.yml calls this workflow too (workflow_call): nothing is published unless all of it passes on
+# the commit being released.
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
 
-# A newer push to the same pull request or branch cancels the run still going for the older one.
+# A newer push to the same pull request or branch cancels the run still going for the older one. The
+# calling workflow's name is part of the group, so a release run never cancels a run of ci, or the other
+# way round.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -24,7 +33,7 @@ env:
 
 jobs:
   dotnet:
-    name: .NET build and tests
+    name: .NET build and tests (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -41,8 +50,133 @@ jobs:
       - name: Build
         run: dotnet build Cueline.slnx --configuration Release --no-restore -warnaserror
 
+      # The film tests skip themselves without ffmpeg; ffprobe and libass (for burnt-in subtitles) come
+      # with the distribution's package, a font with its fontconfig.
+      - name: ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -version | head -n 1
+
+      # The unit tests that photograph a page (an agenda slate, a brand card) skip themselves without
+      # Playwright's Chromium. The script comes with the build, so the browser is the one of the
+      # Playwright version the tests are built against; --with-deps adds the libraries it needs.
+      - name: Chromium for Playwright
+        run: pwsh test/unit/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
       - name: Unit and conformance tests
-        run: dotnet test Cueline.Ci.slnf --configuration Release --no-build --filter "Category!=Ui"
+        run: dotnet test Cueline.Ci.slnf --configuration Release --no-build --filter "Category!=Ui&Category!=LocalOnly"
+
+      # The tests that would skip if Chromium were missing, again, with a skip counted as a failure: a
+      # browser that did not install fails the run instead of passing it with two tests fewer.
+      - name: The tests that need Chromium ran
+        run: >-
+          dotnet test test/unit/Cueline.Tests.Unit.csproj --configuration Release --no-build
+          --filter "FullyQualifiedName=Cueline.Tests.AgendaTests.Every_title_stays_on_one_line_in_one_column_as_wide_as_the_longest|FullyQualifiedName=Cueline.Tests.BrandTests.A_photographed_card_is_drawn_in_the_brand"
+          -- xUnit.FailSkips=true RunConfiguration.TreatNoTestsAsError=true
+
+  # The unit tests that only Windows can run (Windows PowerShell stand-ins, the Windows OCR and voices,
+  # the Sandbox's paths, program resolution through PATHEXT) skip on Linux; here they run, with the rest
+  # of the unit suite, ffmpeg and Chromium. Chocolatey's ffmpeg is the newest release, so this job is
+  # also where a change in ffmpeg's defaults shows first.
+  dotnet-windows:
+    name: .NET unit tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build test/unit/Cueline.Tests.Unit.csproj --configuration Release -warnaserror
+
+      - name: ffmpeg
+        run: |
+          choco install ffmpeg --yes --no-progress
+          ffmpeg -hide_banner -version | Select-Object -First 1
+
+      - name: Chromium for Playwright
+        run: ./test/unit/bin/Release/net10.0/playwright.ps1 install chromium
+
+      # Category LocalOnly: tests that pass on a developer's machine and in verify but not on GitHub's
+      # runners; they are left out here only. A test that hangs names itself after five minutes
+      # instead of filling the timeout.
+      - name: Unit tests
+        run: >-
+          dotnet test test/unit/Cueline.Tests.Unit.csproj --configuration Release --no-build
+          --filter "Category!=Ui&Category!=LocalOnly"
+          --blame-hang-timeout 5m --blame-hang-dump-type none
+
+      # The blame collector writes the order the tests started in; the last ones are those still running
+      # when the run stopped, so the log names them.
+      - name: The tests running when it stopped
+        if: failure()
+        run: |
+          Get-ChildItem test/unit/TestResults -Recurse -Filter 'Sequence_*.xml' | ForEach-Object {
+            ([xml](Get-Content $_.FullName -Raw)).TestSequence.Test | Select-Object -Last 5 | ForEach-Object { $_.Name }
+          }
+
+  # test/integration/browser (Playwright's Chromium and Selenium's Chrome, both headless: no display
+  # needed) and the six Playwright and Selenium adapter stories (test/adapters/README.md). On Windows,
+  # where they are run by hand too. Chrome comes with the runner, its driver through Selenium Manager.
+  # A skipped test fails the run, and so does a project in which no test ran: an adapter that quietly
+  # finds no tests is exactly what its story is there to catch.
+  browser:
+    name: Browser tests and adapters
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      PROJECTS: >-
+        test/integration/browser/Cueline.Browser.Tests.Integration.csproj
+        test/adapters/playwright-xunit/Cueline.Adapter.XUnit.Tests.Integration.csproj
+        test/adapters/playwright-nunit/Cueline.Adapter.NUnit.Tests.Integration.csproj
+        test/adapters/playwright-mstest/Cueline.Adapter.MSTest.Tests.Integration.csproj
+        test/adapters/selenium-xunit/Cueline.Adapter.Selenium.XUnit.Tests.Integration.csproj
+        test/adapters/selenium-nunit/Cueline.Adapter.Selenium.NUnit.Tests.Integration.csproj
+        test/adapters/selenium-mstest/Cueline.Adapter.Selenium.MSTest.Tests.Integration.csproj
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          for project in $PROJECTS; do
+            dotnet build "$project" --configuration Release -warnaserror
+          done
+
+      # The recording tests film through ffmpeg.
+      - name: ffmpeg
+        shell: pwsh
+        run: |
+          choco install ffmpeg --yes --no-progress
+          ffmpeg -hide_banner -version | Select-Object -First 1
+
+      - name: Chromium for Playwright
+        shell: pwsh
+        run: ./test/integration/browser/bin/Release/net10.0/playwright.ps1 install chromium
+
+      # Category LocalOnly is left out here only, as in the Windows unit job.
+      - name: Tests
+        run: |
+          set -euo pipefail
+          for project in $PROJECTS; do
+            dotnet test "$project" --configuration Release --no-build \
+              --filter "Category!=LocalOnly" \
+              -- xUnit.FailSkips=true RunConfiguration.TreatNoTestsAsError=true
+          done
 
   npm:
     name: npm packages

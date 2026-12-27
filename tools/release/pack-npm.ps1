@@ -21,7 +21,7 @@
 
     Every package gets the same version: Cueline's, which is the release tag without its "v" (v2.0.0 →
     2.0.0). @cueline/cli always names all four platform packages; the ones not packed in this run have
-    to come from the same version's other runs (release.yml builds macOS on macOS).
+    to come from the same version's other runs (release.yml builds Apple silicon on macOS).
 
     Needs PowerShell 7 (pwsh) on Linux and macOS, or Windows PowerShell 5.1 on Windows.
 
@@ -116,7 +116,7 @@ $onMac = (Get-Variable IsMacOS -ErrorAction SilentlyContinue) -and $IsMacOS
 foreach ($rid in $Rids) {
     if (-not $byRid.ContainsKey($rid)) { throw "No npm platform package for '$rid'; the runtimes are $($byRid.Keys -join ', ')." }
     if ($Program) { continue }
-    if ($rid -like 'osx-*' -and -not $onMac) { throw "$rid is built on macOS only: the SDK signs the program there, and an unsigned one is killed on Apple silicon." }
+    if ($rid -eq 'osx-arm64' -and -not $onMac) { throw "$rid is built on macOS only: the SDK signs the program there, and an unsigned one is killed on Apple silicon." }
 }
 
 if ($Program) {
