@@ -406,7 +406,7 @@ Playwright browser, restores the speech cache, renders the stories, and uploads 
   with: { node-version: '24' }
 - uses: cueline/cueline/.github/actions/cueline@main
   with:
-    version: '2.1.0'                   # pin a release; also "latest" (the default), or "source" inside this repository
+    version: '2.1.1'                   # pin a release; also "latest" (the default), or "source" inside this repository
     working-directory: web             # where cueline.json is
     stories: adding-to-the-packing-list
     languages: en, pl                  # empty: every language of cueline.json

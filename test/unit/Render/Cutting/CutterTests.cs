@@ -240,6 +240,19 @@ public sealed class CutterTests
     private static WatermarkOptions Mark()
         => new("logo.png", "bottom-right", 0.7, 6, 32);
 
+    /// <summary>
+    /// Why: ffmpeg 9.1 made another AAC coder the default, one that never ends on mono sound following
+    /// silence, so a render hangs unless the coder is named.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public void Names_the_aac_coder_rather_than_taking_the_one_ffmpeg_defaults_to()
+    {
+        var arguments = new Cutter().AudioEncoding();
+
+        Assert.Equal(["-c:a", "aac", "-aac_coder", "twoloop"], arguments.Take(4));
+    }
+
     private static BumperOptions Card() => new("card.png", 2500);
 
     private static string Graph(

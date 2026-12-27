@@ -148,7 +148,9 @@ internal static partial class Isolated
 
         if (machine.FontFiles(families) is not { } listed)
         {
-            warnings.Add($"which files hold the fonts of \"requires.fonts\" cannot be asked on this machine, so none is installed in the Sandbox");
+            warnings.Add(machine.FontsBlocked()
+                ? $"reading the fonts was blocked, so no font of \"requires.fonts\" is installed in the Sandbox. {Doctor.BlockedHint}"
+                : $"which files hold the fonts of \"requires.fonts\" cannot be asked on this machine, so none is installed in the Sandbox");
 
             return [];
         }

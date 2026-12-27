@@ -26,8 +26,15 @@ internal static partial class Doctor
     /// <summary>The command that installs the project's browser, as doctor names it.</summary>
     public const string InstallBrowsers = "cueline install browsers";
 
-    /// <summary>What to try when the browser is there and does not start.</summary>
-    public const string SandboxHint = "If you run inside an AI agent's sandbox, run cueline outside it.";
+    /// <summary>What to do when a sandbox may be in the way: of a browser that does not start, or of a refused read.</summary>
+    public const string SandboxHint =
+        "If you run inside an AI assistant's sandbox, it may be blocking this: ask the owner for permission to run cueline outside it.";
+
+    /// <summary>What a check says when the machine refused to be read.</summary>
+    public const string ReadBlocked = "WARNING — unknown: reading Windows settings was blocked";
+
+    /// <summary>What to do about it: the same advice, said once however many checks were refused.</summary>
+    public const string BlockedHint = SandboxHint;
 
     /// <summary>The margin every fix is written at, under the line it fixes.</summary>
     private const string FixIndent = "                 ";
@@ -78,7 +85,7 @@ internal static partial class Doctor
         await CheckFfmpegAsync(project, machine, output, fixes);
         await CheckBrowserAsync(found, project, machine, output, fixes);
 
-        fixes.AddRange(Fonts(project.Requires.Fonts, machine, output));
+        fixes.AddRange(Fonts(project.Requires.Fonts, machine, output, out var blocked));
 
         foreach (var line in BrandFonts(project.Brand, project.Requires.Fonts))
             output.WriteLine(line);
@@ -86,7 +93,12 @@ internal static partial class Doctor
         foreach (var line in Folders(ProjectPaths.For(root, project), project.Cache))
             output.WriteLine(line);
 
-        await CheckDesktopAsync(found, project, machine, output, fixes);
+        blocked |= await CheckDesktopAsync(found, project, machine, output, fixes);
+
+        // A warning and not a fix: nothing is known to be missing, so the exit code stays as it was.
+        // A browser that did not start has already put the same advice in the list of things to sort out.
+        if (blocked && !fixes.Any(f => f.Command == BlockedHint))
+            output.WriteLine($"\nWARNING — {BlockedHint}");
 
         return await ReportAsync(fixes, terminal, fix);
     }
@@ -271,12 +283,12 @@ internal static partial class Doctor
         }
 
         output.WriteLine($"browser start    FAILED — {error}");
-        output.WriteLine($"{FixIndent}{SandboxHint}");
         fixes.Add(new DoctorFix(SandboxHint, null, null));
     }
 
     /// <summary>The desktop a story is recorded on, the OCR that scans it for secrets, and Windows Sandbox.</summary>
-    private static async Task CheckDesktopAsync(string? found, ProjectConfig project, IMachine machine, TextWriter output, List<DoctorFix> fixes)
+    /// <returns>Whether any of it could not be read.</returns>
+    private static async Task<bool> CheckDesktopAsync(string? found, ProjectConfig project, IMachine machine, TextWriter output, List<DoctorFix> fixes)
     {
         var desktop = machine.Desktop();
 
@@ -300,8 +312,13 @@ internal static partial class Doctor
 
         output.WriteLine(Ocr(machine.Os, machine.OcrLanguages(), project.Encoding.SecretScan.Mode));
 
-        foreach (var line in BeforeIsolatedRecording(await machine.SandboxAsync(), project.Isolation))
+        var sandbox = await machine.SandboxAsync();
+
+        foreach (var line in BeforeIsolatedRecording(sandbox, project.Isolation))
             output.WriteLine(line);
+
+        return sandbox is { EditionBlocked: true }
+            || desktop is { DoNotDisturbBlocked: true } or { NotificationsBlocked: true } or { ProgramsBlocked: true } or { GameBarBlocked: true };
     }
 
     /// <summary>Lists what is left to sort out and, with <paramref name="fix"/>, offers to run each installer.</summary>

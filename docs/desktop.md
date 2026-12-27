@@ -59,7 +59,8 @@ recorded rectangle only, with the covers on, and it is not taken at all when the
 no longer fills the picture or a window of another program is over it, whatever the frame guard is set
 to: the desktop is yours, and what else is on it is not the story's to photograph.
 
-**Before recording**, `cueline doctor` checks what can spoil a desktop film:
+**Before recording**, `cueline doctor` checks what can spoil a desktop film (what it may not read, as inside
+an AI assistant's sandbox, is a `WARNING — unknown` and the rest is still checked):
 
 ```
 desktop          before recording a Windows application:

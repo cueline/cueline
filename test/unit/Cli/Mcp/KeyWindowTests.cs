@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Cueline.Cli.Mcp;
@@ -60,6 +61,45 @@ public sealed class KeyWindowTests : IDisposable
             (await http.PostAsync(new Uri(address), fits)).EnsureSuccessStatusCode();
 
             return (declared, chunked);
+        }
+    }
+
+    /// <summary>
+    /// Why: a store that cannot be read makes saving throw, and the browser was left loading for ever
+    /// with nothing to say the key is not kept. It is told with a 500 that does not repeat the key, the
+    /// caller still gets the exception, and the broken store is left as it was for a person to repair.
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Fact]
+    public async Task A_key_that_cannot_be_saved_is_answered_with_500_and_thrown_on()
+    {
+        const string Key = "the-pasted-value";
+        const string Broken = "{ broken";
+
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(Store, Broken);
+
+        Task<(HttpStatusCode Status, string Body)>? person = null;
+
+        await Assert.ThrowsAnyAsync<JsonException>(() => KeyWindow.AskAsync(
+            "A key", [], [new KeyWindow.Field(Name, "Key", Hidden: true)], Store,
+            address => person = SendAsync(address),
+            TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+
+        var (status, body) = await person!;
+
+        Assert.Equal(HttpStatusCode.InternalServerError, status);
+        Assert.Contains("The key could not be saved", body);
+        Assert.DoesNotContain(Key, body);
+        Assert.Equal(Broken, File.ReadAllText(Store));
+
+        static async Task<(HttpStatusCode, string)> SendAsync(string address)
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string> { [Name] = Key });
+            using var response = await http.PostAsync(new Uri(address), form);
+
+            return (response.StatusCode, await response.Content.ReadAsStringAsync());
         }
     }
 }

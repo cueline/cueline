@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 
 using Cueline.Render;
@@ -46,7 +47,17 @@ internal sealed class RealSandboxProcesses : ISandboxProcesses
     /// <inheritdoc />
     public bool IsRunning(string processName)
     {
-        var found = Process.GetProcessesByName(processName);
+        Process[] found;
+
+        try
+        {
+            found = Process.GetProcessesByName(processName);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            // Not taken as "none open": a run that went on could empty the folder a live Sandbox is writing to.
+            throw new RenderException($"Cannot tell whether a Windows Sandbox is open already. {Commands.Doctor.BlockedHint}");
+        }
 
         foreach (var process in found)
             process.Dispose();

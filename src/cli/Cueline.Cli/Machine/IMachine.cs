@@ -88,6 +88,12 @@ internal interface IMachine
     IReadOnlyList<string>? Fonts() => null;
 
     /// <summary>
+    /// Whether reading the installed fonts was refused (a sandbox), which is why <see cref="Fonts"/> and
+    /// <see cref="FontFiles"/> are <c>null</c>. Not refused, unless a machine says otherwise.
+    /// </summary>
+    bool FontsBlocked() => false;
+
+    /// <summary>
     /// The font files that hold <paramref name="families"/> on this machine — to install them inside
     /// Windows Sandbox — or <c>null</c> where they cannot be asked. Nothing can be asked, unless a
     /// machine says otherwise. See <see cref="InstalledFonts.FilesFor"/>.

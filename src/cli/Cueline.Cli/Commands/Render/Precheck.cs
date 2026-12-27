@@ -58,6 +58,12 @@ internal static class Precheck
         if (ScaleWarning(workspace, machine, run) is { } scale)
             output.WriteLine(scale);
 
+        // Where a missing font would have stopped the render: it goes on, and says it did not look.
+        if (workspace.Config.Requires.Fonts.Length > 0 && machine.FontsBlocked())
+        {
+            output.WriteLine($"fonts      WARNING — \"requires.fonts\" not checked. {Doctor.BlockedHint}");
+        }
+
         if (blockers.Count == 0)
             return;
 

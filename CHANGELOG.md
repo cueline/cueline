@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.1.1
+
+### Fixed
+
+- **The key window saves the key on Linux and macOS.** The local page where `cueline mcp --beginner` asks for
+  a voice provider's key could wait until its time ran out without saving the key, because the form sometimes
+  never reached it outside Windows. It now runs on a small server of its own, with the same checks.
+- **`cueline doctor` and recording keep going inside an AI assistant's sandbox.** A sandbox can forbid reading
+  Windows settings, which stopped the whole check. What cannot be read is now reported as unknown with a warning
+  that says to ask for permission to run outside the sandbox, and everything else is still checked.
+- **Rendering no longer hangs with ffmpeg 9.1.** ffmpeg 9.1 changed the default coder of its AAC encoder, and the new one
+  never finished the narration when sound followed silence, which almost every film has. Cueline now asks for the
+  coder earlier versions used, so the sound of a film made with ffmpeg 9.0 or older is unchanged.
+- **The key window answers when the key cannot be saved.** With a broken or read-only `secrets.json` the page kept
+  loading; it now says that the key was not saved, and why.
+
+### Changed
+
+- **Releases try the npm package before publishing.** The release installs the packed npm package on Linux,
+  gets the browser with `cueline install browsers` and takes a picture with `cueline shoot`; nothing is
+  published if that fails. The checks on pull requests also install ffmpeg, so the film tests run there.
+- **Releases run every check first.** A release publishes nothing unless its commit passes all the checks of a
+  pull request, which now also run the unit tests on Windows, the browser tests and the Playwright and
+  Selenium adapters with Chromium installed, plus the real Piper download and the xUnit template built
+  against the packages of that release.
+- **Docs:** `docs/architecture.md` has an "External dependencies" table, with the version of each
+  package and program, or the floor your project may choose. Getting started says what to do when Smart App
+  Control in Windows 11 blocks `cueline.exe`. Examples that named 2.1.0 name 2.1.1.
+
 ## 2.1.0
 
 **If you cover data with `.Redact(...)` or `look.redact`, please update.** In 2.0.0 some data that was

@@ -42,6 +42,31 @@ The npm `@cueline/cli` and the .NET tool are the same program: the npm one is th
 of `Cueline.Cli` for each platform, so a TypeScript project needs no .NET. The versions of every package
 and of what each one brings: [Packages and versions](https://cueline.maybesolutions.com/docs/architecture/).
 
+## External dependencies
+
+Cueline takes no dependency it does not need. The versions are the ones this release is built on
+(`Directory.Packages.props`, `global.json`, the `package.json` files); where a package lets your project
+choose, the floor it accepts is given too.
+
+| Dependency | Version | Where | Why |
+|---|---|---|---|
+| .NET SDK | 10.0.100 or newer (net10.0; `net10.0-windows` for the desktop) | everything .NET | the libraries, the adapters and the `cueline` .NET tool |
+| `Microsoft.Playwright` | 1.66.1 | `Cueline.Playwright`, and through it `Cueline.Cli` | the Playwright thread |
+| `Selenium.WebDriver` | 4.55.0 | `Cueline.Selenium` | the Selenium thread |
+| `xunit.v3.extensibility.core` | 3.0.0 or newer (xunit.v3 3 or 4) | the xUnit adapters | your test framework |
+| `NUnit` | 4.0.0 or newer (built with 5.0.0) | the NUnit adapters | your test framework |
+| `MSTest.TestFramework` | 4.0.0 or newer (built with 4.5.3) | the MSTest adapters | your test framework |
+| `ModelContextProtocol.Core` | 2.5.0 | `Cueline.Cli` | `cueline mcp`, inside the tool only |
+| `Microsoft.CodeAnalysis.CSharp` | 4.5.0 (any compiler from VS 2022 17.5 / .NET 7 SDK on) | the analyzer in `Cueline` | the build-time checks of a story; not shipped to your program |
+| `JsonSchema.Net` | 8.0.5 | the conformance tests only | checks the contract files; not shipped |
+| Node.js | 20 or newer | `@cueline/e2e`, `@cueline/cli` | the TypeScript packages |
+| `@playwright/test` | 1.45.0 or newer, optional | `@cueline/e2e` | Playwright Test stories |
+| `cypress` | 13.0.0 or newer, optional | `@cueline/e2e` | Cypress stories |
+| ffmpeg, ffprobe | any; a build with libass for the vertical and square versions | `cueline render` | cuts the film, measures the speech, records desktop windows |
+| Piper | release 2023.11.14-2, downloaded by `cueline install piper` | `cueline` | the free offline voice |
+| Cloud voices (Azure, ElevenLabs, Google, OpenAI) | the service's API, with your own key | `cueline` | optional voices |
+| Windows OCR | the one in Windows | `cueline scan` | reads pictures; Windows only |
+
 ## Why it is built this way
 
 - **Any language can be a thread.** The renderer never loads a test framework; it reads files. A new
@@ -66,6 +91,6 @@ and of what each one brings: [Packages and versions](https://cueline.maybesoluti
 | `packages/e2e`, `packages/cli` | the npm packages `@cueline/e2e` and `@cueline/cli` |
 | `test` | unit tests, the conformance cases and the browser and desktop tests run by hand |
 | `docs` | this documentation; `docs/schema` and `docs/contract` hold the JSON Schemas |
-| `tools` | releasing, the standalone program, and the generator of this site |
+| `tools` | releasing and the standalone program |
 
 How to build, test and release: [Contributing](CONTRIBUTING.md).

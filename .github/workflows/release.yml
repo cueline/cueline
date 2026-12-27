@@ -13,6 +13,11 @@ name: release
 #
 # A tag with "-" (v2.1.0-preview.1) is a pre-release: npm's "next" tag and a GitHub pre-release.
 #
+# Nothing is published unless the commit passes all of ci.yml (called here: the build with no warnings,
+# the unit tests on Linux and Windows, the browser tests and adapters, the npm packages, the links) and
+# the two tests only a release runs: the real download of Piper and a voice, and the SDK's xUnit
+# template with cueline init building against the NuGet packages of this very run.
+#
 # Started by hand (workflow_dispatch) with dry-run on, it builds and packs everything and keeps the
 # packages as artifacts of the run, but publishes nothing. Started by hand on a tag with dry-run off,
 # it publishes that tag, as a push of the tag would.
@@ -84,6 +89,53 @@ jobs:
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
           echo "Version $version, publish: $publish" >> "$GITHUB_STEP_SUMMARY"
 
+  # Everything a pull request has to pass, on the commit being released. Runs in a dry run too.
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  # Two tests the unit suite skips everywhere else, here with a skip counted as a failure. Piper's runs
+  # with CUELINE_NETWORK_TESTS set: it downloads the pinned program and a voice (about 140 MB) and makes
+  # them speak, so a moved file or a changed hash stops the release. The template's needs the packages
+  # of this run in a folder (PACKED_CUELINE_FEED) and a test project built with their version, since
+  # cueline init writes the version of the Cueline.Cli it runs. Runs in a dry run too.
+  release-tests:
+    name: Piper download and the xUnit template
+    needs: [prepare, nuget]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget
+          path: dist/nuget
+
+      - name: Build
+        run: dotnet build test/unit/Cueline.Tests.Unit.csproj --configuration Release -warnaserror -p:Version=${{ needs.prepare.outputs.version }}
+
+      - name: Piper, downloaded for real
+        env:
+          CUELINE_NETWORK_TESTS: '1'
+        run: >-
+          dotnet test test/unit/Cueline.Tests.Unit.csproj --configuration Release --no-build
+          --filter "FullyQualifiedName=Cueline.Tests.PiperInstallTests.Really_downloads_piper_and_a_voice_and_speaks"
+          -- xUnit.FailSkips=true RunConfiguration.TreatNoTestsAsError=true
+
+      - name: The xUnit template with cueline init builds
+        run: |
+          set -euo pipefail
+          export PACKED_CUELINE_FEED="$GITHUB_WORKSPACE/dist/nuget"
+          dotnet test test/unit/Cueline.Tests.Unit.csproj --configuration Release --no-build \
+            --filter "FullyQualifiedName=Cueline.Tests.InitExistingEndToEndTests.The_xunit_template_with_cueline_added_builds" \
+            -- xUnit.FailSkips=true RunConfiguration.TreatNoTestsAsError=true
+
   nuget:
     name: NuGet packages
     needs: prepare
@@ -114,7 +166,8 @@ jobs:
           retention-days: 7
 
   # The standalone program of each platform: the archive for the GitHub Release and the npm platform
-  # package. macOS on macOS, where the program is signed as macOS expects.
+  # package. Apple silicon on macOS, where the SDK signs the program as macOS expects; Intel macOS needs no
+  # signature and is built on Linux, so a release does not wait for a second macOS runner.
   program:
     name: Standalone cueline for ${{ matrix.rid }}
     needs: prepare
@@ -128,7 +181,7 @@ jobs:
           - { os: ubuntu-latest, rid: linux-x64 }
           - { os: ubuntu-latest, rid: win-x64 }
           - { os: macos-latest, rid: osx-arm64 }
-          - { os: macos-latest, rid: osx-x64 }
+          - { os: ubuntu-latest, rid: osx-x64 }
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -213,9 +266,69 @@ jobs:
         shell: pwsh
         run: ./tools/release/check-licences.ps1 -Path dist
 
+  # What a user of the npm package does on a fresh Linux machine, with the packages of this run and not
+  # the registry's: install @cueline/cli, get the browser the way the documentation says, photograph a
+  # page. Nothing is published if the program does not start, its browser does not come or the picture
+  # is not a PNG. Runs in a dry run too.
+  smoke-npm:
+    name: npm package on a fresh machine
+    needs: [prepare, program, npm-shared]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-linux-x64
+          path: dist/npm
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-shared
+          path: dist/npm
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      # Both .tgz files in one install: @cueline/cli's optional dependency on the linux-x64 package is met
+      # by the local file of the same version; the other platforms' packages do not fit this machine and
+      # are left out. The browser goes to a folder of its own, so no copy already on the runner is used.
+      - name: Install, get the browser, take a picture
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
+        run: |
+          set -euo pipefail
+          packages="$PWD/dist/npm"
+          work="$RUNNER_TEMP/smoke-npm"
+          mkdir -p "$work"
+          cd "$work"
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund "$packages/cueline-cli-$VERSION.tgz" "$packages/cueline-cli-linux-x64-$VERSION.tgz"
+
+          resolved="$(node -p 'require("./package-lock.json").packages["node_modules/@cueline/cli-linux-x64"]?.resolved ?? ""')"
+          [[ "$resolved" == file:* ]] || { echo "::error::@cueline/cli-linux-x64 came from '$resolved', not from this run's package."; exit 1; }
+
+          said="$(npx --no-install cueline --version)"
+          [[ "$said" == "$VERSION" ]] || { echo "::error::cueline --version says '$said', not $VERSION."; exit 1; }
+
+          npx --no-install cueline install browsers
+          compgen -G "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-*/INSTALLATION_COMPLETE" > /dev/null \
+            || { echo "::error::cueline install browsers left no Chromium in $PLAYWRIGHT_BROWSERS_PATH."; exit 1; }
+
+          printf '<!DOCTYPE html>\n<html><body><h1>Cueline</h1></body></html>\n' > page.html
+          npx --no-install cueline shoot page.html out.png
+
+          [[ -s out.png ]] || { echo "::error::cueline shoot wrote no out.png, or an empty one."; exit 1; }
+          magic="$(head -c 8 out.png | od -An -tx1 | tr -d ' \n')"
+          [[ "$magic" == 89504e470d0a1a0a ]] || { echo "::error::out.png is not a PNG (starts with $magic)."; exit 1; }
+          echo "cueline $said from npm: shoot wrote a PNG of $(stat -c %s out.png) bytes." | tee -a "$GITHUB_STEP_SUMMARY"
+
   publish-nuget:
     name: Publish to nuget.org
-    needs: [prepare, nuget, program, npm-shared, licences, publish-npm]
+    needs: [prepare, ci, release-tests, nuget, program, npm-shared, licences, smoke-npm, publish-npm]
     if: needs.prepare.outputs.publish == 'true'
     environment: release
     runs-on: ubuntu-latest
@@ -259,7 +372,7 @@ jobs:
 
   publish-npm:
     name: Publish to npmjs.com
-    needs: [prepare, nuget, program, npm-shared, licences]
+    needs: [prepare, ci, release-tests, nuget, program, npm-shared, licences, smoke-npm]
     if: needs.prepare.outputs.publish == 'true'
     environment: release
     runs-on: ubuntu-latest
@@ -310,7 +423,7 @@ jobs:
 
   github-release:
     name: GitHub Release
-    needs: [prepare, publish-nuget, publish-npm]
+    needs: [prepare, ci, release-tests, smoke-npm, publish-nuget, publish-npm]
     if: needs.prepare.outputs.publish == 'true'
     environment: release
     runs-on: ubuntu-latest

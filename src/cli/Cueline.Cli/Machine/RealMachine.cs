@@ -126,6 +126,9 @@ internal sealed class RealMachine : IMachine
     public IReadOnlyList<string>? Fonts() => InstalledFonts.OfThisMachine();
 
     /// <inheritdoc />
+    public bool FontsBlocked() => InstalledFonts.RegistryBlocked();
+
+    /// <inheritdoc />
     public IReadOnlyList<FontFile>? FontFiles(IReadOnlyList<string> families) => InstalledFonts.FilesOfThisMachine(families);
 
     public async Task<Sandbox.SandboxReadiness?> SandboxAsync()

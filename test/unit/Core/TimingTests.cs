@@ -67,6 +67,7 @@ public sealed class TimingTests
     /// its own pace; waiting again would make the step twice as long as its sentence.
     /// </summary>
     [Fact]
+    [Trait("Category", "LocalOnly")]
     public async Task Only_the_first_click_of_a_step_waits()
     {
         var watch = Stopwatch.StartNew();

@@ -33,6 +33,7 @@ internal static partial class Doctor
 
         lines.Add(readiness.DoNotDisturb switch
         {
+            null when readiness.DoNotDisturbBlocked => $"do not disturb   {ReadBlocked}",
             true => "do not disturb   on — notifications will not pop up over the recording",
             false when readiness.NotificationsOff == true => "do not disturb   off, but notifications are switched off altogether — none will pop up",
             false => "do not disturb   WARNING — off: a notification can pop up over the recording. Turn it on (Win+N) before recording",
@@ -46,9 +47,17 @@ internal static partial class Doctor
                 : $"notifiers        WARNING — {string.Join(", ", readiness.Notifiers)} running: their messages pop up over whatever is on screen");
         }
 
+        if (readiness.NotificationsBlocked)
+            lines.Add($"notifications    {ReadBlocked}");
+
         lines.Add(readiness.Recorders.Count == 0
-            ? "recorders        no other screen recorder running"
+            ? readiness.ProgramsBlocked
+                ? "recorders        WARNING — unknown: listing running programs was blocked"
+                : "recorders        no other screen recorder running"
             : $"recorders        WARNING — {string.Join(", ", readiness.Recorders)} running: a second recorder costs frames, and one that draws a border or its own cursor draws it into the film. Close it unless it is idle");
+
+        if (readiness.GameBarBlocked)
+            lines.Add($"game bar         {ReadBlocked}");
 
         if (readiness.GameBarRecording == true)
             lines.Add("game bar         WARNING — Xbox Game Bar keeps recording in the background (Settings › Gaming › Captures); it costs frames while a film is recorded");
@@ -199,6 +208,7 @@ internal static partial class Doctor
                 : "isolated         recording in Windows Sandbox, for cueline render --isolated:",
             readiness.EditionSupported switch
             {
+                null when readiness.EditionBlocked => $"edition          {ReadBlocked}",
                 true => $"edition          {readiness.Edition} — has Windows Sandbox",
                 false => $"edition          {problem}{readiness.Edition} — Windows Home has no Windows Sandbox; Pro, Enterprise or Education does",
                 null => $"edition          {readiness.Edition ?? "unknown"} — Windows Sandbox needs Pro, Enterprise or Education",

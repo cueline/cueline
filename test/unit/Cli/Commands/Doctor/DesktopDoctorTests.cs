@@ -56,4 +56,31 @@ public sealed class DesktopDoctorTests
 
         Assert.Contains(lines, l => l.StartsWith("picture", StringComparison.Ordinal) && l.Contains("WARNING", StringComparison.Ordinal) && l.Contains("1920x1032", StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// Why: each refused read is said as unknown on its own line, never as the calm answer: a list of
+    /// programs that could not be read is not "no other screen recorder running".
+    /// This test must not be changed without the owner's consent.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, false, false, "do not disturb ")]
+    [InlineData(false, true, false, false, "notifications ")]
+    [InlineData(false, false, true, false, "recorders ")]
+    [InlineData(false, false, false, true, "game bar ")]
+    public void A_refused_read_is_warned_of_on_its_own_line(bool doNotDisturb, bool notifications, bool programs, bool gameBar, string check)
+    {
+        var readiness = new DesktopReadiness(doNotDisturb ? null : true, null, [], [], null, [])
+        {
+            DoNotDisturbBlocked = doNotDisturb,
+            NotificationsBlocked = notifications,
+            ProgramsBlocked = programs,
+            GameBarBlocked = gameBar,
+        };
+
+        var lines = Doctor.BeforeDesktopRecording(readiness, 1280, 720);
+
+        var warned = Assert.Single(lines, l => l.Contains("WARNING — unknown", StringComparison.Ordinal));
+        Assert.StartsWith(check, warned, StringComparison.Ordinal);
+        Assert.Equal(!programs, lines.Any(l => l.Contains("no other screen recorder running", StringComparison.Ordinal)));
+    }
 }

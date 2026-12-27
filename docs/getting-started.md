@@ -84,6 +84,15 @@ On a fresh machine, a coding agent can do all of this for you: [one prompt to pa
 installs what your technology needs (.NET or Node.js, Chrome, ffmpeg, the browser, the free voice) and
 renders the first film.
 
+**Windows 11 and Smart App Control.** With Smart App Control on, Windows may block `cueline.exe` the
+first time it runs, because the program is not yet signed or known to Microsoft's reputation service.
+Smart App Control has no exception for a single program, and every way of installing Cueline (the .NET
+tool, npm, the archive of a release) puts a `cueline.exe` on the machine, so none of them is known to get
+past it. What is left is to turn it off: Windows Security → App & browser control → Smart App Control
+settings → Off. After recent Windows updates it can be turned back on in Windows Security, without
+reinstalling; older Windows needs a reset or a reinstall for that (Microsoft's
+[Smart App Control FAQ](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003)).
+
 The packages are on [nuget.org](https://www.nuget.org/packages?q=Cueline) and the TypeScript ones on
 [npmjs.com](https://www.npmjs.com/org/cueline); the newest version is the top entry of
 [CHANGELOG.md](../CHANGELOG.md).
@@ -138,8 +147,8 @@ Switch the project to xUnit v3? (Y/n):
 ...
 About to change Shop.Tests.csproj:
   ~ xunit 2.9.3 -> xunit.v3.mtp-off 4.0.4
-  + Cueline.Playwright 2.1.0
-  + Cueline.Playwright.XUnit 2.1.0
+  + Cueline.Playwright 2.1.1
+  + Cueline.Playwright.XUnit 2.1.1
   = Microsoft.Playwright 1.66.1 comes with Cueline; nothing to add
 and, beside it:
   + cueline.json

@@ -41,13 +41,23 @@ internal static class WindowsDesktop
     ];
 
     /// <summary>Looks.</summary>
-    public static DesktopReadiness Read() => new(
-        ReadDoNotDisturb(),
-        ReadNotificationsOff(),
-        Running(KnownRecorders),
-        Running(KnownNotifiers),
-        ReadGameBarRecording(),
-        ReadDisplays());
+    public static DesktopReadiness Read()
+    {
+        var doNotDisturb = ReadDoNotDisturb(out var doNotDisturbBlocked);
+        var notificationsRead = SystemRead.TryRead(ReadNotificationsOff, out var notificationsOff);
+        var gameBarRead = SystemRead.TryRead(ReadGameBarRecording, out var gameBar);
+        var programsBlocked = false;
+        var recorders = Running(KnownRecorders, ref programsBlocked);
+        var notifiers = Running(KnownNotifiers, ref programsBlocked);
+
+        return new DesktopReadiness(doNotDisturb, notificationsOff, recorders, notifiers, gameBar, ReadDisplays())
+        {
+            DoNotDisturbBlocked = doNotDisturbBlocked,
+            NotificationsBlocked = !notificationsRead,
+            ProgramsBlocked = programsBlocked,
+            GameBarBlocked = !gameBarRead,
+        };
+    }
 
     /// <summary>
     /// Whether Do Not Disturb is on, or <c>null</c> when Windows would not say.
@@ -60,15 +70,21 @@ internal static class WindowsDesktop
     /// unexpected — the call failing, an unknown value — is reported as unknown rather than guessed.
     /// </para>
     /// </summary>
-    public static bool? ReadDoNotDisturb()
+    public static bool? ReadDoNotDisturb(out bool blocked)
     {
+        blocked = false;
+
         try
         {
             var name = QuietHoursState;
             var buffer = new byte[16];
             var size = (uint)buffer.Length;
 
-            if (NtQueryWnfStateData(ref name, IntPtr.Zero, IntPtr.Zero, out _, buffer, ref size) != 0 || size < 4)
+            var status = NtQueryWnfStateData(ref name, IntPtr.Zero, IntPtr.Zero, out _, buffer, ref size);
+
+            blocked = status == AccessDenied;
+
+            if (status != 0 || size < 4)
                 return null;
 
             return BitConverter.ToInt32(buffer, 0) switch
@@ -83,6 +99,9 @@ internal static class WindowsDesktop
             return null;
         }
     }
+
+    /// <summary>STATUS_ACCESS_DENIED.</summary>
+    private const int AccessDenied = unchecked((int)0xC0000022);
 
     /// <summary>WNF_SHEL_QUIETHOURS_ACTIVE_PROFILE_CHANGED.</summary>
     private const ulong QuietHoursState = 0x0D83063EA3BF1C75;
@@ -106,13 +125,24 @@ internal static class WindowsDesktop
         return key?.GetValue("HistoricalCaptureEnabled") is int historical ? historical != 0 : null;
     }
 
-    private static List<string> Running((string Process, string Name)[] known)
+    private static List<string> Running((string Process, string Name)[] known, ref bool blocked)
     {
         var found = new List<string>();
 
         foreach (var (process, name) in known)
         {
-            var running = Process.GetProcessesByName(process);
+            Process[] running;
+
+            try
+            {
+                running = Process.GetProcessesByName(process);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                blocked = true;
+
+                break;
+            }
 
             if (running.Length > 0 && !found.Contains($"{name} ({process}.exe)"))
                 found.Add($"{name} ({process}.exe)");

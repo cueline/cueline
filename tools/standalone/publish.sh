@@ -16,8 +16,9 @@
 # one platform.
 #
 # Not trimmed and not AOT: the command line loads story assemblies and reads them by reflection, and
-# trimming would cut away exactly what a story it has never seen needs. A macOS build has to be made on
-# macOS, where the SDK signs the executable; an unsigned one is killed on Apple silicon.
+# trimming would cut away exactly what a story it has never seen needs. An osx-arm64 build has to be made
+# on macOS, where the SDK signs the executable; an unsigned one is killed on Apple silicon. osx-x64 needs
+# no signature and builds anywhere.
 set -euo pipefail
 
 rid="${1:?runtime identifier: win-x64, linux-x64, osx-arm64 or osx-x64}"

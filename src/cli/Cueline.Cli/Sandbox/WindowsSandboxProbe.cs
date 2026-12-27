@@ -46,10 +46,14 @@ internal static class WindowsSandboxProbe
         ArgumentNullException.ThrowIfNull(machine);
         ArgumentNullException.ThrowIfNull(processes);
 
-        string? edition;
+        var editionRead = SystemRead.TryRead(
+            () =>
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
 
-        using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion"))
-            edition = key?.GetValue("EditionID") as string;
+                return key?.GetValue("EditionID") as string;
+            },
+            out var edition);
 
         var (feature, virtualization) = (SandboxFeature.Unknown, (bool?)null);
 
@@ -66,7 +70,10 @@ internal static class WindowsSandboxProbe
             // No PowerShell to ask: both stay unknown, and doctor says so.
         }
 
-        return new SandboxReadiness(edition, feature, virtualization, machine.Which("wsb"), Classic(machine));
+        return new SandboxReadiness(edition, feature, virtualization, machine.Which("wsb"), Classic(machine))
+        {
+            EditionBlocked = !editionRead,
+        };
     }
 
     /// <summary>Reads what <see cref="Query"/> printed: the feature's install state (1 on, 2 off, 3 absent) and on/off/unknown.</summary>
